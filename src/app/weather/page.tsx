@@ -16,6 +16,8 @@ export default function WeatherPage() {
   const [data, setData] = useState<WeatherData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // 来源为个人主页时返回 /home，其余（导航首页 / 直接访问）返回 /
+  const [fromHome, setFromHome] = useState(false);
   const hourlyRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ startX: number; scrollLeft: number } | null>(null);
 
@@ -60,6 +62,19 @@ export default function WeatherPage() {
     load();
   }, [load]);
 
+  // 判断来源页面（客户端读取，避免 SSR 水合不一致）
+  useEffect(() => {
+    try {
+      const ref = document.referrer;
+      if (ref) {
+        const path = new URL(ref).pathname.replace(/\/$/, '');
+        setFromHome(path === '/home');
+      }
+    } catch {
+      /* 无效 referrer 默认返回导航首页 */
+    }
+  }, []);
+
   const now = data ? describeWeather(data.current.weatherCode) : null;
   const dayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
@@ -68,22 +83,13 @@ export default function WeatherPage() {
       <div className="mx-auto max-w-3xl">
         {/* 顶部 */}
         <div className="mb-6 flex items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 rounded-full border border-sky-400/40 bg-sky-500/15 px-4 py-2 text-sm font-medium text-sky-100 transition hover:border-sky-400/70 hover:bg-sky-500/25"
-            >
-              <i className="fa-solid fa-house" />
-              返回导航首页
-            </Link>
-            <Link
-              href="/home"
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-white/80 transition hover:border-sky-400/40 hover:text-white"
-            >
-              <i className="fa-solid fa-user" />
-              个人主页
-            </Link>
-          </div>
+          <Link
+            href={fromHome ? '/home' : '/'}
+            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-white/80 transition hover:border-sky-400/40 hover:text-white"
+          >
+            <i className={`fa-solid ${fromHome ? 'fa-user' : 'fa-house'}`} />
+            {fromHome ? '返回个人主页' : '返回导航首页'}
+          </Link>
           <button
             onClick={load}
             className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-white/80 transition hover:border-sky-400/40 hover:text-white"
