@@ -47,7 +47,7 @@ function PreviewFold() {
 const SITE_RELEASES: Release[] = [
   {
     version: 'V8.0 preview',
-    date: '2026.11.21',
+    date: '2026.11.22',
     latest: true,
     items: [
       '访问统计加入数据加载动效',
