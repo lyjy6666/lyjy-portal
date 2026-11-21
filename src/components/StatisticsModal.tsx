@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { type WebsiteStats } from '@/lib/utils';
+import { CountUp } from '@/components/fx/Fx';
 
 interface StatisticsModalProps {
   isOpen: boolean;
@@ -83,17 +84,35 @@ function TrendChart({ daily, dates }: { daily: number[]; dates: string[] }) {
             <stop offset="100%" stopColor="rgba(56,189,248,0)" />
           </linearGradient>
         </defs>
-        <path d={area} fill="url(#trendFill)" />
-        <path d={line} fill="none" stroke="#7dd3fc" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+        {/* 面积随折线同步从左向右揭示，动画结束后保持稳定 */}
+        <motion.path
+          d={area}
+          fill="url(#trendFill)"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 1.1, delay: 0.35, ease: 'easeOut' }}
+        />
+        {/* 折线用 pathLength 从左向右逐步绘制 */}
+        <motion.path
+          d={line}
+          fill="none"
+          stroke="#7dd3fc"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 1.6, delay: 0.35, ease: 'easeOut' }}
+        />
         {hover !== null && (
           <g>
             <line x1={pts[hover].x} y1={PAD.t - 6} x2={pts[hover].x} y2={H - PAD.b} stroke="rgba(125,211,252,0.6)" strokeWidth="1" strokeDasharray="3 3" />
             <circle cx={pts[hover].x} cy={pts[hover].y} r="4.5" fill="#0b1220" stroke="#7dd3fc" strokeWidth="2" />
           </g>
         )}
-        <text x={PAD.l} y={12} fontSize="9" fill="rgba(148,180,210,0.7)" fontFamily="ui-monospace, monospace">峰值 {max.toLocaleString()}</text>
-        <text x={PAD.l} y={H - 6} fontSize="9" fill="rgba(148,180,210,0.6)" fontFamily="ui-monospace, monospace">{fmt(dates[0] ?? '')}</text>
-        <text x={W - PAD.r} y={H - 6} textAnchor="end" fontSize="9" fill="rgba(148,180,210,0.6)" fontFamily="ui-monospace, monospace">{fmt(dates[dates.length - 1] ?? '')}</text>
+        <motion.text initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4, delay: 0.2 }} x={PAD.l} y={12} fontSize="9" fill="rgba(148,180,210,0.7)" fontFamily="ui-monospace, monospace">峰值 {max.toLocaleString()}</motion.text>
+        <motion.text initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4, delay: 1.7 }} x={PAD.l} y={H - 6} fontSize="9" fill="rgba(148,180,210,0.6)" fontFamily="ui-monospace, monospace">{fmt(dates[0] ?? '')}</motion.text>
+        <motion.text initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4, delay: 1.7 }} x={W - PAD.r} y={H - 6} textAnchor="end" fontSize="9" fill="rgba(148,180,210,0.6)" fontFamily="ui-monospace, monospace">{fmt(dates[dates.length - 1] ?? '')}</motion.text>
       </svg>
       {hover !== null && (
         <div className="pointer-events-none absolute -top-1 right-0 rounded-md border border-sky-400/40 bg-slate-950/90 px-2.5 py-1 text-[11px] text-sky-100 backdrop-blur-sm">
@@ -199,9 +218,9 @@ export default function StatisticsModal({ isOpen, onClose, data }: StatisticsMod
           {/* 数据卡片 */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { title: '总访问量', value: grand.toLocaleString(), icon: 'M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0z M12 3v.01 M21 12h.01', color: 'text-sky-300' },
-              { title: '日均访问', value: avgDay.toLocaleString(), icon: 'M3 3v18h18 M7 17l4-4 3 3 5-7', color: 'text-cyan-300' },
-              { title: '峰值日访问', value: maxDay.toLocaleString(), icon: 'M3 17l6-6 4 4 8-9 M14 6h7v7', color: 'text-emerald-300' },
+              { title: '总访问量', value: <CountUp value={grand} duration={1500} power={3} delay={120} />, icon: 'M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0z M12 3v.01 M21 12h.01', color: 'text-sky-300' },
+              { title: '日均访问', value: <CountUp value={avgDay} duration={1400} power={3} delay={190} />, icon: 'M3 3v18h18 M7 17l4-4 3 3 5-7', color: 'text-cyan-300' },
+              { title: '峰值日访问', value: <CountUp value={maxDay} duration={1400} power={3} delay={260} />, icon: 'M3 17l6-6 4 4 8-9 M14 6h7v7', color: 'text-emerald-300' },
               { title: '最热门服务', value: topName, icon: 'M12 2l2.4 7.4H22l-6 4.6 2.3 7.4L12 17l-6.3 4.4 2.3-7.4-6-4.6h7.6z', color: 'text-amber-300' },
             ].map((c, i) => (
               <motion.div
@@ -222,7 +241,12 @@ export default function StatisticsModal({ isOpen, onClose, data }: StatisticsMod
 
           {/* 服务热度星环（可悬停） + 右侧榜单 */}
           <section className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_18rem]">
-            <div className="stats-ring-wrap relative overflow-hidden rounded-2xl border border-sky-400/15 bg-slate-950/50 p-2">
+            <motion.div
+              className="stats-ring-wrap relative overflow-hidden rounded-2xl border border-sky-400/15 bg-slate-950/50 p-2"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.32, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+            >
               <div className="flex items-baseline justify-between px-2 pt-1">
                 <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-sky-300/70">Service Heatmap</p>
                 <p className="text-[10px] text-slate-500">悬停圆环查看单项数据</p>
@@ -313,9 +337,14 @@ export default function StatisticsModal({ isOpen, onClose, data }: StatisticsMod
                   </>
                 )}
               </svg>
-            </div>
+            </motion.div>
 
-            <div className="flex flex-col gap-4">
+            <motion.div
+              className="flex flex-col gap-4"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.44, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+            >
               <div className="rounded-xl border border-white/10 bg-slate-900/60 p-4 backdrop-blur-sm">
                 <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-sky-300/70">Categories</p>
                 <ul className="mt-3 space-y-2">
@@ -368,25 +397,35 @@ export default function StatisticsModal({ isOpen, onClose, data }: StatisticsMod
                   })}
                 </ul>
               </div>
-            </div>
+            </motion.div>
           </section>
 
           {/* 每日趋势 */}
-          <section className="mt-6 rounded-2xl border border-sky-400/15 bg-slate-950/50 p-4">
+          <motion.section
+            className="mt-6 rounded-2xl border border-sky-400/15 bg-slate-950/50 p-4"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.56, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          >
             <div className="mb-2 flex items-baseline justify-between">
               <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-sky-300/70">Daily Trend</p>
               <p className="text-[10px] text-slate-500">最近 30 天每日总访问量</p>
             </div>
             <TrendChart daily={daily} dates={dates} />
-          </section>
+          </motion.section>
 
-          <div className="mt-6 flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-200 backdrop-blur-sm">
+          <motion.div
+            className="mt-6 flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-200 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.4, delay: 1.9 }}
+          >
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
             </span>
             系统状态正常 · 数据采样 {data.length} 天 · 更新于 {new Date().toLocaleDateString('zh-CN')}
-          </div>
+          </motion.div>
         </div>
       </motion.div>
     </div>

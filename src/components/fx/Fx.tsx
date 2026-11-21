@@ -203,6 +203,7 @@ export function CountUp({
   duration = 1600,
   power = 3,
   start = true,
+  delay = 0,
   className = '',
 }: {
   value: number;
@@ -210,6 +211,8 @@ export function CountUp({
   /** 缓出强度：越大越「先快后慢」，8 时约 1/3 时间就到 96% */
   power?: number;
   start?: boolean;
+  /** 开始前等待的毫秒数，用于错峰递增 */
+  delay?: number;
   className?: string;
 }) {
   const [n, setN] = useState(0);
@@ -223,15 +226,25 @@ export function CountUp({
       return;
     }
     let raf = 0;
-    const t0 = performance.now();
+    let done = false;
+    const t0 = performance.now() + delay;
     const tick = (t: number) => {
-      const p = Math.min(1, (t - t0) / duration);
+      const p = t < t0 ? 0 : Math.min(1, (t - t0) / duration);
       setN(Math.round(value * (1 - Math.pow(1 - p, power))));
-      if (p < 1) raf = requestAnimationFrame(tick);
+      if (p < 1) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        done = true;
+      }
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [start, value, duration, power]);
+    return () => {
+      cancelAnimationFrame(raf);
+      // StrictMode 下首次 effect 会被立即 cleanup；若动画尚未 natural 完成，
+      // 必须放行第二次执行，否则 ran.current 一直为 true、数字永远停在 0。
+      if (!done) ran.current = false;
+    };
+  }, [start, value, duration, power, delay]);
 
   return <span className={className}>{n.toLocaleString('zh-CN')}</span>;
 }
