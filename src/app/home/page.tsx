@@ -63,9 +63,20 @@ const OVERLAY_DARK = 'bg-gradient-to-b from-black/50 via-black/40 to-black/70';
  */
 const buildHomeReleases = (onOpenGlassInfo: () => void): Release[] => [
   {
+    version: 'V4.3',
+    date: '2026.11.21',
+    latest: true,
+    items: [
+      '时间卡片下方新增天气一行，点击可进入天气详情页：当前气温、逐 24 小时、未来 7 天与生活提示，还能看到一句贴心提醒。',
+      '天气、影视按钮改为弹窗选择：天气可选站内直连、MSN、墨迹、中国天气网等；影视弹窗新增「我的影视 · 无广告」入口。',
+      '导航系统首页进入时弹出天气提示卡（右上角、5 秒倒计时），一键跳转天气页。',
+      '番茄钟弹窗新增「去 LYJY 自习室 · 体验更好」入口。',
+      '删除留言板；功能按钮三页宽度统一，排版更整齐。',
+    ],
+  },
+  {
     version: 'V4.2',
     date: '2026.10.30',
-    latest: true,
     items: [
       'AI 工具库全面重构：改为「国内 / 海外 + 用途」分类型的模型榜单，按 2026 年 10 月真实评测排名',
       '实用工具栏目重做',
@@ -2186,7 +2197,7 @@ const socialItems: SocialItem[] = [
        textShadow: '0 0 20px rgba(251, 146, 60, 0.5)',
      }}
    >
-     V4.2
+     V4.3
    </div>
 
   {/* 液态玻璃说明入口（右下角，位于「返回首页」「更新日志」之上） */}
