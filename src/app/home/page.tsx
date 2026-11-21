@@ -26,7 +26,7 @@ import SnakeGame from '@/components/SnakeGame';
 import PomodoroTimer from '@/components/PomodoroTimer';
 import RandomDecision from '@/components/RandomDecision';
 import PersonalProfile from '@/components/PersonalProfile';
-import Guestbook from '@/components/Guestbook';
+import { describeWeather, fetchWeather, getLocation, type WeatherData } from '@/lib/weather';
 
 // 定义链接数据类型
 interface LinkItem {
@@ -130,6 +130,8 @@ export default function HomePage() {
   
   // 电影模态框状态
   const [isMovieModalOpen, setIsMovieModalOpen] = useState(false);
+  // 天气模态框状态
+  const [isWeatherModalOpen, setIsWeatherModalOpen] = useState(false);
   
   // 时间胶囊模态框状态
     const [isTimeCapsuleModalOpen, setIsTimeCapsuleModalOpen] = useState(false);
@@ -213,8 +215,21 @@ export default function HomePage() {
   const [isRandomDecisionOpen, setIsRandomDecisionOpen] = useState(false);
   // 个人展示页状态
   const [isPersonalProfileOpen, setIsPersonalProfileOpen] = useState(false);
-  // 留言板模态框状态
-  const [isGuestbookOpen, setIsGuestbookOpen] = useState(false);
+  // 天气（个人主页时间下方一行）
+  const [homeWeather, setHomeWeather] = useState<WeatherData | null>(null);
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const loc = await getLocation();
+        const w = await fetchWeather(loc.lat, loc.lon, loc.place);
+        if (alive) setHomeWeather(w);
+      } catch {
+        // 天气是附加信息，失败静默，不影响主页
+      }
+    })();
+    return () => { alive = false; };
+  }, []);
   // 彩蛋一状态
   const [showEasterEgg, setShowEasterEgg] = useState(false);
   // 彩蛋一：在键盘上依次按下 L Y J Y 触发
@@ -240,11 +255,11 @@ export default function HomePage() {
   }, []);
   
   // 检测是否有任何模态框打开（用于隐藏底部元素）
-  const isAnyModalOpen = isStudyModalOpen || isMovieModalOpen || isTimeCapsuleModalOpen || 
+  const isAnyModalOpen = isStudyModalOpen || isMovieModalOpen || isWeatherModalOpen || isTimeCapsuleModalOpen ||
     isAIToolsModalOpen || isOtherModalOpen || isUtilityModalOpen || isFeedbackModalOpen || 
     isPortalWarningOpen || isUpdateLogOpen || isHolidayCalendarOpen || isGPUTierChartOpen || isHotBoardOpen ||
     isScreenRecorderOpen || isSecuritySoftwareOpen || isInputMethodOpen || isOfficeSoftwareOpen || isOtherToolsModalOpen ||
-    isScreenshotToolOpen || isCompressionToolOpen || isVideoPlayerOpen || isSystemCleanerOpen || isDesktopBeautifyOpen || isSnakeGameOpen || isPomodoroTimerOpen || isRandomDecisionOpen || isGuestbookOpen || showEasterEgg;
+    isScreenshotToolOpen || isCompressionToolOpen || isVideoPlayerOpen || isSystemCleanerOpen || isDesktopBeautifyOpen || isSnakeGameOpen || isPomodoroTimerOpen || isRandomDecisionOpen || showEasterEgg;
 
   // 监听方向键打开贪吃蛇游戏
   useEffect(() => {
@@ -1073,7 +1088,6 @@ export default function HomePage() {
              { id: 13, title: '今日热榜', icon: 'fa-solid fa-fire', url: '#' },
              { id: 14, title: '番茄钟', icon: 'fa-solid fa-clock', url: '#' },
              { id: 15, title: '随机决策', icon: 'fa-solid fa-dice', url: '#' },
-             { id: 16, title: '留言板', icon: 'fa-solid fa-comments', url: '#' },
              { id: 10, title: '其他', icon: 'fa-solid fa-ellipsis-h', url: '#' },
        ];
       
@@ -1264,7 +1278,7 @@ const socialItems: SocialItem[] = [
          </div>
  
          {/* 右侧：日期时间和链接 / 个人展示页 */}
-         <div className="right-content-area w-full md:w-auto">
+         <div className="right-content-area w-full md:w-[400px] md:shrink-0">
           <AnimatePresence mode="wait">
             {!isPersonalProfileOpen ? (
               <motion.div
@@ -1293,6 +1307,32 @@ const socialItems: SocialItem[] = [
                     />
                   </div>
                 </div>
+
+                {/* 天气一行：与时间同属本卡片，点击整行进入详情页 */}
+                <Link
+                  href="/weather"
+                  className="group mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-sm transition"
+                >
+                  <span className="flex items-center gap-2 text-white/70 group-hover:text-white">
+                    {homeWeather ? (
+                      <>
+                        <span className="text-lg">{describeWeather(homeWeather.current.weatherCode).icon}</span>
+                        <span>{homeWeather.place}</span>
+                        <span className="text-white/40">·</span>
+                        <span>{describeWeather(homeWeather.current.weatherCode).text}</span>
+                      </>
+                    ) : (
+                      <>
+                        <i className="fa-solid fa-cloud-sun" />
+                        <span>查看今日天气</span>
+                      </>
+                    )}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    {homeWeather && <span className="font-semibold text-white">{homeWeather.current.temperature}°C</span>}
+                    <i className="fa-solid fa-chevron-right text-white/40 group-hover:text-white transition-colors" />
+                  </span>
+                </Link>
               </div>
            </div>
  
@@ -1308,18 +1348,16 @@ const socialItems: SocialItem[] = [
                   <a 
                     key={link.id}
                     href={link.url}
-                     className={`feature-button group bg-white/10 backdrop-blur-md p-5 rounded-xl border border-white/15 hover:bg-white/20 transition-all duration-300 flex flex-col items-center justify-center shadow-md hover:shadow-xl hover:scale-[1.02] ${link.id === 16 ? 'opacity-45 grayscale cursor-not-allowed hover:scale-100 hover:bg-white/10' : ''}`}
+                     className="feature-button group bg-white/10 backdrop-blur-md p-5 rounded-xl border border-white/15 hover:bg-white/20 transition-all duration-300 flex flex-col items-center justify-center shadow-md hover:shadow-xl hover:scale-[1.02]"
                       aria-label={link.title}
                         onClick={(e) => {
                           e.preventDefault();
-                          // 留言板：站主还在考虑是否保留，只给提示不打开
-                          if (link.id === 16) {
-                            showPendingNotice('留言板');
-                            return;
-                          }
-                          if (link.id === 1 || link.id === 3) {
-                            // 天气和音乐按钮在新标签页打开
+                          if (link.id === 3) {
+                            // 音乐按钮在新标签页打开
                             window.open(link.url, '_blank');
+                           } else if (link.id === 1) {
+                             // 天气按钮打开天气选择弹窗
+                             setIsWeatherModalOpen(true);
                            } else if (link.id === 2) {
                              // 影视按钮打开模态框
                              setIsMovieModalOpen(true);
@@ -1338,9 +1376,6 @@ const socialItems: SocialItem[] = [
                             } else if (link.id === 15) {
                               // 打开随机决策器模态框
                               setIsRandomDecisionOpen(true);
-                            } else if (link.id === 16) {
-                              // 打开留言板模态框
-                              setIsGuestbookOpen(true);
                             } else if (link.id === 4) {
                              setIsStudyModalOpen(true);
                            } else if (link.id === 7) {
@@ -1362,9 +1397,6 @@ const socialItems: SocialItem[] = [
                     <i className={`${link.icon} text-white/80 text-xl mb-2 group-hover:text-white transition-colors`}></i>
                     <span className="text-white/80 text-sm group-hover:text-white transition-colors flex items-center gap-1">
                       {link.title}
-                      {link.id === 16 && (
-                        <span className="px-1.5 py-0.5 text-[10px] font-medium bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-full">Beta</span>
-                      )}
                     </span>
                   </a>
                 ))}
@@ -1421,6 +1453,15 @@ const socialItems: SocialItem[] = [
                   </div>
                   
                      <div className="space-y-4">
+                       <a
+                         href="/movie"
+                         className="block w-full bg-gradient-to-r from-emerald-500/25 to-teal-500/25 hover:from-emerald-500/35 hover:to-teal-500/35 hover:shadow-lg transition-all duration-300 p-4 rounded-xl text-white text-left font-medium border border-emerald-400/30"
+                         onClick={() => setIsMovieModalOpen(false)}
+                       >
+                         <i className="fa-solid fa-star mr-2 text-emerald-300"></i>我的影视
+                         <span className="ml-2 px-1.5 py-0.5 text-[10px] font-medium bg-emerald-500 text-white rounded-full">无广告 · 推荐</span>
+                       </a>
+
                        <a 
                          href="https://jpyy.com" 
                          target="_blank" 
@@ -1457,6 +1498,90 @@ const socialItems: SocialItem[] = [
                   </p>
                 </div>
               </div>
+              )}
+
+              {/* 天气弹窗 */}
+              {isWeatherModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                  <div
+                    className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+                    onClick={() => setIsWeatherModalOpen(false)}
+                  />
+                  <div className="relative bg-white/10 backdrop-blur-xl rounded-2xl border border-white/15 p-6 w-full max-w-md shadow-2xl">
+                    <div className="flex justify-between items-center mb-6">
+                      <h3 className="text-white text-xl font-semibold">选择天气服务</h3>
+                      <button
+                        onClick={() => setIsWeatherModalOpen(false)}
+                        className="text-white/60 hover:text-white transition-colors"
+                      >
+                        <i className="fa-solid fa-times text-lg"></i>
+                      </button>
+                    </div>
+
+                    <div className="space-y-4">
+                      {/* 自己的天气：站内，速度快 */}
+                      <a
+                        href="/weather"
+                        className="block w-full bg-gradient-to-r from-sky-500/25 to-cyan-500/25 hover:from-sky-500/35 hover:to-cyan-500/35 hover:shadow-lg transition-all duration-300 p-4 rounded-xl text-white text-left font-medium border border-sky-400/30"
+                        onClick={() => setIsWeatherModalOpen(false)}
+                      >
+                        <i className="fa-solid fa-gauge-high mr-2 text-sky-300"></i>直接访问
+                        <span className="ml-2 px-1.5 py-0.5 text-[10px] font-medium bg-sky-500 text-white rounded-full">加载快 · 不用跳转新网站</span>
+                        <span className="mt-1 block text-xs text-white/60">本站内置，秒开，自动定位当前地区并显示逐小时与未来 7 天预报。</span>
+                      </a>
+
+                      {/* 原来的 MSN 天气 */}
+                      <a
+                        href="https://www.msn.cn/zh-cn/weather"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block w-full bg-white/15 hover:bg-white/25 hover:shadow-lg transition-all duration-300 p-4 rounded-xl text-white text-left font-medium"
+                        onClick={() => setIsWeatherModalOpen(false)}
+                      >
+                        <i className="fa-solid fa-cloud-sun mr-2"></i>MSN 天气
+                        <span className="mt-1 block text-xs text-white/60">原来的天气入口，信息全。</span>
+                      </a>
+
+                      {/* 国内常见天气 */}
+                      <a
+                        href="https://tianqi.moji.com/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block w-full bg-white/15 hover:bg-white/25 hover:shadow-lg transition-all duration-300 p-4 rounded-xl text-white text-left font-medium"
+                        onClick={() => setIsWeatherModalOpen(false)}
+                      >
+                        <i className="fa-solid fa-cloud mr-2"></i>墨迹天气
+                        <span className="mt-1 block text-xs text-white/60">国内常用，生活指数丰富。</span>
+                      </a>
+
+                      <a
+                        href="http://www.weather.com.cn/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block w-full bg-white/15 hover:bg-white/25 hover:shadow-lg transition-all duration-300 p-4 rounded-xl text-white text-left font-medium"
+                        onClick={() => setIsWeatherModalOpen(false)}
+                      >
+                        <i className="fa-solid fa-sun mr-2"></i>中国天气网
+                        <span className="mt-1 block text-xs text-white/60">官方权威预报。</span>
+                      </a>
+
+                      <a
+                        href="https://caiyunapp.com/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block w-full bg-white/15 hover:bg-white/25 hover:shadow-lg transition-all duration-300 p-4 rounded-xl text-white text-left font-medium"
+                        onClick={() => setIsWeatherModalOpen(false)}
+                      >
+                        <i className="fa-solid fa-cloud-showers-heavy mr-2"></i>彩云天气
+                        <span className="mt-1 block text-xs text-white/60">分钟级降雨预报。</span>
+                      </a>
+                    </div>
+
+                    <p className="text-white/40 text-xs text-center mt-6">
+                      点击外部区域或关闭按钮也可关闭
+                    </p>
+                  </div>
+                </div>
               )}
 
       {/* 更新日志弹窗 */}
@@ -2038,12 +2163,6 @@ const socialItems: SocialItem[] = [
               <RandomDecision
                 isOpen={isRandomDecisionOpen}
                 onClose={() => setIsRandomDecisionOpen(false)}
-              />
-
-              {/* 留言板 */}
-              <Guestbook
-                isOpen={isGuestbookOpen}
-                onClose={() => setIsGuestbookOpen(false)}
               />
 
                {/* 左下角版本号 - 与版本动画无缝衔接 */}

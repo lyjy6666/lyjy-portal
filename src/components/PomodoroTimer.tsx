@@ -228,6 +228,16 @@ const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ isOpen, onClose }) => {
               </div>
             </div>
           </div>
+
+          {/* 引导去全新重构的 LYJY 自习室 */}
+          <button
+            onClick={() => { window.location.href = '/pomodoro'; }}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-orange-400/40 bg-gradient-to-r from-orange-500/20 to-amber-500/20 px-4 py-3 text-sm font-medium text-orange-200 transition hover:border-orange-400/70 hover:from-orange-500/30 hover:to-amber-500/30"
+          >
+            <i className="fa-solid fa-book-open-reader" />
+            去 LYJY 自习室
+            <span className="rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-2 py-0.5 text-[10px] font-semibold text-white">体验更好</span>
+          </button>
         </motion.div>
       </motion.div>
     </AnimatePresence>
