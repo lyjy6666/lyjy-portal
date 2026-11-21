@@ -227,7 +227,9 @@ button, a, input, textarea, select {
   min-height: 100vh;
   align-items: center;
   justify-content: center;
-  padding: 7rem 2rem;
+  /* stage 高 72vh；上下 padding 各 ≤12vh 可保证 72+24=96vh 永不溢出，
+     否则 flex 容器被撑高、stage 中心偏离视口中心，而 fixed 的中心标题锁在视口中心 → 视觉错位 */
+  padding: min(7rem, 12vh) 2rem;
 }
 
 .portal-ring-stage {

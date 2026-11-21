@@ -63,7 +63,18 @@ export default function WeatherPage() {
   }, [load]);
 
   // 判断来源页面（客户端读取，避免 SSR 水合不一致）
+  // 优先用 sessionStorage 标记（Next 客户端软导航时 document.referrer 不会更新），referrer 兜底
   useEffect(() => {
+    try {
+      const marked = sessionStorage.getItem('weatherFrom');
+      if (marked) {
+        setFromHome(marked === 'home');
+        sessionStorage.removeItem('weatherFrom');
+        return;
+      }
+    } catch {
+      /* 忽略 */
+    }
     try {
       const ref = document.referrer;
       if (ref) {

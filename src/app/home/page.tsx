@@ -1319,6 +1319,7 @@ const socialItems: SocialItem[] = [
                 {/* 天气一行：与时间同属本卡片，点击整行进入详情页 */}
                 <Link
                   href="/weather"
+                  onClick={() => { try { sessionStorage.setItem('weatherFrom', 'home'); } catch {} }}
                   className="group mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-sm transition"
                 >
                   <span className="flex items-center gap-2 text-white/70 group-hover:text-white">
@@ -1531,7 +1532,7 @@ const socialItems: SocialItem[] = [
                       <a
                         href="/weather"
                         className="block w-full bg-gradient-to-r from-sky-500/25 to-cyan-500/25 hover:from-sky-500/35 hover:to-cyan-500/35 hover:shadow-lg transition-all duration-300 p-4 rounded-xl text-white text-left font-medium border border-sky-400/30"
-                        onClick={() => setIsWeatherModalOpen(false)}
+                        onClick={() => { try { sessionStorage.setItem('weatherFrom', 'home'); } catch {} setIsWeatherModalOpen(false); }}
                       >
                         <i className="fa-solid fa-gauge-high mr-2 text-sky-300"></i>直接访问
                         <span className="ml-2 px-1.5 py-0.5 text-[10px] font-medium bg-sky-500 text-white rounded-full">加载快 · 不用跳转新网站</span>
