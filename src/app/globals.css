@@ -1540,3 +1540,15 @@ button, a, input, textarea, select {
 @media (prefers-reduced-motion: reduce) {
   .timeline-shimmer { display: none; }
 }
+
+/* 首页天气 toast 底部倒计时进度条：5 秒线性收缩到 0 */
+@keyframes weather-toast-countdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+.weather-toast-countdown {
+  animation: weather-toast-countdown 5s linear forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .weather-toast-countdown { animation-duration: 5s; }
+}

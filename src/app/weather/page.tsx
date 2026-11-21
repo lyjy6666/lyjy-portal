@@ -67,14 +67,23 @@ export default function WeatherPage() {
     <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-sky-950 text-white px-4 py-10 sm:px-6">
       <div className="mx-auto max-w-3xl">
         {/* 顶部 */}
-        <div className="mb-6 flex items-center justify-between">
-          <Link
-            href="/home"
-            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-white/80 transition hover:border-sky-400/40 hover:text-white"
-          >
-            <i className="fa-solid fa-arrow-left" />
-            返回个人主页
-          </Link>
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 rounded-full border border-sky-400/40 bg-sky-500/15 px-4 py-2 text-sm font-medium text-sky-100 transition hover:border-sky-400/70 hover:bg-sky-500/25"
+            >
+              <i className="fa-solid fa-house" />
+              返回导航首页
+            </Link>
+            <Link
+              href="/home"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-white/80 transition hover:border-sky-400/40 hover:text-white"
+            >
+              <i className="fa-solid fa-user" />
+              个人主页
+            </Link>
+          </div>
           <button
             onClick={load}
             className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-white/80 transition hover:border-sky-400/40 hover:text-white"

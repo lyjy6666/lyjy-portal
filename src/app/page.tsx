@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Background from '@/components/Background';
 import StatisticsModal from '@/components/StatisticsModal';
 import ListLayout from '@/components/home/ListLayout';
@@ -14,6 +14,7 @@ import MobileBlockNotice from '@/components/home/MobileBlockNotice';
 import { isMobileDevice } from '@/components/home/useIsMobile';
 import { generateRandomStatsData, type WebsiteStats } from '@/lib/utils';
 import { toast } from 'sonner';
+import { caringNote, fetchWeather, getLocation } from '@/lib/weather';
 
 type LayoutMode = 'ring' | 'list';
 
@@ -68,6 +69,52 @@ export default function PortalHome() {
       localStorage.setItem('oldSiteNoticeShown', 'true');
     }, 1500);
     return () => window.clearTimeout(timer);
+  }, []);
+
+  // 每次进入导航系统首页弹一次天气提示（温度 + 关怀语 + 跳转天气页按钮），显示 5 秒
+  const weatherToastFired = useRef(false);
+  useEffect(() => {
+    if (weatherToastFired.current) return;
+    weatherToastFired.current = true;
+    let cancelled = false;
+    (async () => {
+      try {
+        const loc = await getLocation();
+        const w = await fetchWeather(loc.lat, loc.lon, loc.place);
+        if (cancelled) return;
+        toast.custom(
+          (id) => (
+            <div className="relative flex w-[340px] max-w-[calc(100vw-2rem)] items-center gap-3 overflow-hidden rounded-xl border border-sky-400/30 bg-slate-900/95 px-4 py-3 pb-4 text-white shadow-2xl shadow-black/40 backdrop-blur-xl">
+              <span className="text-3xl">🌤️</span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-sky-100">
+                  {w.place} · {w.current.temperature}°C
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-white/70">
+                  {caringNote(w.current.temperature, w.current.weatherCode)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  toast.dismiss(id);
+                  window.location.href = '/weather';
+                }}
+                className="shrink-0 rounded-lg border border-sky-400/40 bg-sky-500/20 px-3 py-1.5 text-xs font-semibold text-sky-100 transition hover:bg-sky-500/35"
+              >
+                查看天气
+              </button>
+              {/* 底部 5 秒倒计时进度条 */}
+              <span className="weather-toast-countdown absolute bottom-0 left-0 h-[3px] w-full origin-left bg-gradient-to-r from-sky-400 to-cyan-300" />
+            </div>
+          ),
+          { duration: 5000, position: 'top-right' }
+        );
+      } catch {
+        // 天气是附加提示，失败静默，不影响首页
+      }
+    })();
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
