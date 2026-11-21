@@ -26,7 +26,7 @@ import SnakeGame from '@/components/SnakeGame';
 import PomodoroTimer from '@/components/PomodoroTimer';
 import RandomDecision from '@/components/RandomDecision';
 import PersonalProfile from '@/components/PersonalProfile';
-import { describeWeather, fetchWeather, getLocation, type WeatherData } from '@/lib/weather';
+import { caringNote, describeWeather, fetchWeather, getLocation, type WeatherData } from '@/lib/weather';
 
 // 定义链接数据类型
 interface LinkItem {
@@ -1221,7 +1221,15 @@ const socialItems: SocialItem[] = [
 
         {/* 顶部通知栏 */}
         <div className="relative z-10 bg-gradient-to-r from-black/50 via-black/40 to-black/50 text-white text-sm py-2 px-4 backdrop-blur-md flex justify-center">
-          <span>{greeting}，欢迎来到我的主页</span>
+          <span>
+            {greeting}，欢迎来到我的主页
+            {homeWeather && (
+              <span className="ml-2 text-amber-200/90">
+                · <i className="fa-regular fa-heart mr-1 text-rose-300" />
+                {caringNote(homeWeather.current.temperature, homeWeather.current.weatherCode)}
+              </span>
+            )}
+          </span>
            </div>
   
   

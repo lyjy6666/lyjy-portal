@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
+  caringNote,
   describeWeather,
   fetchWeather,
   getLocation,
@@ -269,6 +270,10 @@ export default function WeatherPage() {
                 <i className="fa-solid fa-lightbulb mr-2 text-amber-300" />
                 生活提示
               </h2>
+              <p className="mb-4 flex items-center gap-2 rounded-xl border border-rose-300/25 bg-rose-400/10 px-4 py-3 text-sm text-rose-100">
+                <i className="fa-regular fa-heart text-rose-300" />
+                {caringNote(data.current.temperature, data.current.weatherCode)}
+              </p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl border border-white/10 bg-white/5 p-4">
                   <p className="text-xs text-white/50">穿衣建议</p>

@@ -57,6 +57,18 @@ export function windDirectionText(deg: number): string {
   return dirs[Math.round(deg / 45) % 8];
 }
 
+/** 根据当前气温 / 天气生成一句关心人的话 */
+export function caringNote(temp: number, code: number): string {
+  const rainy = [51, 53, 55, 61, 63, 65, 80, 81, 82, 95, 96, 99].includes(code);
+  if (temp <= 5) return '今天很冷，记得穿厚一点，别冻着啦。';
+  if (temp <= 10) return '今天温度较低，多穿一点衣服哦。';
+  if (temp <= 15) return '有点凉，出门带件外套会更舒服。';
+  if (temp >= 33) return '今天很热，注意防暑，多喝水呀。';
+  if (temp >= 28) return '天气有点热，记得补水、做好防晒。';
+  if (rainy) return '今天可能下雨，出门别忘了带伞。';
+  return '天气刚刚好，祝你有愉快的一天。';
+}
+
 /** 深圳罗湖（回退坐标） */
 export const FALLBACK_LOCATION = { lat: 22.55, lon: 114.13, place: '深圳 · 罗湖' };
 
