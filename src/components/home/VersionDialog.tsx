@@ -46,9 +46,20 @@ function PreviewFold() {
 /** 站点版本历史（越靠前越新） */
 const SITE_RELEASES: Release[] = [
   {
+    version: 'V8.0 preview',
+    date: '2026.11.21',
+    latest: true,
+    tag: '预览版',
+    items: [
+      '访问统计加入数据加载动效：核心指标从 0 平滑递增到目标值（Ease Out），30 天趋势线从左向右逐步绘制，图表与指标依次出现。',
+      '进入首页弹出天气提示卡（右上角、5 秒倒计时进度条），显示当前温度与贴心提醒，一键跳转天气页。',
+      'AI 模型榜单更新至 2026 年 11 月评测，补全 Gemini 家族（Carbon / Argon / Hydrogen / Omni Flash 等）。',
+      '修正圆环布局居中：不同窗口高度下中心标题与圆环保持同心，不再错位。',
+    ],
+  },
+  {
     version: 'V7.8',
     date: '2026.11.20',
-    latest: true,
     tag: '功能更新',
     items: [
       '番茄钟全新重构为 LYJY 自习室：深色暖光界面、无漂移计时、今日目标与白噪音，和原版数据互通。',
@@ -130,8 +141,9 @@ const SITE_RELEASES: Release[] = [
   },
 ];
 
-/** 对外展示的最新版本号：跟随更新记录第一条，避免页脚写死 */
+/** 对外展示的最新版本号 / 日期：跟随更新记录第一条，避免写死 */
 export const CURRENT_VERSION = SITE_RELEASES[0].version;
+const CURRENT_DATE = SITE_RELEASES[0].date;
 
 export default function VersionDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
@@ -145,7 +157,7 @@ export default function VersionDialog({ open, onOpenChange }: { open: boolean; o
             <History size={17} className="text-sky-400" />
             更新记录
           </DialogTitle>
-          <p className="text-[11px] tracking-wide text-slate-500">LYJY导航系统 · 当前 {CURRENT_VERSION}（2026.11.20）</p>
+          <p className="text-[11px] tracking-wide text-slate-500">LYJY导航系统 · 当前 {CURRENT_VERSION}（{CURRENT_DATE}）</p>
         </DialogHeader>
 
         <div className="max-h-[60vh] overflow-y-auto py-3 pr-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
