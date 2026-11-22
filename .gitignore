@@ -15,8 +15,8 @@ public/downloads/papermark-setup.zip
 # 测试
 coverage/
 
-# Next.js
-.next/
+# Next.js（含自定义 distDir 变体，如 .next-verify）
+.next*/
 out/
 build/
 dist/
