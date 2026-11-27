@@ -10,6 +10,7 @@ type SourceResult = {
   url: string;
   ok: boolean;
   ms: number | null;
+  precision?: 'ms' | 's';
   error?: string;
 };
 
@@ -107,6 +108,7 @@ export default function Preparation() {
                   <span className={styles.timeCardName} title={s.url}>
                     <span className={`${styles.dot} ${ok ? (d?.ok ? styles.dotOk : styles.dotBad) : styles.dotFail}`} />
                     {s.name}
+                    {ok && s.precision === 's' && <span className={styles.precisionTag}>秒级</span>}
                   </span>
                   {ok ? (
                     <span className={`${styles.timeCardValue} ${d?.ok ? styles.valueOk : styles.valueBad}`}>
@@ -135,7 +137,7 @@ export default function Preparation() {
               {allOk ? '✓ 本机时间校验通过' : '✕ 本机时间未通过校验，请校准后重试'}
             </p>
           )}
-          <p className={styles.sourceNote}>以上为你的系统时间相对各来源的偏差，时间值均来自网络，不使用本机时间。</p>
+          <p className={styles.sourceNote}>以上为你的系统时间相对各来源的偏差，时间值均来自网络，不使用本机时间。标注「秒级」的来源只返回到秒，其余精确到毫秒。</p>
         </div>
 
         <Link href="/" className={styles.back}>← 回到门户</Link>

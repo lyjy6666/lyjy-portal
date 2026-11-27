@@ -177,6 +177,15 @@
 .dotBad { background: #f87171; }
 .dotFail { background: #facc15; }
 
+.precisionTag {
+  padding: 0.02rem 0.26rem;
+  border-radius: 4px;
+  font-size: 0.54rem;
+  line-height: 1.4;
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.12);
+}
+
 .timeCardValue {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.95rem;
