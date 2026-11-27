@@ -55,22 +55,6 @@ export default function PortalHome() {
     setStatsData(newData);
   }, []);
 
-  useEffect(() => {
-    if (localStorage.getItem('oldSiteNoticeShown')) return;
-    // 手机/矮屏不弹旧站提示：sonner 的 bottom-right toast 会盖住底部工具条和弹窗
-    if (window.matchMedia('(max-width: 767px), (max-height: 559px)').matches) return;
-    const timer = window.setTimeout(() => {
-      toast('如果想前往过去的网站，请访问 lyjyold.netlify.app', {
-        position: 'bottom-right',
-        duration: 8000,
-        className: 'bg-black/80 text-white border-none',
-        action: { label: '前往', onClick: () => window.open('https://lyjyold.netlify.app', '_blank') },
-      });
-      localStorage.setItem('oldSiteNoticeShown', 'true');
-    }, 1500);
-    return () => window.clearTimeout(timer);
-  }, []);
-
   // 每次进入导航系统首页弹一次天气提示（温度 + 关怀语 + 跳转天气页按钮），显示 5 秒
   const weatherToastFired = useRef(false);
   useEffect(() => {

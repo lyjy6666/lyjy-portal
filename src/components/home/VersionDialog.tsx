@@ -148,7 +148,7 @@ const SITE_RELEASES: Release[] = [
         >
           lyjyold.netlify.app
         </a>
-        。首页右下角的提示也可一键前往。
+        。旧版站点保留作纪念，内容可能已无法完整加载。
       </>,
     ],
   },
