@@ -369,6 +369,16 @@ nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-con
 .changelog-ver time{font:11px var(--mono);color:var(--dim);margin-left:auto}
 .changelog-tag{padding:2px 8px;border-radius:999px;background:var(--accent-glow);color:var(--accent-2);font:600 10px var(--font)}
 .changelog-item ul{margin:8px 0 0;padding-left:18px;color:var(--body);font-size:13px;line-height:1.8}
+/* 入场试运行提示：复用更新记录的弹窗语言 */
+.notice-card{width:min(100%,440px);padding:26px;text-align:center}
+.notice-icon{width:44px;height:44px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:var(--accent-glow);color:var(--accent-2)}
+.notice-icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.notice-card h2{margin:0 0 10px;font-size:17px;font-weight:700;color:var(--text)}
+.notice-card p{margin:0;font-size:13px;line-height:1.9;color:var(--body)}
+.notice-ok{margin-top:22px;width:100%;height:42px;border-radius:10px;border:1px solid transparent;cursor:pointer;
+  background:var(--accent);color:#fff;font:600 13px var(--font);transition:filter .2s,transform .2s}
+.notice-ok:hover{filter:brightness(1.12);transform:translateY(-1px)}
 @media(max-width:640px){.fabs{right:16px;bottom:16px}}
 footer{text-align:center;padding:48px;margin-top:100px;color:var(--dim);font:12px var(--mono);border-top:1px solid var(--line)}
 
@@ -424,6 +434,18 @@ footer{text-align:center;padding:48px;margin-top:100px;color:var(--dim);font:12p
   </div>
 </div>
 
+<!-- 入场试运行提示：每个浏览器会话首次进入时显示 -->
+<div class="changelog" id="notice" role="dialog" aria-modal="true" aria-label="试运行提示" hidden>
+  <div class="changelog-card notice-card">
+    <div class="notice-icon">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg>
+    </div>
+    <h2>试运行中</h2>
+    <p>本站还在试运行，个别链接可能打不开，内容也在慢慢补充，感谢理解。</p>
+    <button class="notice-ok" id="noticeOk" type="button">知道了</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -453,7 +475,7 @@ const CATEGORIES = [
    ================================================================ */
 const PROJECTS = [
   {
-    id:"ollama", category:"ai", owner:"ollama", name:"ollama", repo:"ollama", featured:true, addedAt:"2026-11-24",
+    id:"ollama", category:"ai", owner:"ollama", name:"ollama", repo:"ollama", addedAt:"2026-11-24",
     lang:"Go", license:"MIT", stars:150000, homepage:"https://ollama.com",
     tags:["AI","LLM","工具"],
     summary:"一行命令在本地运行 Llama、Qwen、DeepSeek 等大模型，私有化 AI 的最佳入口。",
@@ -463,7 +485,7 @@ const PROJECTS = [
     install:"curl -fsSL https://ollama.com/install.sh | sh\nollama run llama3.2"
   },
   {
-    id:"nextjs", category:"frontend", owner:"vercel", name:"next.js", repo:"next.js", featured:true, addedAt:"2026-11-10",
+    id:"nextjs", category:"frontend", owner:"vercel", name:"next.js", repo:"next.js", addedAt:"2026-11-10",
     lang:"JavaScript", license:"MIT", stars:128000, homepage:"https://nextjs.org",
     tags:["前端","React","框架"],
     summary:"React 全栈框架的事实标准，App Router、Server Components 与极致的开发体验。",
@@ -473,7 +495,7 @@ const PROJECTS = [
     install:"npx create-next-app@latest my-app\ncd my-app && npm run dev"
   },
   {
-    id:"excalidraw", category:"design", owner:"excalidraw", name:"excalidraw", repo:"excalidraw", featured:true, addedAt:"2026-11-18",
+    id:"excalidraw", category:"design", owner:"excalidraw", name:"excalidraw", repo:"excalidraw", addedAt:"2026-11-18",
     lang:"TypeScript", license:"MIT", stars:110000, homepage:"https://excalidraw.com",
     tags:["设计","工具","协作"],
     summary:"手绘风格的虚拟白板，协作画图、架构草图的利器。",
@@ -513,7 +535,7 @@ const PROJECTS = [
     install:"npm create tauri-app@latest\ncd tauri-app && npm install\nnpm run tauri dev"
   },
   {
-    id:"localsend", category:"desktop", owner:"localsend", name:"localsend", repo:"localsend", addedAt:"2026-11-27",
+    id:"localsend", category:"desktop", owner:"localsend", name:"localsend", repo:"localsend", featured:true, addedAt:"2026-11-27",
     lang:"Dart", license:"Apache-2.0", stars:101000, homepage:"https://localsend.org",
     tags:["文件传输","跨平台","工具"],
     summary:"开源的 AirDrop 替代品，无需联网即可在本地网络间安全互传文件和消息。",
@@ -593,7 +615,7 @@ const PROJECTS = [
     install:"npx rea-agents setup"
   },
   {
-    id:"rustdesk", category:"desktop", owner:"rustdesk", name:"RustDesk", repo:"rustdesk", addedAt:"2026-11-27",
+    id:"rustdesk", category:"desktop", owner:"rustdesk", name:"RustDesk", repo:"rustdesk", featured:true, addedAt:"2026-11-27",
     lang:"Rust", license:"AGPL-3.0", stars:131793, homepage:"https://rustdesk.com",
     tags:["远程桌面","工具","Rust"],
     summary:"开源的 TeamViewer 替代品，用 Rust 写就，开箱即用且数据完全由自己掌控。",
@@ -751,7 +773,8 @@ const catCard = (c, i) => {
 };
 
 function renderHome(){
-  const featured = PROJECTS.filter(p => p.featured).slice(0, CONFIG.featuredLimit);
+  // 精选按 Star 降序：最热的当第一张大卡
+  const featured = PROJECTS.filter(p => p.featured).sort((a, b) => b.stars - a.stars).slice(0, CONFIG.featuredLimit);
   app.innerHTML = `
   <section class="hero">
     <div class="badge reveal"><b>●</b> CURATED · OPEN SOURCE</div>
@@ -1630,6 +1653,25 @@ $("#changelogBtn").addEventListener("click", openChangelog);
 $("#changelogClose").addEventListener("click", closeChangelog);
 changelog.addEventListener("click", e => { if (e.target === changelog) closeChangelog(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && changelog.classList.contains("open")) closeChangelog(); });
+
+/* 入场提示：每个浏览器会话首次进入显示一次，刷新/站内跳转不重复打扰 */
+const notice = $("#notice");
+let noticeSeen = false;
+try { noticeSeen = sessionStorage.getItem("ghp:notice") === "1"; } catch (e) {}
+const closeNotice = () => {
+  notice.classList.remove("open");
+  setTimeout(() => { notice.hidden = true; }, 300);
+  try { sessionStorage.setItem("ghp:notice", "1"); } catch (e) {}
+};
+if (!noticeSeen) {
+  setTimeout(() => {
+    notice.hidden = false;
+    requestAnimationFrame(() => notice.classList.add("open"));
+  }, 600);
+}
+$("#noticeOk").addEventListener("click", closeNotice);
+notice.addEventListener("click", e => { if (e.target === notice) closeNotice(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && notice.classList.contains("open")) closeNotice(); });
 
 $("#navCount").textContent = `${PROJECTS.length} PROJECTS`;
 show(STANDALONE ? hashPath() : "");
