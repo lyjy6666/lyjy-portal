@@ -56,14 +56,14 @@
   ================================================================
 -->
 <script>
-/* 首帧前应用已保存的主题，避免闪烁。
-   只有明确存了 light 才用浅色；其余（dark / 空 / 非法值）一律深色，
-   并主动清掉可能残留的 data-theme，杜绝「开关是深色、页面却浅色」。 */
+/* 首帧强制深色：无论 localStorage 里存过什么（含历史遗留的 light），
+   每次进入都从深色开始，杜绝「开关显示深色、页面却是浅色」的不一致。
+   会话内仍可点开关切浅色，但刷新后回到默认深色。 */
 (function(){
   try{
-    var v = localStorage.getItem("ghp:theme");
-    if(v === "light") document.documentElement.dataset.theme = "light";
-    else { delete document.documentElement.dataset.theme; if(v !== "dark") localStorage.removeItem("ghp:theme"); }
+    delete document.documentElement.dataset.theme;
+    document.documentElement.dataset.themeReady = "1";
+    localStorage.removeItem("ghp:theme");
   }catch(e){}
 })();
 </script>
@@ -1467,7 +1467,7 @@ const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function setTheme(light){
   const html = document.documentElement;
   light ? (html.dataset.theme = "light") : delete html.dataset.theme;
-  try{ localStorage.setItem("ghp:theme", light ? "light" : "dark") }catch{}
+  // 不持久化主题：每次进入默认深色，避免历史 light 残留造成「开关是深色、页面浅色」
 }
 function applyTheme(light, originEl){
   const html = document.documentElement;
@@ -1499,10 +1499,6 @@ try{ mountThemeSwitch(themeBtn, {
   console.warn("theme switch fallback:", err);
   themeBtn.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme !== "light", themeBtn));
 }
-// 兜底：任何时刻若 DOM 主题与 localStorage 不一致，以 DOM 为准回写，防止下次刷新跳主题
-try{
-  localStorage.setItem("ghp:theme", initialLight ? "light" : "dark");
-}catch{}
 
 /* 更新记录弹窗：与主站惯例一致——右下角时钟按钮打开，遮罩/×/Esc 关闭 */
 const changelog = $("#changelog");
