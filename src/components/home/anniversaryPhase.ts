@@ -6,7 +6,7 @@ export type AnniversaryPhase = {
   lead: string;
   value: string;
   tail: string;
-  /** 页面文案，按阶段切换 */
+  /** 数字上方的引导语，按阶段切换 */
   title: string;
   text: string;
 };
@@ -28,8 +28,8 @@ export function getAnniversaryPhase(): AnniversaryPhase | null {
         lead: '距 500 天还有',
         value: String(days),
         tail: '天',
-        title: '为什么你会找到这里。',
-        text: '此处正在筹备 500 天纪念日，过几天再来吧。',
+        title: '距离 500 天纪念日还有：',
+        text: '把本机时间对准下面的北京时间，误差都在 5 分钟内即可。',
       };
     }
     if (days === 0) {
@@ -38,8 +38,8 @@ export function getAnniversaryPhase(): AnniversaryPhase | null {
         lead: '500 天 ·',
         value: '今天',
         tail: '',
-        title: '500 天，到了。',
-        text: '就是今天。那颗埋了很久的胶囊，和这一路留下的存档，都在这里。',
+        title: '500 天纪念日 · 今天：',
+        text: '就是今天。确认本机时间无误后，往下看这一路留下的东西。',
       };
     }
     return {
@@ -47,8 +47,8 @@ export function getAnniversaryPhase(): AnniversaryPhase | null {
       lead: '已陪伴',
       value: String(500 - days),
       tail: '天',
-      title: '已经一起走过 500 天。',
-      text: '纪念日正式开放，往下的星图、时光机和时间胶囊都可以慢慢看了。',
+        title: '500 天纪念日已过去：',
+        text: '纪念日正式开放，往下的星图、时光机和时间胶囊都可以慢慢看了。',
     };
   } catch {
     return null;
