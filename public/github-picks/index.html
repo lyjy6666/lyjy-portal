@@ -453,7 +453,7 @@ const CATEGORIES = [
    ================================================================ */
 const PROJECTS = [
   {
-    id:"ollama", category:"ai", owner:"ollama", name:"ollama", featured:true, addedAt:"2026-11-24",
+    id:"ollama", category:"ai", owner:"ollama", name:"ollama", repo:"ollama", featured:true, addedAt:"2026-11-24",
     lang:"Go", license:"MIT", stars:150000, homepage:"https://ollama.com",
     tags:["AI","LLM","工具"],
     summary:"一行命令在本地运行 Llama、Qwen、DeepSeek 等大模型，私有化 AI 的最佳入口。",
@@ -463,7 +463,7 @@ const PROJECTS = [
     install:"curl -fsSL https://ollama.com/install.sh | sh\nollama run llama3.2"
   },
   {
-    id:"nextjs", category:"frontend", owner:"vercel", name:"next.js", featured:true, addedAt:"2026-11-10",
+    id:"nextjs", category:"frontend", owner:"vercel", name:"next.js", repo:"next.js", featured:true, addedAt:"2026-11-10",
     lang:"JavaScript", license:"MIT", stars:128000, homepage:"https://nextjs.org",
     tags:["前端","React","框架"],
     summary:"React 全栈框架的事实标准，App Router、Server Components 与极致的开发体验。",
@@ -473,7 +473,7 @@ const PROJECTS = [
     install:"npx create-next-app@latest my-app\ncd my-app && npm run dev"
   },
   {
-    id:"excalidraw", category:"design", owner:"excalidraw", name:"excalidraw", featured:true, addedAt:"2026-11-18",
+    id:"excalidraw", category:"design", owner:"excalidraw", name:"excalidraw", repo:"excalidraw", featured:true, addedAt:"2026-11-18",
     lang:"TypeScript", license:"MIT", stars:110000, homepage:"https://excalidraw.com",
     tags:["设计","工具","协作"],
     summary:"手绘风格的虚拟白板，协作画图、架构草图的利器。",
@@ -483,7 +483,7 @@ const PROJECTS = [
     install:"npm install @excalidraw/excalidraw"
   },
   {
-    id:"shadcn-ui", category:"frontend", owner:"shadcn-ui", name:"ui", addedAt:"2026-11-05",
+    id:"shadcn-ui", category:"frontend", owner:"shadcn-ui", name:"ui", repo:"ui", addedAt:"2026-11-05",
     lang:"TypeScript", license:"MIT", stars:85000, homepage:"https://ui.shadcn.com",
     tags:["前端","设计","组件"],
     summary:"可复制粘贴的精美组件集合，Radix + Tailwind，拥有代码而非依赖。",
@@ -493,7 +493,7 @@ const PROJECTS = [
     install:"npx shadcn@latest init\nnpx shadcn@latest add button"
   },
   {
-    id:"uv", category:"devtools", owner:"astral-sh", name:"uv", addedAt:"2026-11-22",
+    id:"uv", category:"devtools", owner:"astral-sh", name:"uv", repo:"uv", addedAt:"2026-11-22",
     lang:"Rust", license:"MIT / Apache-2.0", stars:60000, homepage:"https://docs.astral.sh/uv",
     tags:["Python","工具","Rust"],
     summary:"Rust 编写的极速 Python 包与项目管理器，比 pip 快 10–100 倍。",
@@ -503,7 +503,7 @@ const PROJECTS = [
     install:"curl -LsSf https://astral.sh/uv/install.sh | sh\nuv init my-app && cd my-app\nuv add requests"
   },
   {
-    id:"tauri", category:"desktop", owner:"tauri-apps", name:"tauri", addedAt:"2026-10-28",
+    id:"tauri", category:"desktop", owner:"tauri-apps", name:"tauri", repo:"tauri", addedAt:"2026-10-28",
     lang:"Rust", license:"MIT / Apache-2.0", stars:90000, homepage:"https://tauri.app",
     tags:["桌面","Rust","框架"],
     summary:"用 Web 前端构建更小、更快、更安全的桌面与移动应用。",
@@ -513,7 +513,7 @@ const PROJECTS = [
     install:"npm create tauri-app@latest\ncd tauri-app && npm install\nnpm run tauri dev"
   },
   {
-    id:"localsend", category:"desktop", owner:"localsend", name:"localsend", addedAt:"2026-11-27",
+    id:"localsend", category:"desktop", owner:"localsend", name:"localsend", repo:"localsend", addedAt:"2026-11-27",
     lang:"Dart", license:"Apache-2.0", stars:101000, homepage:"https://localsend.org",
     tags:["文件传输","跨平台","工具"],
     summary:"开源的 AirDrop 替代品，无需联网即可在本地网络间安全互传文件和消息。",
@@ -523,7 +523,7 @@ const PROJECTS = [
     install:"前往 https://localsend.org/download 下载对应平台安装包"
   },
   {
-    id:"classisland", category:"desktop", owner:"ClassIsland", name:"ClassIsland", addedAt:"2026-11-27",
+    id:"classisland", category:"desktop", owner:"ClassIsland", name:"ClassIsland", repo:"ClassIsland", addedAt:"2026-11-27",
     lang:"C#", license:"GPL-3.0", stars:2941, homepage:"https://classisland.xyz",
     tags:["教育","课表","工具"],
     summary:"适用于班级多媒体屏幕的课表信息展示工具，把课程、天气与通知集中在一块屏幕上。",
@@ -533,7 +533,7 @@ const PROJECTS = [
     install:"前往 GitHub Releases 下载 Windows / Linux 安装包"
   },
   {
-    id:"spacesniffer", category:"desktop", owner:"redtrillix", name:"SpaceSniffer", addedAt:"2026-11-27",
+    id:"spacesniffer", category:"desktop", owner:"redtrillix", name:"SpaceSniffer", repo:"SpaceSniffer", addedAt:"2026-11-27",
     lang:"—", license:"Freeware", stars:2040, homepage:"https://www.uderzo.it/main_products/space_sniffer/",
     tags:["磁盘","分析","工具"],
     summary:"用树状图直观展示磁盘空间占用，快速找出到底是谁吃满了硬盘。",
@@ -543,8 +543,8 @@ const PROJECTS = [
     install:"前往官网 https://www.uderzo.it 下载便携版 EXE"
   },
   {
-    id:"light-c", category:"desktop", owner:"Chunyu33", name:"LightC", addedAt:"2026-11-27",
-    lang:"Rust", license:"MIT", stars:4256, homepage:"https://www.lightc.app",
+    id:"light-c", category:"desktop", owner:"Chunyu33", name:"LightC", repo:"light-c", addedAt:"2026-11-27",
+    lang:"Rust", license:"详见 LICENSE", stars:4256, homepage:"https://www.lightc.app",
     tags:["清理","磁盘","工具"],
     summary:"开源轻量的 Windows C 盘清理与系统维护工具，Tauri + Rust 打造，无广告无付费。",
     intro:"LightC 把磁盘清理、系统瘦身、磁盘分析和系统维护拆成独立模块，所有操作都由你自主勾选确认，附带风险提示与备份恢复，不做静默删除。\n\n基于 Tauri + Rust + React 构建，安装包仅几 MB，代码公开可审计，是闭源清理软件之外的透明选择。还能分析 AI 工具（Claude Code、Codex、Cursor 等）留下的缓存占用。",
@@ -553,27 +553,37 @@ const PROJECTS = [
     install:"前往 GitHub Releases 下载安装包（约 5.7 MB）"
   },
   {
-    id:"xiaotang-daozai", category:"desktop", owner:"Renly1994", name:"岛仔 Daozai", addedAt:"2026-11-27",
-    lang:"Rust", license:"MIT", stars:2055, homepage:"https://github.com/Renly1994/xiaotang-daozai",
+    id:"xiaotang-daozai", category:"desktop", owner:"Renly1994", name:"岛仔 Daozai", repo:"xiaotang-daozai", addedAt:"2026-11-27",
+    lang:"Rust", license:"MIT", stars:2056, homepage:"https://github.com/Renly1994/xiaotang-daozai",
     tags:["桌面","信息岛","Rust"],
     summary:"Windows 桌面信息岛：歌词、验证码、日程与 AI 额度，收在屏幕边缘抬眼可见。",
-    intro:"岛仔把重要信息收进屏幕边缘的一条小面板：平时收起只露一条窄边，鼠标靠近就展开。切歌、看日程、复制验证码、记待办都能顺手完成，里面还有个会眨眼、打盹、喝水的小伙伴。\n\n它用 Rust 与 egui 构建，不依赖 Electron，安装包只有几 MB。支持刘海或胶囊两种形态，可停靠顶部、左侧或右侧。",
-    highlights:["微信/QQ 未读提醒，验证码识别后一键复制","音乐歌词与播放控制，读取 Windows 媒体会话","邮件、飞书/钉钉/企业微信日历合并成一条时间线","五款皮肤 × 两种形态，三边停靠，可跟随多显示器"],
+    intro:"岛仔把重要信息收进屏幕边缘的一条小面板：平时收起只露一条窄边，鼠标靠近就展开。天气、系统性能、蓝牙电量、音乐歌词、邮件验证码、日程、待办和 AI 额度都能抬眼看到，还内置插件集市按需扩展。\n\n它用 Rust 与 egui 构建，不依赖 Electron，安装包只有几 MB。支持刘海或胶囊两种形态，可停靠顶部、左侧或右侧。",
+    highlights:["微信/QQ 未读提醒与验证码识别，一键复制","音乐歌词与播放控制，读取 Windows 媒体会话","天气、系统性能、蓝牙电量、日程待办与 AI 额度一屏可见","内置插件集市，五款皮肤 × 两种形态，三边停靠"],
     readme:["Windows 10/11 x64，需要支持 OpenGL 的显卡驱动。","Releases 提供安装版与免安装 ZIP，设置里可开关各功能页。","邮箱密码交给 Windows 凭据管理器，不上传云端账号。","未做商业代码签名，首次运行请用 SHA256SUMS 核对文件。"],
     install:"前往 GitHub Releases 下载 Daozai-Setup-x64.exe"
   },
   {
-    id:"yunx-desktop", category:"desktop", owner:"tidain", name:"云析 YunX", addedAt:"2026-11-27",
+    id:"yunx-desktop", category:"desktop", owner:"tidain", name:"云析 YunX 桌面端", repo:"YunX-Desktop", addedAt:"2026-11-27",
     lang:"Kotlin", license:"AGPL-3.0", stars:7960, homepage:"https://github.com/tidain/YunX-Desktop",
-    tags:["AI","桌面","Kotlin"],
-    summary:"云析（YunX）的官方 Windows 桌面端，用 Kotlin 构建的 AI 助手客户端。",
-    intro:"YunX Desktop 是云析的官方 Windows 桌面客户端，用 Kotlin 编写。它把云析的 AI 能力带到本地桌面，作为日常使用的原生入口。\n\n项目采用 AGPL-3.0 协议开源，是近期增长很快的国产 AI 桌面端之一。",
-    highlights:["云析官方 Windows 桌面端，原生 Kotlin 实现","AGPL-3.0 开源，代码可审计","与云析服务深度整合，桌面级使用体验","近期星数增长迅速，社区活跃"],
-    readme:["仓库提供源码与构建说明，可自行编译。","面向 Windows 平台的桌面客户端。","具体功能与账号体系以官方说明为准。","建议通过官方渠道获取正式版本。"],
-    install:"git clone https://github.com/tidain/YunX-Desktop.git（详见 README）"
+    tags:["下载","网盘解析","桌面"],
+    summary:"云析（YunX）的官方 Windows 桌面端：粘贴网盘/视频分享链接，直接高速下载。",
+    intro:"YunX Desktop 是云析（YunX）的官方 Windows 桌面客户端，用 Kotlin 构建。它是 Android 端 App 的 PC 版本——同样主打「粘贴分享链接，直接高速下载」：识别主流网盘分享链接并自动匹配提取码，也能解析多个视频平台的链接。\n\n项目采用 AGPL-3.0 协议开源，与 Android 端共享云析品牌与定位，但面向桌面使用场景。",
+    highlights:["云析官方 Windows 桌面端，原生 Kotlin 实现","网盘分享链接解析 + 主流视频平台链接解析","高速下载：Range 分片并发与断点续传","AGPL-3.0 开源，与 Android 端配套使用"],
+    readme:["仓库提供源码与构建说明，可自行编译。","面向 Windows 平台的桌面客户端。","Android 端见 CYQawa/YunX；两端均为云析官方项目。","云析永久免费开源，任何收费版本均为第三方二次打包。"],
+    install:"前往 GitHub Releases 下载 Windows 安装包，或 git clone 后按 README 编译"
   },
   {
-    id:"rea", category:"devtools", owner:"morluto", name:"REA", featured:true, addedAt:"2026-11-27",
+    id:"yunx-android", category:"desktop", owner:"CYQawa", name:"云析 YunX", repo:"YunX", addedAt:"2026-11-27",
+    lang:"Kotlin", license:"AGPL-3.0", stars:9324, homepage:"https://github.com/CYQawa/YunX",
+    tags:["下载","网盘解析","Android"],
+    summary:"开源的 Android 网盘 / 视频解析下载应用：粘贴分享链接，直接高速下载。",
+    intro:"云析（YunX）是一个开源的 Android 应用：粘贴分享链接就能解析并高速下载。它识别夸克、UC、迅雷、百度、139、123、115、光鸭、蓝奏云等网盘链接并自动匹配提取码，也能解析抖音、小红书、快手、微博、AcFun、哔哩哔哩、Pixiv 的视频与图集。\n\n下载用 Range 分片并发 + 断点续传，图片/视频/音频可在线预览。云析永久免费开源，PC 端为 tidain/YunX-Desktop。",
+    highlights:["支持夸克/UC/百度/迅雷/123/115/蓝奏云等主流网盘解析","抖音/小红书/B站/Pixiv 等平台视频与图集解析","Range 分片并发（上限 32）+ 断点续传，在线预览播放","认证备份 AES-GCM 加密，凭证仅存应用私有数据"],
+    readme:["AGPL-3.0 开源，任何收费版本均为二次打包诈骗版。","复制分享链接后回应用即可一键粘贴解析。","网盘登录走 WebView Cookie 或账号密码，多平台支持。","PC 桌面端见 github.com/tidain/YunX-Desktop。"],
+    install:"前往 https://github.com/CYQawa/YunX/releases/latest 下载 APK"
+  },
+  {
+    id:"rea", category:"devtools", owner:"morluto", name:"REA", repo:"rea", featured:true, addedAt:"2026-11-27",
     lang:"TypeScript", license:"MIT", stars:480000, homepage:"https://rea.tools",
     tags:["逆向工程","AI","MCP"],
     summary:"一个 MCP 打通逆向工程：从应用行为到二进制，让 AI 智能体读懂软件是怎么工作的。",
@@ -583,7 +593,7 @@ const PROJECTS = [
     install:"npx rea-agents setup"
   },
   {
-    id:"rustdesk", category:"desktop", owner:"rustdesk", name:"RustDesk", addedAt:"2026-11-27",
+    id:"rustdesk", category:"desktop", owner:"rustdesk", name:"RustDesk", repo:"rustdesk", addedAt:"2026-11-27",
     lang:"Rust", license:"AGPL-3.0", stars:131793, homepage:"https://rustdesk.com",
     tags:["远程桌面","工具","Rust"],
     summary:"开源的 TeamViewer 替代品，用 Rust 写就，开箱即用且数据完全由自己掌控。",
@@ -593,7 +603,7 @@ const PROJECTS = [
     install:"前往 https://github.com/rustdesk/rustdesk/releases 下载安装包"
   },
   {
-    id:"yazi", category:"devtools", owner:"sxyazi", name:"Yazi", addedAt:"2026-11-27",
+    id:"yazi", category:"devtools", owner:"sxyazi", name:"Yazi", repo:"yazi", addedAt:"2026-11-27",
     lang:"Rust", license:"MIT", stars:43697, homepage:"https://yazi-rs.github.io",
     tags:["终端","文件管理","Rust"],
     summary:"Rust 编写的极速终端文件管理器，全异步 I/O，预览图片、代码和压缩包都快得离谱。",
@@ -603,7 +613,7 @@ const PROJECTS = [
     install:"详见 https://yazi-rs.github.io/docs/installation（各包管理器一行命令）"
   },
   {
-    id:"handbrake", category:"desktop", owner:"HandBrake", name:"HandBrake", addedAt:"2026-11-27",
+    id:"handbrake", category:"desktop", owner:"HandBrake", name:"HandBrake", repo:"HandBrake", addedAt:"2026-11-27",
     lang:"C", license:"GPL-2.0", stars:25155, homepage:"https://handbrake.fr",
     tags:["视频","转码","工具"],
     summary:"老牌开源视频转码器，把几个 G 的视频压成几十兆，画质几乎无损、完全免费无广告。",
@@ -613,7 +623,7 @@ const PROJECTS = [
     install:"前往 https://handbrake.fr/downloads.php 下载对应平台安装包"
   },
   {
-    id:"handy", category:"desktop", owner:"cjpais", name:"Handy", addedAt:"2026-11-27",
+    id:"handy", category:"desktop", owner:"cjpais", name:"Handy", repo:"handy", addedAt:"2026-11-27",
     lang:"Rust", license:"MIT", stars:40444, homepage:"https://handy.computer",
     tags:["语音","转文字","工具"],
     summary:"完全离线、开源免费的语音转文字：按住快捷键说话，松开文字就粘进任何输入框。",
@@ -631,7 +641,9 @@ const $ = s => document.querySelector(s);
 const app = $("#app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = n => n >= 1000 ? (n/1000).toFixed(n >= 10000 ? 0 : 1) + "k" : String(n || 0);
-const repoUrl = p => `https://github.com/${p.owner}/${p.name}`;
+// name 是展示名（可能含中文/大小写差异），repo 才是真实仓库名，缺失时退回 name
+const repoSlug = p => p.repo || p.name;
+const repoUrl = p => `https://github.com/${p.owner}/${repoSlug(p)}`;
 const avatar = (p, s=80) => `https://github.com/${p.owner}.png?size=${s}`;
 const isNew = p => (Date.now() - new Date(p.addedAt)) / 864e5 <= CONFIG.newDays;
 const allTags = () => [...new Set(PROJECTS.flatMap(p => p.tags))];
@@ -865,7 +877,7 @@ function renderDetail(id){
         <section class="block reveal" style="--i:8">
           <span class="eyebrow">README</span><h2>README 摘要</h2>
           <div class="readme">
-            <div class="readme-bar"><i></i><i></i><i></i>&nbsp; ${esc(p.owner)}/${esc(p.name)} · README.md</div>
+            <div class="readme-bar"><i></i><i></i><i></i>&nbsp; ${esc(p.owner)}/${esc(repoSlug(p))} · README.md</div>
             <div class="readme-body">${p.readme.map(r => `<p>${esc(r)}</p>`).join("")}</div>
           </div>
         </section>` : ""}
@@ -880,7 +892,7 @@ function renderDetail(id){
         <div class="info glow">
           <span class="eyebrow">Repository</span>
           <dl style="margin-top:18px">
-            <div><dt>仓库</dt><dd>${esc(p.owner)}/${esc(p.name)}</dd></div>
+            <div><dt>仓库</dt><dd>${esc(p.owner)}/${esc(repoSlug(p))}</dd></div>
             <div><dt>Stars</dt><dd data-stars="${p.id}">${fmt(p.stars)}</dd></div>
             ${catOf(p.category) ? `<div><dt>分类</dt><dd>${esc(catOf(p.category).name)}</dd></div>` : ""}
             ${p.lang ? `<div><dt>语言</dt><dd>${esc(p.lang)}</dd></div>` : ""}
@@ -976,7 +988,7 @@ async function refreshStats(){
   await Promise.all(PROJECTS.map(async p => {
     let s = cache[p.id];
     if(!s || Date.now() - s.t > 36e5){
-      try{ const r = await fetch(`https://api.github.com/repos/${p.owner}/${p.name}`); if(!r.ok) return;
+      try{ const r = await fetch(`https://api.github.com/repos/${p.owner}/${repoSlug(p)}`); if(!r.ok) return;
         const j = await r.json(); s = cache[p.id] = { t: Date.now(), stars: j.stargazers_count } }catch{ return }
     }
     if(typeof s.stars === "number"){ p.stars = s.stars;
