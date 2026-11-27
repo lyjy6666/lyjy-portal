@@ -102,6 +102,7 @@ export const serviceCategories: ServiceCategory[] = [
     },
     { id: 'pomodoro', name: '番茄钟 · LYJY 自习室', icon: 'fa-book-open-reader', color: 'orange', url: '/pomodoro', desc: '全新重构：专注计时、今日计划、白噪音与记录', badge: 'V2.0' },
     { id: 'tts', name: '语音朗读', icon: 'fa-microphone-lines', color: 'pink', url: '/tts', desc: 'TTS 语音合成' },
+    { id: 'github-picks', name: 'GitHub Picks', icon: 'fa-star', color: 'blue', url: '/github-picks/index.html', desc: '站主亲手挑选的开源项目精选', badge: '新增' },
   ] },
   { id: 'entertainment', name: '娱乐休闲', icon: 'fa-play', color: 'red', services: [
     { id: 'movie', name: '影视资源', icon: 'fa-clapperboard', color: 'red', url: '/movie', desc: '免费在线观影，多线路播放', badge: 'Beta' },

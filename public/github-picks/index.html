@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>lyjy GitHub Picks · 优秀开源项目精选</title>
+<!--
+  ================================================================
+  lyjy GitHub Picks — 单文件静态站点（零依赖、零构建）
+  ----------------------------------------------------------------
+  【给接手的 AI / 开发者】
+
+  ▸ 访客只读：页面上没有任何编辑入口。增删改项目 = 修改下方
+    脚本中的 PROJECTS 数组（站长告诉你加什么，你来改）。
+
+  ▸ 新增项目：往 PROJECTS 里追加一个对象，字段说明：
+      id        唯一 slug，用于详情页路由 #/p/<id>（小写、连字符）
+      owner     GitHub 用户/组织名
+      name      仓库名
+      summary   一句话简介（列表卡片使用）
+      intro     详细介绍，段落之间用 \n\n 分隔
+      highlights 亮点数组（3–5 条）
+      readme    README 摘要数组（每条一段，3–5 条）
+      install   快速开始命令（多行用 \n）
+      category  所属分类 id（见 CATEGORIES）
+      tags      标签数组（展示 + 搜索）
+      lang      主要语言（颜色映射见 LANG）
+      license   许可证
+      stars     Star 数（兜底值；CONFIG.liveStats=true 时会实时刷新）
+      addedAt   收录日期 YYYY-MM-DD（「最新添加」排序依据）
+      featured  true = 出现在「本周精选」（最多 CONFIG.featuredLimit 个，按数组顺序）
+      homepage  官网（可选）
+
+  ▸ 排序：「精选顺序」= PROJECTS 数组顺序；「Star 最多」；「最新添加」。
+
+  ▸ category 字段：必须是 CATEGORIES 中某一项的 id，决定「按分类浏览」与筛选。
+    新增分类 = 往 CATEGORIES 追加 {id,name,en,desc,icon}。
+
+  ▸ 路由：点击跳转由脚本切换视图（data-go 属性），不依赖 <a href="#">，
+    因此在 iframe / 预览器中同样可用。独立部署（非 iframe）时会自动同步
+    到 URL hash（#/p/<id>），支持深链接与浏览器前进后退。
+
+  ▸ 设计令牌全部在 :root 中，融合进其他站点时只需替换变量。
+
+  ▸ 皮肤：深色（默认）/ 浅色两套，令牌分别在 :root 与 html[data-theme="light"]。
+    导航栏右侧为 Canvas 绘制的「光明与黑暗」滑块（mountThemeSwitch），
+    可点击、拖拽、键盘 ← → / 空格切换；切换时以开关为圆心做圆形扩散揭示。
+    选择会尝试保存到 localStorage（"ghp:theme"），沙箱环境不可用时静默忽略。
+    新增皮肤：再加一个 html[data-theme="xxx"] 令牌块即可。
+
+  ▸ 特效：
+      .spotlight     全局鼠标聚光灯（--mx/--my）
+      .glow          通用「卡片聚光 + 边缘流光」类，只对 :hover 的那一个元素生效
+      .shine         标题扫光
+      .btn-cta       常驻流光边框的主按钮（仅详情页「前往 GitHub」）
+  ================================================================
+-->
+<script>
+/* 首帧前应用已保存的主题，避免闪烁 */
+(function(){ try{ var v = localStorage.getItem("ghp:theme"); if(v === "light") document.documentElement.dataset.theme = "light" }catch(e){} })();
+</script>
+<style>
+:root{
+  --bg:#050505; --bg-2:#0a0a0b; --surface:#0f0f11; --line:rgba(255,255,255,.08);
+  --line-strong:rgba(255,255,255,.16); --text:#f5f5f7; --muted:#8a8a93; --dim:#55555c;
+  --accent:#2f7bff; --accent-2:#5ab0ff; --accent-glow:rgba(47,123,255,.35);
+  --radius:18px; --ease:cubic-bezier(.2,.8,.2,1);
+  --font:"Inter","SF Pro Display",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"JetBrains Mono","SF Mono",ui-monospace,Menlo,monospace;
+  --pad:clamp(20px,5vw,64px); --max:1240px;
+  /* 主题相关的衍生令牌（深色） */
+  --tint:rgba(255,255,255,.04); --tint-2:rgba(255,255,255,.02); --hover-line:rgba(255,255,255,.35);
+  --nav-bg:rgba(5,5,5,.6); --body:#c4c4cc; --inv:#000; --hi:#fff; --avatar-bg:#1a1a1d;
+  --ghost-num:rgba(255,255,255,.05); --shadow-deep:rgba(0,0,0,.6); --card-shadow:none;
+  --spot:rgba(47,123,255,.11); --aurora:rgba(47,123,255,.17); --noise:.035;
+  color-scheme:dark;
+}
+/* ---------- 浅色主题 ---------- */
+html[data-theme="light"]{
+  --bg:#f6f6f7; --bg-2:#ffffff; --surface:#ffffff; --line:rgba(10,10,20,.08);
+  --line-strong:rgba(10,10,20,.14); --text:#0a0a0b; --muted:#5c5c66; --dim:#9696a0;
+  --accent:#1f6bff; --accent-2:#1f6bff; --accent-glow:rgba(31,107,255,.22);
+  --tint:rgba(10,10,20,.035); --tint-2:rgba(10,10,20,.02); --hover-line:rgba(10,10,20,.3);
+  --nav-bg:rgba(246,246,247,.72); --body:#3a3a42; --inv:#fff; --hi:#000; --avatar-bg:#ececef;
+  --ghost-num:rgba(10,10,20,.05); --shadow-deep:rgba(20,30,60,.14); --card-shadow:0 1px 2px rgba(20,30,60,.04),0 8px 24px -12px rgba(20,30,60,.08);
+  --spot:rgba(31,107,255,.07); --aurora:rgba(31,107,255,.10); --noise:.025;
+  color-scheme:light;
+}
+/* 主题切换：圆形扩散揭示（View Transitions），不支持时用颜色过渡兜底 */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{transition:background-color .5s var(--ease),color .5s var(--ease),border-color .5s var(--ease),box-shadow .5s var(--ease)!important}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);transition:none;font-family:var(--font);-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--accent);color:#fff}
+
+/* ---------- 背景层 ---------- */
+.grid-bg{position:fixed;inset:0;z-index:-3;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:64px 64px;mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 30%,transparent 80%)}
+.spotlight{position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:radial-gradient(600px circle at var(--mx,50%) var(--my,30%),var(--spot),transparent 60%)}
+.aurora{position:fixed;top:-30vh;left:50%;width:120vw;height:70vh;translate:-50% 0;z-index:-2;pointer-events:none;
+  background:radial-gradient(closest-side,var(--aurora),transparent);filter:blur(60px);animation:breathe 9s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.55;scale:1.08}}
+.noise{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var(--noise);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ---------- 导航 ---------- */
+nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;
+  min-height:76px;padding:14px var(--pad);backdrop-filter:blur(14px) saturate(140%);background:var(--nav-bg);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:12px;font-weight:600;font-size:17px;letter-spacing:-.01em;white-space:nowrap;line-height:1}
+.logo-text{display:inline-flex;align-items:center;gap:.4em}
+.logo-pre{display:inline-flex;align-items:center;height:1.45em;padding:0 .5em;border-radius:6px;
+  font:600 .78em/1 var(--mono);letter-spacing:.04em;color:var(--accent-2);
+  background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+.logo-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent);animation:pulse 2.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 22px var(--accent)}}
+.nav-right{display:flex;align-items:center;gap:20px}
+/* 主题开关：原组件 440×280 舞台，按 --ts 缩放；按钮区域 = 轨道 320×164 */
+.theme-switch{--ts:.3;position:relative;width:calc(320px*var(--ts));height:calc(164px*var(--ts));flex:none;
+  border:0;padding:0;margin:0;background:transparent;cursor:pointer;touch-action:none;border-radius:calc(58px*var(--ts));outline:none}
+.theme-switch canvas{position:absolute;left:calc(-60px*var(--ts));top:calc(-58px*var(--ts));pointer-events:none}
+.theme-switch:focus-visible{box-shadow:0 0 0 3px rgba(140,170,255,.45)}
+.nav-pill{font:500 11px var(--mono);color:var(--muted);letter-spacing:.12em;padding:6px 12px;border:1px solid var(--line);border-radius:999px}
+
+/* ---------- 视图切换 ---------- */
+#app{transition:opacity .22s var(--ease),filter .22s var(--ease),translate .22s var(--ease)}
+#app.leaving{opacity:0;filter:blur(6px);translate:0 8px}
+@keyframes rise{from{opacity:0;translate:0 24px}}
+.reveal{animation:rise .8s var(--ease) both;animation-delay:calc(var(--i,0)*70ms)}
+
+/* ---------- 通用：聚光 + 边缘流光（仅悬停的那一个） ---------- */
+@property --ang{syntax:"<angle>";initial-value:0deg;inherits:false}
+@keyframes spin{to{--ang:360deg}}
+.glow{position:relative;isolation:isolate;border-radius:var(--radius);border:1px solid var(--line);background:var(--bg-2);box-shadow:var(--card-shadow);
+  transition:transform .5s var(--ease),border-color .4s,background .4s}
+.glow::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;opacity:0;transition:opacity .4s;pointer-events:none;
+  background:radial-gradient(420px circle at var(--x,50%) var(--y,50%),rgba(47,123,255,.10),transparent 45%)}
+.glow::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;opacity:0;transition:opacity .4s;
+  background:
+    radial-gradient(260px circle at var(--x,50%) var(--y,50%),rgba(90,176,255,.85),transparent 40%),
+    conic-gradient(from var(--ang),transparent 0 74%,rgba(47,123,255,.9) 88%,#fff 92%,transparent 96%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  animation:spin 3.5s linear infinite paused}
+.glow:hover{border-color:transparent}
+.glow:hover::before,.glow:hover::after{opacity:1}
+.glow:hover::after{animation-play-state:running}
+[data-go]{cursor:pointer}
+[data-go]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.glow[data-go]:hover{transform:translateY(-4px)}
+
+/* ---------- 标题 & 文案 ---------- */
+.shine{background:linear-gradient(100deg,var(--text) 0%,var(--text) 40%,var(--accent-2) 50%,var(--text) 60%,var(--text) 100%);background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s var(--ease) infinite}
+@keyframes shine{0%{background-position:100% 0}60%,100%{background-position:-50% 0}}
+.dim{color:var(--dim)}
+/* ---------- 打字机 ---------- */
+.tw{min-height:2.04em}
+.tw-line{position:relative;display:inline-block;min-height:1.02em}
+.tw .caret{display:inline-block;width:.06em;height:.86em;margin-left:.06em;vertical-align:-.06em;border-radius:2px;
+  background:var(--accent);box-shadow:0 0 14px var(--accent),0 0 2px var(--accent);animation:caret 1s steps(1) infinite}
+.tw .caret.typing{animation:none}
+.tw .caret.done{animation:caret 1s steps(1) infinite,caretOut .6s var(--ease) 2.6s forwards}
+@keyframes caret{50%{opacity:0}}
+@keyframes caretOut{to{opacity:0;width:0;margin:0}}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;border:1px solid var(--line-strong);
+  font:500 12px var(--mono);color:var(--muted);background:var(--tint-2);position:relative}
+.badge::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;
+  background:conic-gradient(from var(--ang),transparent 70%,var(--accent) 85%,transparent);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 4s linear infinite}
+.badge b{color:var(--accent-2);font-weight:500}
+.eyebrow{font:500 12px var(--mono);color:var(--accent-2);letter-spacing:.14em;text-transform:uppercase}
+
+/* ---------- Hero ---------- */
+.hero{padding:clamp(80px,13vh,140px) var(--pad) 40px;text-align:center;max-width:1100px;margin:0 auto}
+.hero .badge{margin-bottom:28px}
+.hero h1{font-size:clamp(40px,7.2vw,92px);line-height:1.02;letter-spacing:-.045em;font-weight:700}
+.sub{margin:24px auto 0;max-width:580px;color:var(--muted);font-size:clamp(15px,1.6vw,18px);line-height:1.7}
+.stats{display:flex;justify-content:center;gap:clamp(24px,6vw,72px);margin-top:52px}
+.stat b{display:block;font:600 28px var(--mono);letter-spacing:-.02em}
+.stat span{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.14em}
+
+/* ---------- 区块 ---------- */
+.section{max-width:var(--max);margin:0 auto;padding:72px var(--pad) 0}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:28px;flex-wrap:wrap}
+.sec-head h2{font-size:clamp(26px,3.4vw,38px);letter-spacing:-.03em;margin-top:10px;font-weight:650}
+.sec-head p{color:var(--dim);font-size:14px}
+
+/* ---------- 本周精选 ---------- */
+.featured{display:grid;grid-template-columns:1.35fr 1fr;grid-auto-rows:minmax(240px,auto);gap:18px}
+.feature{padding:32px;display:flex;flex-direction:column;overflow:hidden;min-height:240px}
+.feature:first-child{grid-row:span 2;padding:40px}
+.feature .f-top{display:flex;justify-content:space-between;align-items:center;font:500 12px var(--mono);color:var(--dim);letter-spacing:.1em}
+.feature .f-top .star-label{color:var(--accent-2)}
+.feature .f-art{position:absolute;right:-40px;bottom:-40px;width:220px;height:220px;border-radius:40px;z-index:-1;
+  filter:grayscale(1) contrast(1.1);opacity:.08;transition:opacity .6s var(--ease),filter .6s var(--ease),transform .8s var(--ease);transform:rotate(-8deg)}
+.feature:first-child .f-art{width:340px;height:340px;right:-60px;bottom:-60px}
+.feature:hover .f-art{opacity:.22;filter:grayscale(.2);transform:rotate(-4deg) scale(1.05)}
+.feature .f-owner{margin-top:auto;font:13px var(--mono);color:var(--dim)}
+.feature h3{font-size:30px;letter-spacing:-.035em;font-weight:700;margin:6px 0 12px}
+.feature:first-child h3{font-size:clamp(40px,5vw,60px)}
+.feature .f-sum{color:var(--muted);line-height:1.7;font-size:15px;max-width:460px}
+.feature .f-meta{display:flex;align-items:center;gap:16px;margin-top:22px;font:12px var(--mono);color:var(--dim)}
+.go{margin-left:auto;color:var(--text);display:inline-flex;gap:6px;transition:gap .3s var(--ease),color .3s}
+.glow:hover .go{gap:10px;color:var(--accent-2)}
+
+/* ---------- 分类导航 ---------- */
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.cat{padding:24px 22px 22px;display:flex;flex-direction:column;min-height:200px;overflow:hidden}
+.cat-ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--accent-2);
+  border:1px solid var(--line-strong);background:linear-gradient(180deg,rgba(47,123,255,.12),rgba(47,123,255,.02));
+  transition:transform .5s var(--ease),box-shadow .5s var(--ease)}
+.cat:hover .cat-ico{transform:translateY(-2px) rotate(-6deg);box-shadow:0 10px 30px rgba(47,123,255,.3)}
+.cat-num{position:absolute;top:18px;right:20px;font:600 44px/1 var(--mono);letter-spacing:-.04em;color:var(--ghost-num);transition:color .5s var(--ease)}
+.cat:hover .cat-num{color:rgba(90,176,255,.22)}
+.cat h3{margin-top:22px;font-size:19px;letter-spacing:-.02em;font-weight:650}
+.cat .en{font:11px var(--mono);color:var(--dim);letter-spacing:.12em;text-transform:uppercase;margin-top:4px}
+.cat p{color:var(--muted);font-size:13px;line-height:1.65;margin-top:12px;flex:1}
+.cat-foot{display:flex;align-items:center;justify-content:space-between;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.cat-names{font:11px var(--mono);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70%}
+.cat .go{margin-left:0;font:12px var(--mono)}
+
+/* ---------- 工具栏 ---------- */
+.toolbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.search{position:relative;flex:1;min-width:240px;max-width:420px}
+.search input{width:100%;height:44px;padding:0 16px 0 42px;border-radius:12px;background:var(--surface);border:1px solid var(--line);
+  color:var(--text);font:14px var(--font);outline:none;transition:.3s var(--ease)}
+.search input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(47,123,255,.15)}
+.search svg{position:absolute;left:14px;top:50%;translate:0 -50%;color:var(--dim)}
+.search kbd{position:absolute;right:12px;top:50%;translate:0 -50%;font:11px var(--mono);color:var(--dim);border:1px solid var(--line-strong);padding:2px 6px;border-radius:6px}
+.seg{position:relative;display:inline-flex;padding:4px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.seg button{position:relative;z-index:1;height:34px;padding:0 14px;border:0;background:none;color:var(--muted);font:500 13px var(--font);cursor:pointer;transition:color .3s;border-radius:8px;display:flex;align-items:center;gap:6px}
+.seg button.active{color:var(--inv)}
+.seg button:not(.active):hover{color:var(--text)}
+.seg-ind{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:8px;background:var(--text);
+  box-shadow:0 0 20px rgba(47,123,255,.35);transition:left .45s var(--ease),width .45s var(--ease)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{height:30px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font:500 12px var(--font);cursor:pointer;transition:.25s var(--ease)}
+.chip:hover{color:var(--text);border-color:var(--line-strong)}
+.chip.active{color:var(--text);border-color:var(--accent);background:rgba(47,123,255,.12)}
+.chip i{font-style:normal;color:var(--dim);margin-left:6px;font-family:var(--mono)}
+.chip.active i{color:var(--accent-2)}
+.pill[data-go]:hover{border-color:var(--accent);color:var(--text)}
+
+/* ---------- 项目卡片 ---------- */
+.grid{margin:24px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px}
+.card{padding:26px;display:flex;flex-direction:column;min-height:230px}
+.card-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.avatar{width:40px;height:40px;border-radius:10px;background:var(--avatar-bg);border:1px solid var(--line);object-fit:cover;flex:none}
+.repo{min-width:0}
+.repo .owner{font:12px var(--mono);color:var(--dim)}
+.repo .name{font-weight:600;font-size:17px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.new-badge{margin-left:auto;font:500 10px var(--mono);letter-spacing:.1em;color:var(--accent-2);border:1px solid rgba(47,123,255,.35);padding:3px 7px;border-radius:6px}
+.desc{color:var(--muted);font-size:14px;line-height:1.7;flex:1}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0}
+.tag{font:11px var(--mono);color:var(--muted);padding:3px 9px;border-radius:6px;background:var(--tint);border:1px solid var(--line)}
+.meta{display:flex;align-items:center;gap:18px;padding-top:16px;border-top:1px solid var(--line);font:12px var(--mono);color:var(--dim)}
+.meta span{display:flex;align-items:center;gap:6px}
+.lang-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block}
+.empty{grid-column:1/-1;text-align:center;padding:80px 20px;color:var(--dim);border:1px dashed var(--line-strong);border-radius:var(--radius)}
+
+/* ---------- 详情页 ---------- */
+.detail{max-width:1160px;margin:0 auto;padding:36px var(--pad) 120px}
+.back{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);
+  color:var(--muted);font:500 13px var(--font);transition:.3s var(--ease)}
+.back:hover{color:var(--text);border-color:var(--line-strong);gap:12px}
+.d-hero{position:relative;padding:64px 0 48px;border-bottom:1px solid var(--line)}
+.d-hero::before{content:"";position:absolute;left:-10%;top:-20%;width:60%;height:120%;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(47,123,255,.14),transparent);filter:blur(40px)}
+.d-id{display:flex;align-items:center;gap:18px;margin-bottom:26px}
+.d-avatar{width:72px;height:72px;border-radius:18px;border:1px solid var(--line-strong);background:var(--avatar-bg);object-fit:cover;box-shadow:0 20px 60px var(--shadow-deep)}
+.d-owner{font:14px var(--mono);color:var(--dim)}
+.d-hero h1{font-size:clamp(44px,7vw,84px);letter-spacing:-.05em;line-height:1;font-weight:700}
+.d-sum{margin-top:22px;font-size:clamp(16px,1.8vw,20px);color:var(--muted);line-height:1.6;max-width:720px}
+.d-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.d-meta .pill{display:flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);font:12px var(--mono);color:var(--muted);background:var(--tint-2)}
+.d-meta .pill b{color:var(--text);font-weight:500}
+.d-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}
+
+.btn{position:relative;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 22px;border-radius:999px;
+  font:500 14px var(--font);color:var(--text);background:transparent;border:1px solid var(--line-strong);cursor:pointer;transition:all .3s var(--ease)}
+.btn:hover{border-color:var(--hover-line);background:var(--tint)}
+.btn-cta{background:var(--text);color:var(--inv);border-color:transparent;overflow:visible;isolation:isolate}
+.btn-cta::before{content:"";position:absolute;inset:-3px;border-radius:inherit;padding:2px;z-index:-1;
+  background:conic-gradient(from var(--ang),transparent 0 65%,var(--accent) 82%,#fff 90%,transparent 98%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 3s linear infinite}
+.btn-cta::after{content:"";position:absolute;inset:0;border-radius:inherit;overflow:hidden;
+  background:linear-gradient(110deg,transparent 30%,rgba(47,123,255,.35) 50%,transparent 70%) no-repeat;background-size:200% 100%;background-position:150% 0;transition:background-position .9s var(--ease)}
+.btn-cta:hover{background:var(--hi);box-shadow:0 0 0 6px rgba(47,123,255,.14),0 12px 40px var(--accent-glow)}
+.btn-cta:hover::after{background-position:-50% 0}
+.btn-cta svg,.btn-cta span{position:relative;z-index:1}
+
+.d-body{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:40px;padding-top:56px}
+.block{margin-bottom:56px}
+.block h2{font-size:22px;letter-spacing:-.02em;margin:10px 0 20px;font-weight:650}
+.block p{color:var(--body);line-height:1.9;font-size:15.5px;margin-bottom:16px}
+.hl{list-style:none;display:grid;gap:12px}
+.hl li{position:relative;padding:16px 18px 16px 46px;border:1px solid var(--line);border-radius:14px;color:var(--body);line-height:1.7;font-size:15px;background:var(--tint-2)}
+.hl li::before{content:counter(i,decimal-leading-zero);counter-increment:i;position:absolute;left:16px;top:17px;font:500 12px var(--mono);color:var(--accent-2)}
+.hl{counter-reset:i}
+.readme{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg-2)}
+.readme-bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);font:12px var(--mono);color:var(--dim)}
+.readme-bar i{width:10px;height:10px;border-radius:50%;background:var(--line-strong);display:inline-block}
+.readme-body{padding:24px 26px}
+.readme-body p{position:relative;padding-left:18px}
+.readme-body p::before{content:"";position:absolute;left:0;top:.8em;width:6px;height:1px;background:var(--accent)}
+.code{--line-strong:rgba(255,255,255,.16);position:relative;border:1px solid var(--line);border-radius:14px;background:#000;overflow:hidden}
+.code pre{padding:20px 22px;font:13.5px/1.8 var(--mono);color:#dcdce4;overflow-x:auto}
+.code pre .p{color:#5ab0ff;user-select:none}
+.copy{position:absolute;top:10px;right:10px;height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line-strong);background:rgba(255,255,255,.04);color:#8a8a93;font:11px var(--mono);cursor:pointer;transition:.2s}
+.copy:hover{color:#fff;border-color:rgba(255,255,255,.35)}
+
+.aside{position:sticky;top:96px;align-self:start;display:grid;gap:16px}
+.info{padding:24px}
+.info dl{display:grid;gap:14px;margin:4px 0 22px}
+.info dt{font:11px var(--mono);color:var(--dim);letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+.info dd{font-size:14px;color:var(--text);word-break:break-all}
+.info .btn{width:100%;justify-content:center}
+.info .btn + .btn{margin-top:10px}
+
+.related{padding-top:24px;border-top:1px solid var(--line)}
+.related .grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+
+.toast{position:fixed;bottom:28px;left:50%;translate:-50% 20px;padding:12px 18px;border-radius:12px;background:var(--text);color:var(--inv);
+  font:500 13px var(--font);opacity:0;transition:.4s var(--ease);z-index:200;box-shadow:0 10px 40px var(--accent-glow);pointer-events:none}
+.toast.show{opacity:1;translate:-50% 0}
+footer{text-align:center;padding:48px;margin-top:100px;color:var(--dim);font:12px var(--mono);border-top:1px solid var(--line)}
+
+@media (max-width:900px){
+  .featured{grid-template-columns:1fr}.feature:first-child{grid-row:auto}
+  .d-body{grid-template-columns:1fr}.aside{position:static}
+}
+@media (max-width:640px){.grid{grid-template-columns:1fr}.seg button{padding:0 10px}.nav-pill{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div><div class="aurora"></div><div class="spotlight"></div><div class="noise"></div>
+
+<nav>
+  <a class="logo" data-go="" tabindex="0"><span class="logo-dot"></span><span class="logo-text"><span class="logo-pre">lyjy</span><span>GitHub Picks</span></span></a>
+  <div class="nav-right">
+    <span class="nav-pill" id="navCount"></span>
+    <button class="theme-switch" id="themeSwitch" role="switch" aria-checked="false" title="切换深色 / 浅色"><canvas></canvas></button>
+  </div>
+</nav>
+
+<div id="app"></div>
+<footer>© lyjy GitHub Picks — Crafted with restraint.</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================================================================
+   CONFIG
+   ================================================================ */
+const CONFIG = {
+  liveStats: true,      // 访问时从 GitHub API 刷新 Star 数（失败则使用 stars 兜底值；缓存 1 小时）
+  featuredLimit: 3,     // 「本周精选」最多展示数量
+  newDays: 14           // 收录 N 天内显示 NEW 标记
+};
+
+
+/* ================================================================
+   CATEGORIES — 分类定义（顺序即展示顺序；icon 为 24×24 SVG 路径）
+   ================================================================ */
+const CATEGORIES = [
+  { id:"ai",       name:"AI 与大模型",   en:"AI & LLM",        desc:"本地推理、模型工具链与智能应用的基础设施。", icon:`<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3.2"/>` },
+  { id:"frontend", name:"前端开发",      en:"Frontend",        desc:"框架、组件库与构建现代 Web 体验的一切。",   icon:`<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 14l-2 2 2 2M15 14l2 2-2 2"/>` },
+  { id:"devtools", name:"开发者工具",    en:"Dev Tools",       desc:"让日常开发更快、更稳、更愉悦的效率利器。",  icon:`<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>` },
+  { id:"desktop",  name:"桌面与跨平台",  en:"Cross-platform",  desc:"用 Web 技术构建原生桌面与移动应用。",       icon:`<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>` },
+  { id:"design",   name:"设计与协作",    en:"Design & Collab", desc:"白板、绘图与团队协作的创意工具。",          icon:`<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>` }
+];
+
+/* ================================================================
+   PROJECTS — 唯一数据源（由站长 / 接手的 AI 维护）
+   ================================================================ */
+const PROJECTS = [
+  {
+    id:"ollama", category:"ai", owner:"ollama", name:"ollama", featured:true, addedAt:"2026-11-24",
+    lang:"Go", license:"MIT", stars:150000, homepage:"https://ollama.com",
+    tags:["AI","LLM","工具"],
+    summary:"一行命令在本地运行 Llama、Qwen、DeepSeek 等大模型，私有化 AI 的最佳入口。",
+    intro:"Ollama 把「在自己电脑上跑大模型」这件事做到了近乎零门槛。它封装了模型下载、量化格式、GPU 加速与推理服务，让你像使用 Docker 一样拉取和运行模型。\n\n对开发者而言，它在本地暴露一个兼容 OpenAI 风格的 HTTP API，几乎任何 AI 应用都可以无缝切换到本地模型——数据不出本机，成本为零。",
+    highlights:["一条命令拉取并运行主流开源模型，自动适配 CPU / GPU","内置 REST API，可直接对接 LangChain、Open WebUI 等生态","Modelfile 机制，像写 Dockerfile 一样定制系统提示词与参数","跨平台：macOS、Windows、Linux 与 Docker 镜像"],
+    readme:["支持 Llama、Qwen、Gemma、DeepSeek、Mistral 等模型库，按需拉取。","提供 CLI 与本地服务两种使用方式，默认监听 11434 端口。","可通过 Modelfile 导入 GGUF 模型并自定义模板。","社区集成极其丰富，涵盖桌面客户端、IDE 插件与 RAG 框架。"],
+    install:"curl -fsSL https://ollama.com/install.sh | sh\nollama run llama3.2"
+  },
+  {
+    id:"nextjs", category:"frontend", owner:"vercel", name:"next.js", featured:true, addedAt:"2026-11-10",
+    lang:"JavaScript", license:"MIT", stars:128000, homepage:"https://nextjs.org",
+    tags:["前端","React","框架"],
+    summary:"React 全栈框架的事实标准，App Router、Server Components 与极致的开发体验。",
+    intro:"Next.js 是由 Vercel 维护的 React 全栈框架，几乎定义了现代 React 应用的工程范式：文件系统路由、服务端渲染、静态生成与边缘计算，开箱即用。\n\nApp Router 与 React Server Components 的结合，让数据获取、流式渲染和缓存策略回到组件层面，大幅降低了全栈开发的心智负担。",
+    highlights:["App Router + Server Components，组件级数据获取与流式渲染","SSR / SSG / ISR 多种渲染策略自由组合","Turbopack 带来极快的本地开发体验","图片、字体、脚本等内置优化，SEO 友好"],
+    readme:["基于 React，提供生产级的路由、渲染与打包能力。","支持 Route Handlers 与 Server Actions，前后端一体。","可部署到 Vercel，也可自托管于 Node.js 或 Docker。","官方提供大量示例模板，覆盖电商、博客、仪表盘等场景。"],
+    install:"npx create-next-app@latest my-app\ncd my-app && npm run dev"
+  },
+  {
+    id:"excalidraw", category:"design", owner:"excalidraw", name:"excalidraw", featured:true, addedAt:"2026-11-18",
+    lang:"TypeScript", license:"MIT", stars:110000, homepage:"https://excalidraw.com",
+    tags:["设计","工具","协作"],
+    summary:"手绘风格的虚拟白板，协作画图、架构草图的利器。",
+    intro:"Excalidraw 是一个手绘风格的在线白板。它刻意保留「草图感」，让你专注于表达想法而不是对齐像素，非常适合画架构图、流程图和头脑风暴。\n\n它同时是一个可嵌入的 React 组件库，许多知名产品都把它集成为自家的白板能力。",
+    highlights:["独特的手绘风格，降低绘图心理门槛","端到端加密的实时协作","可作为 npm 包嵌入任意 React 应用","丰富的素材库与导出能力（PNG / SVG / 剪贴板）"],
+    readme:["无需注册即可在浏览器中使用，数据默认保存在本地。","支持多人实时协作与分享链接，内容端到端加密。","@excalidraw/excalidraw 包可在自有项目中嵌入完整编辑器。","支持深色模式、快捷键、形状库与图片插入。"],
+    install:"npm install @excalidraw/excalidraw"
+  },
+  {
+    id:"shadcn-ui", category:"frontend", owner:"shadcn-ui", name:"ui", addedAt:"2026-11-05",
+    lang:"TypeScript", license:"MIT", stars:85000, homepage:"https://ui.shadcn.com",
+    tags:["前端","设计","组件"],
+    summary:"可复制粘贴的精美组件集合，Radix + Tailwind，拥有代码而非依赖。",
+    intro:"shadcn/ui 不是传统意义上的组件库——它不通过 npm 依赖分发，而是用 CLI 把组件源码直接放进你的项目。你完全拥有并可以随意修改这些代码。\n\n它基于 Radix UI 的无障碍原语与 Tailwind CSS，设计克制、质感出色，已成为 React 生态最受欢迎的 UI 方案之一。",
+    highlights:["组件源码直接落地项目，零黑盒、可任意改造","基于 Radix，键盘与读屏无障碍支持完善","Tailwind 主题变量驱动，轻松适配品牌风格","CLI 一键添加组件，与 Next.js 深度适配"],
+    readme:["通过 CLI 初始化后按需添加组件，如 button、dialog、table。","主题通过 CSS 变量配置，支持深浅色切换。","提供 Blocks：可直接使用的页面级组合模板。","支持 Next.js、Vite、Remix、Astro 等多种框架。"],
+    install:"npx shadcn@latest init\nnpx shadcn@latest add button"
+  },
+  {
+    id:"uv", category:"devtools", owner:"astral-sh", name:"uv", addedAt:"2026-11-22",
+    lang:"Rust", license:"MIT / Apache-2.0", stars:60000, homepage:"https://docs.astral.sh/uv",
+    tags:["Python","工具","Rust"],
+    summary:"Rust 编写的极速 Python 包与项目管理器，比 pip 快 10–100 倍。",
+    intro:"uv 来自 Ruff 的作者团队 Astral，目标是用一个工具替代 pip、pip-tools、pipx、poetry、pyenv 与 virtualenv。它用 Rust 编写，依赖解析与安装速度快到惊人。\n\n从 Python 版本管理到锁文件、工作区与脚本运行，uv 提供了一套统一、可复现的 Python 工程体验。",
+    highlights:["安装与解析速度比 pip 快 10–100 倍","一体化：Python 版本、虚拟环境、依赖、工具全管理","跨平台通用锁文件 uv.lock，构建可复现","兼容 pip 接口，可渐进式迁移"],
+    readme:["uv init / uv add / uv run 三步完成项目搭建与运行。","uv python install 可直接安装和切换 Python 版本。","uvx 可临时运行命令行工具，类似 pipx。","支持 Cargo 风格的工作区，适合 Monorepo。"],
+    install:"curl -LsSf https://astral.sh/uv/install.sh | sh\nuv init my-app && cd my-app\nuv add requests"
+  },
+  {
+    id:"tauri", category:"desktop", owner:"tauri-apps", name:"tauri", addedAt:"2026-10-28",
+    lang:"Rust", license:"MIT / Apache-2.0", stars:90000, homepage:"https://tauri.app",
+    tags:["桌面","Rust","框架"],
+    summary:"用 Web 前端构建更小、更快、更安全的桌面与移动应用。",
+    intro:"Tauri 让你用任意前端框架编写界面，用 Rust 编写后端逻辑，最终打包成体积极小的原生应用。与 Electron 不同，它复用系统自带的 WebView，安装包常常只有几 MB。\n\nTauri 2.0 起同时支持 iOS 与 Android，一套代码覆盖桌面与移动端。",
+    highlights:["使用系统 WebView，安装包体积极小、内存占用低","Rust 后端，默认安全的权限与能力模型","支持 React、Vue、Svelte 等任意前端框架","2.0 起支持 iOS / Android"],
+    readme:["通过 create-tauri-app 快速生成项目模板。","前端通过 invoke 调用 Rust 命令，类型安全。","丰富的官方插件：文件系统、通知、自动更新等。","内置打包与签名流程，输出各平台安装包。"],
+    install:"npm create tauri-app@latest\ncd tauri-app && npm install\nnpm run tauri dev"
+  }
+];
+
+/* ================================================================
+   工具函数
+   ================================================================ */
+const $ = s => document.querySelector(s);
+const app = $("#app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => n >= 1000 ? (n/1000).toFixed(n >= 10000 ? 0 : 1) + "k" : String(n || 0);
+const repoUrl = p => `https://github.com/${p.owner}/${p.name}`;
+const avatar = (p, s=80) => `https://github.com/${p.owner}.png?size=${s}`;
+const isNew = p => (Date.now() - new Date(p.addedAt)) / 864e5 <= CONFIG.newDays;
+const allTags = () => [...new Set(PROJECTS.flatMap(p => p.tags))];
+const catOf = id => CATEGORIES.find(c => c.id === id);
+const inCat = id => PROJECTS.filter(p => p.category === id);
+const catIcon = (c, s=22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${c.icon}</svg>`;
+const LANG = {TypeScript:"#3178c6",JavaScript:"#f1e05a",Python:"#3572A5",Rust:"#dea584",Go:"#00ADD8",Java:"#b07219","C++":"#f34b7d",C:"#888",Swift:"#F05138",Kotlin:"#A97BFF"};
+const langDot = l => `<i class="lang-dot" style="background:${LANG[l] || "var(--accent)"}"></i>`;
+const toast = msg => { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), 2000) };
+const ARROW = `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+const GH = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.6 18.3 5 18.3 5c.7 1.7.3 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z"/></svg>`;
+
+function countUp(el, to, k){
+  if(!el) return;
+  const from = +el.dataset.v || 0, t0 = performance.now(); el.dataset.v = to;
+  const step = now => { const p = Math.min(1, (now - t0) / 1000), e = 1 - Math.pow(1 - p, 3), v = Math.round(from + (to - from) * e);
+    el.textContent = k ? fmt(v) : v; if(p < 1) requestAnimationFrame(step) };
+  requestAnimationFrame(step);
+}
+
+/* ================================================================
+   首页
+   ================================================================ */
+const state = { sort:"curated", cat:"all", q:"" };
+
+const featureCard = (p, i) => `
+  <a class="feature glow reveal" style="--i:${i}" data-go="p/${p.id}" tabindex="0">
+    <img class="f-art" src="${avatar(p,400)}" alt="" loading="lazy" onerror="this.remove()">
+    <div class="f-top"><span>${String(i+1).padStart(2,"0")}</span><span class="star-label">★ 本周精选</span></div>
+    <div class="f-owner">${esc(p.owner)} /</div>
+    <h3>${esc(p.name)}</h3>
+    <p class="f-sum">${esc(p.summary)}</p>
+    <div class="f-meta">
+      ${p.lang ? `<span>${langDot(p.lang)} ${esc(p.lang)}</span>` : ""}
+      <span>★ <span data-stars="${p.id}">${fmt(p.stars)}</span></span>
+      <span class="go">查看详情 ${ARROW}</span>
+    </div>
+  </a>`;
+
+const projectCard = (p, i) => `
+  <a class="card glow reveal" style="--i:${i}" data-go="p/${p.id}" tabindex="0">
+    <div class="card-head">
+      <img class="avatar" src="${avatar(p)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div class="repo"><div class="owner">${esc(p.owner)} /</div><div class="name">${esc(p.name)}</div></div>
+      ${isNew(p) ? `<span class="new-badge">NEW</span>` : ""}
+    </div>
+    <p class="desc">${esc(p.summary)}</p>
+    <div class="tags">${p.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join("")}</div>
+    <div class="meta">
+      ${p.lang ? `<span>${langDot(p.lang)}${esc(p.lang)}</span>` : ""}
+      <span>★ <span data-stars="${p.id}">${fmt(p.stars)}</span></span>
+      <span class="go">查看详情 ${ARROW}</span>
+    </div>
+  </a>`;
+
+
+/* ================================================================
+   打字机：首次进入首页时逐字打出标题；之后返回首页直接显示
+   ================================================================ */
+let typedOnce = false;
+function typeHero(){
+  const h = $("#heroTitle"); if(!h) return;
+  const targets = [...h.querySelectorAll("[data-tw]")];
+  const instant = typedOnce || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(instant){ targets.forEach(el => el.textContent = el.dataset.tw); return }
+  typedOnce = true;
+  const caret = document.createElement("span");
+  caret.className = "caret";
+  let li = 0, ci = 0;
+  const tick = () => {
+    if(!document.body.contains(h)) return;             // 已离开首页
+    const el = targets[li], text = [...el.dataset.tw];
+    if(ci === 0) el.after(caret);
+    if(ci < text.length){
+      caret.classList.add("typing");
+      el.textContent = text.slice(0, ++ci).join("");
+      const ch = text[ci - 1];
+      setTimeout(tick, ch === " " ? 40 : 85 + Math.random() * 70);   // 轻微随机，更像真人
+    } else if(++li < targets.length){
+      ci = 0;
+      caret.classList.remove("typing");
+      setTimeout(tick, 420);                             // 换行前停顿
+    } else {
+      caret.classList.remove("typing");
+      caret.classList.add("done");                       // 闪烁几下后淡出
+    }
+  };
+  setTimeout(tick, 450);
+}
+
+const catCard = (c, i) => {
+  const list = inCat(c.id);
+  return `
+  <a class="cat glow reveal" style="--i:${i}" data-cat="${c.id}" tabindex="0">
+    <span class="cat-num">${String(list.length).padStart(2,"0")}</span>
+    <span class="cat-ico">${catIcon(c)}</span>
+    <h3>${esc(c.name)}</h3>
+    <div class="en">${esc(c.en)}</div>
+    <p>${esc(c.desc)}</p>
+    <div class="cat-foot">
+      <span class="cat-names">${list.length ? list.map(p => esc(p.name)).join(" · ") : "即将收录"}</span>
+      <span class="go">${list.length} 个 ${ARROW}</span>
+    </div>
+  </a>`;
+};
+
+function renderHome(){
+  const featured = PROJECTS.filter(p => p.featured).slice(0, CONFIG.featuredLimit);
+  app.innerHTML = `
+  <section class="hero">
+    <div class="badge reveal"><b>●</b> CURATED · OPEN SOURCE</div>
+    <h1 class="tw" id="heroTitle" aria-label="值得 Star 的开源项目精选"><span class="tw-line"><span class="shine" data-tw="值得 Star 的"></span></span><br/><span class="tw-line"><span class="dim" data-tw="开源项目精选"></span></span></h1>
+    <p class="sub reveal" style="--i:2">收藏真正优秀的 GitHub 仓库——工具、框架与灵感。<br/>每一个都经过站主亲手挑选。</p>
+    <div class="stats reveal" style="--i:3">
+      <div class="stat"><b id="statCount">0</b><span>Projects</span></div>
+      <div class="stat"><b id="statStars">0</b><span>Total Stars</span></div>
+      <div class="stat"><b id="statTags">0</b><span>Topics</span></div>
+    </div>
+  </section>
+
+  ${featured.length ? `
+  <section class="section">
+    <div class="sec-head reveal"><div><span class="eyebrow">01 — Featured</span><h2>本周精选</h2></div><p>本周最值得花时间了解的项目</p></div>
+    <div class="featured">${featured.map(featureCard).join("")}</div>
+  </section>` : ""}
+
+  <section class="section">
+    <div class="sec-head reveal"><div><span class="eyebrow">02 — Categories</span><h2>按分类浏览</h2></div><p>${CATEGORIES.length} 个方向，按兴趣直达</p></div>
+    <div class="cats">${CATEGORIES.map(catCard).join("")}</div>
+  </section>
+
+  <section class="section" id="all">
+    <div class="sec-head reveal"><div><span class="eyebrow">03 — Collection</span><h2 id="listTitle">全部项目</h2></div><p id="listCount"></p></div>
+    <div class="toolbar reveal">
+      <div class="search">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" placeholder="搜索项目、描述、标签…" value="${esc(state.q)}" autocomplete="off" />
+        <kbd>/</kbd>
+      </div>
+      <div class="seg" id="seg">
+        <span class="seg-ind"></span>
+        <button data-s="curated">精选顺序</button>
+        <button data-s="stars">★ Star 最多</button>
+        <button data-s="new">最新添加</button>
+      </div>
+    </div>
+    <div class="chips reveal" id="chips"></div>
+    <div class="grid" id="grid"></div>
+  </section>`;
+
+  $("#q").addEventListener("input", e => { state.q = e.target.value; renderList() });
+  $("#seg").addEventListener("click", e => { const b = e.target.closest("button"); if(b){ state.sort = b.dataset.s; renderList() } });
+  $("#chips").addEventListener("click", e => { const c = e.target.closest(".chip"); if(c){ state.cat = c.dataset.c; renderList() } });
+
+  typeHero();
+  renderList();
+  countUp($("#statCount"), PROJECTS.length);
+  countUp($("#statStars"), PROJECTS.reduce((s, p) => s + (p.stars || 0), 0), true);
+  countUp($("#statTags"), allTags().length);
+}
+
+function renderList(){
+  // 排序控件
+  const seg = $("#seg"); if(!seg) return;
+  seg.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.s === state.sort));
+  requestAnimationFrame(() => { const a = seg.querySelector(".active"), ind = seg.querySelector(".seg-ind");
+    ind.style.left = a.offsetLeft + "px"; ind.style.width = a.offsetWidth + "px" });
+  // 标签
+  $("#chips").innerHTML = [{id:"all", name:"全部", n:PROJECTS.length}, ...CATEGORIES.map(c => ({...c, n:inCat(c.id).length}))]
+    .map(c => `<button class="chip ${c.id === state.cat ? "active" : ""}" data-c="${c.id}">${esc(c.name)}<i>${c.n}</i></button>`).join("");
+  // 过滤 + 排序
+  const q = state.q.trim().toLowerCase();
+  let list = PROJECTS.filter(p => (state.cat === "all" || p.category === state.cat) &&
+    (!q || [p.name, p.owner, p.summary, p.intro, ...p.tags].join(" ").toLowerCase().includes(q)));
+  if(state.sort === "stars") list = [...list].sort((a, b) => (b.stars || 0) - (a.stars || 0));
+  if(state.sort === "new")   list = [...list].sort((a, b) => b.addedAt.localeCompare(a.addedAt));
+  $("#grid").innerHTML = list.length ? list.map(projectCard).join("") : `<div class="empty">没有匹配的项目</div>`;
+  const c = catOf(state.cat);
+  $("#listTitle").textContent = c ? c.name : "全部项目";
+  $("#listCount").textContent = `共 ${list.length} 个项目`;
+}
+
+/* ================================================================
+   详情页
+   ================================================================ */
+function renderDetail(id){
+  const p = PROJECTS.find(x => x.id === id);
+  if(!p){
+    app.innerHTML = `<section class="detail"><a class="back" data-go="" tabindex="0">← 返回首页</a><div class="d-hero"><h1 class="dim">404</h1><p class="d-sum">没有找到这个项目。</p></div></section>`;
+    return;
+  }
+  const related = PROJECTS.filter(x => x !== p && (x.category === p.category || x.tags.some(t => p.tags.includes(t)))).slice(0, 3);
+  const lines = p.install.split("\n").map(l => `<span class="p">$ </span>${esc(l)}`).join("\n");
+  app.innerHTML = `
+  <section class="detail">
+    <a class="back reveal" data-go="" tabindex="0">← 返回全部项目</a>
+
+    <header class="d-hero">
+      <div class="d-id reveal" style="--i:1">
+        <img class="d-avatar" src="${avatar(p,160)}" alt="" onerror="this.style.visibility='hidden'">
+        <div class="d-owner">${esc(p.owner)} /</div>
+      </div>
+      <h1 class="reveal" style="--i:2"><span class="shine">${esc(p.name)}</span></h1>
+      <p class="d-sum reveal" style="--i:3">${esc(p.summary)}</p>
+      <div class="d-meta reveal" style="--i:4">
+        <span class="pill">★ <b data-stars="${p.id}">${fmt(p.stars)}</b> Stars</span>
+        ${p.lang ? `<span class="pill">${langDot(p.lang)}<b>${esc(p.lang)}</b></span>` : ""}
+        ${p.license ? `<span class="pill">⚖ <b>${esc(p.license)}</b></span>` : ""}
+        ${catOf(p.category) ? `<span class="pill" data-cat="${p.category}" tabindex="0">${catIcon(catOf(p.category),14)}<b>${esc(catOf(p.category).name)}</b></span>` : ""}
+        <span class="pill">收录于 <b>${esc(p.addedAt)}</b></span>
+        ${p.tags.map(t => `<span class="pill">#${esc(t)}</span>`).join("")}
+      </div>
+      <div class="d-actions reveal" style="--i:5">
+        <a class="btn btn-cta" href="${repoUrl(p)}" target="_blank" rel="noopener">${GH}<span>前往 GitHub</span>${ARROW}</a>
+        ${p.homepage ? `<a class="btn" href="${esc(p.homepage)}" target="_blank" rel="noopener">访问官网 ${ARROW}</a>` : ""}
+      </div>
+    </header>
+
+    <div class="d-body">
+      <main>
+        <section class="block reveal" style="--i:6">
+          <span class="eyebrow">Overview</span><h2>项目介绍</h2>
+          ${p.intro.split(/\n\n+/).map(t => `<p>${esc(t)}</p>`).join("")}
+        </section>
+        ${p.highlights?.length ? `
+        <section class="block reveal" style="--i:7">
+          <span class="eyebrow">Highlights</span><h2>核心亮点</h2>
+          <ul class="hl">${p.highlights.map(h => `<li>${esc(h)}</li>`).join("")}</ul>
+        </section>` : ""}
+        ${p.readme?.length ? `
+        <section class="block reveal" style="--i:8">
+          <span class="eyebrow">README</span><h2>README 摘要</h2>
+          <div class="readme">
+            <div class="readme-bar"><i></i><i></i><i></i>&nbsp; ${esc(p.owner)}/${esc(p.name)} · README.md</div>
+            <div class="readme-body">${p.readme.map(r => `<p>${esc(r)}</p>`).join("")}</div>
+          </div>
+        </section>` : ""}
+        ${p.install ? `
+        <section class="block reveal" style="--i:9">
+          <span class="eyebrow">Quick Start</span><h2>快速开始</h2>
+          <div class="code"><button class="copy" id="copyCode">复制</button><pre>${lines}</pre></div>
+        </section>` : ""}
+      </main>
+
+      <aside class="aside reveal" style="--i:7">
+        <div class="info glow">
+          <span class="eyebrow">Repository</span>
+          <dl style="margin-top:18px">
+            <div><dt>仓库</dt><dd>${esc(p.owner)}/${esc(p.name)}</dd></div>
+            <div><dt>Stars</dt><dd data-stars="${p.id}">${fmt(p.stars)}</dd></div>
+            ${catOf(p.category) ? `<div><dt>分类</dt><dd>${esc(catOf(p.category).name)}</dd></div>` : ""}
+            ${p.lang ? `<div><dt>语言</dt><dd>${esc(p.lang)}</dd></div>` : ""}
+            ${p.license ? `<div><dt>许可证</dt><dd>${esc(p.license)}</dd></div>` : ""}
+            <div><dt>收录时间</dt><dd>${esc(p.addedAt)}</dd></div>
+          </dl>
+          <a class="btn btn-cta" href="${repoUrl(p)}" target="_blank" rel="noopener">${GH}<span>前往 GitHub</span></a>
+          <button class="btn" id="copyUrl">复制仓库地址</button>
+        </div>
+      </aside>
+    </div>
+
+    ${related.length ? `
+    <section class="related">
+      <div class="sec-head" style="margin-top:40px"><div><span class="eyebrow">Related</span><h2>相关项目</h2></div></div>
+      <div class="grid">${related.map(projectCard).join("")}</div>
+    </section>` : ""}
+  </section>`;
+
+  const copy = (txt, msg) => navigator.clipboard?.writeText(txt).then(() => toast(msg), () => toast("复制失败"));
+  $("#copyUrl")?.addEventListener("click", () => copy(repoUrl(p), "已复制仓库地址"));
+  $("#copyCode")?.addEventListener("click", () => copy(p.install, "已复制命令"));
+}
+
+/* ================================================================
+   路由：脚本切换视图（iframe 内也可用）；独立部署时同步到 URL hash
+   ================================================================ */
+const STANDALONE = (() => { try { return window.self === window.top } catch { return false } })();
+let view = null, homeScroll = 0, current = "";
+function show(path, opts = {}){
+  const m = path.match(/^p\/(.+)$/);
+  const next = m ? "detail" : "home";
+  if(view === "home") homeScroll = scrollY;
+  const paint = () => {
+    m ? renderDetail(decodeURIComponent(m[1])) : renderHome();
+    if(opts.scrollTo){ requestAnimationFrame(() => document.getElementById(opts.scrollTo)?.scrollIntoView({ behavior:"smooth", block:"start" })) }
+    else scrollTo({ top: next === "home" ? homeScroll : 0, behavior: "instant" });
+    app.classList.remove("leaving");
+    view = next; current = path;
+  };
+  if(view){ app.classList.add("leaving"); setTimeout(paint, 220) } else paint();
+}
+function go(path, opts){
+  if(STANDALONE){ const h = "#/" + path; if(location.hash !== h){ try{ history.pushState(null, "", h) }catch{} } }
+  show(path, opts);
+}
+const hashPath = () => (location.hash.match(/^#\/(.*)$/) || [,""])[1];
+if(STANDALONE) addEventListener("popstate", () => show(hashPath()));
+
+function pickCategory(id){
+  state.cat = id; state.q = "";
+  if(view === "home"){ renderList(); $("#q").value = ""; $("#all").scrollIntoView({ behavior:"smooth", block:"start" }) }
+  else go("", { scrollTo:"all" });
+}
+
+/* 统一点击代理：data-go = 跳转路径，data-cat = 分类筛选 */
+function activate(e){
+  const c = e.target.closest?.("[data-cat]");
+  if(c){ e.preventDefault(); pickCategory(c.dataset.cat); return true }
+  const g = e.target.closest?.("[data-go]");
+  if(g){ e.preventDefault(); go(g.dataset.go); return true }
+  return false;
+}
+document.addEventListener("click", activate);
+document.addEventListener("keydown", e => { if(e.key === "Enter" && e.target.matches?.("[data-go],[data-cat]")) activate(e) });
+
+/* ================================================================
+   鼠标特效：全局聚光灯 + 仅当前悬停元素的局部光
+   ================================================================ */
+addEventListener("pointermove", e => {
+  const root = document.documentElement.style;
+  root.setProperty("--mx", e.clientX + "px");
+  root.setProperty("--my", e.clientY + "px");
+  const el = e.target.closest?.(".glow");
+  if(el){ const r = el.getBoundingClientRect();
+    el.style.setProperty("--x", e.clientX - r.left + "px");
+    el.style.setProperty("--y", e.clientY - r.top + "px") }
+}, { passive:true });
+
+addEventListener("keydown", e => {
+  const tag = document.activeElement?.tagName;
+  if(e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA" && $("#q")){ e.preventDefault(); $("#q").focus() }
+  if(e.key === "Escape" && view === "detail") go("");
+});
+
+/* ================================================================
+   实时 Star（可选）
+   ================================================================ */
+async function refreshStats(){
+  if(!CONFIG.liveStats) return;
+  const KEY = "ghp:stats"; let cache = {};
+  try{ cache = JSON.parse(sessionStorage.getItem(KEY) || "{}") }catch{}
+  await Promise.all(PROJECTS.map(async p => {
+    let s = cache[p.id];
+    if(!s || Date.now() - s.t > 36e5){
+      try{ const r = await fetch(`https://api.github.com/repos/${p.owner}/${p.name}`); if(!r.ok) return;
+        const j = await r.json(); s = cache[p.id] = { t: Date.now(), stars: j.stargazers_count } }catch{ return }
+    }
+    if(typeof s.stars === "number"){ p.stars = s.stars;
+      document.querySelectorAll(`[data-stars="${p.id}"]`).forEach(el => el.textContent = fmt(p.stars)) }
+  }));
+  try{ sessionStorage.setItem(KEY, JSON.stringify(cache)) }catch{}
+  if(view === "home"){ countUp($("#statStars"), PROJECTS.reduce((s, p) => s + (p.stars || 0), 0), true); if(state.sort === "stars") renderList() }
+}
+
+
+/* ================================================================
+   主题切换开关（光明与黑暗滑块）— Canvas 绘制，支持拖拽 / 点击 / 键盘
+   mountThemeSwitch(按钮元素, { light, scale, onChange(light) })
+   原始组件几何为 440×280，按 scale 等比缩小嵌入导航栏
+   ================================================================ */
+function mountThemeSwitch(root, opts){
+"use strict";
+
+"use strict";
+
+// ---------- 几何 ----------
+const STAGE_W = 440, STAGE_H = 280;
+const TR = { x: 60, y: 58, w: 320, h: 164, r: 58 };
+const PAD = 12;
+const KW = TR.h - PAD * 2;              // 按键边长 140
+const KR = 46;                          // 按键圆角
+const TRAVEL = TR.w - PAD * 2 - KW;     // 行程 156
+const keyX = t => TR.x + PAD + t * TRAVEL;
+const keyY = TR.y + PAD;
+
+const urlT = null;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------- 状态 ----------
+let t = opts.light ? 1 : 0;       // 当前位置
+let vel = 0;
+let dragging = false;
+let target = t;  // null = 自由，否则吸附目标
+let springOn = false;
+let pressStart = null;
+let lastX = 0, lastMoveT = 0;
+let needsLoop = urlT === null ? true : false; // 夜里星星闪烁要持续画
+
+// ---------- OKLab 颜色 ----------
+// sRGB <-> OKLab
+function srgb2lin(c){ return c <= 0.04045 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4); }
+function lin2srgb(c){ return c <= 0.0031308 ? 12.92*c : 1.055*Math.pow(c, 1/2.4) - 0.055; }
+function hexRGB(h){
+  return [parseInt(h.slice(1,3),16)/255, parseInt(h.slice(3,5),16)/255, parseInt(h.slice(5,7),16)/255];
+}
+function rgb2oklab(r,g,b){
+  r=srgb2lin(r); g=srgb2lin(g); b=srgb2lin(b);
+  const l = 0.4122214708*r + 0.5363325363*g + 0.0514459929*b;
+  const m = 0.2119034982*r + 0.6806995451*g + 0.1073969566*b;
+  const s = 0.0883024619*r + 0.2817188376*g + 0.6299787005*b;
+  const l_ = Math.cbrt(l), m_ = Math.cbrt(m), s_ = Math.cbrt(s);
+  return [
+    0.2104542553*l_ + 0.7936177850*m_ - 0.0040720468*s_,
+    1.9779984951*l_ - 2.4285922050*m_ + 0.4505937099*s_,
+    0.0259040371*l_ + 0.7827717662*m_ - 0.8086757660*s_
+  ];
+}
+function oklab2rgb(L,a,b){
+  const l_ = L + 0.3963377774*a + 0.2158037573*b;
+  const m_ = L - 0.1055613458*a - 0.0638541728*b;
+  const s_ = L - 0.0894841775*a - 1.2914855480*b;
+  const l = l_*l_*l_, m = m_*m_*m_, s = s_*s_*s_;
+  let r =  4.0767416621*l - 3.3077115913*m + 0.2309699292*s;
+  let g = -1.2684380046*l + 2.6097574011*m - 0.3413193965*s;
+  let b2 = -0.0041960863*l - 0.7034186147*m + 1.7076147010*s;
+  return [
+    Math.round(Math.min(1,Math.max(0,lin2srgb(r)))*255),
+    Math.round(Math.min(1,Math.max(0,lin2srgb(g)))*255),
+    Math.round(Math.min(1,Math.max(0,lin2srgb(b2)))*255)
+  ];
+}
+function css(rgb, a=1){
+  return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`;
+}
+// OKLab 分段插值：stops = [[t, '#hex'], ...]
+function makeRamp(stops){
+  const pts = stops.map(([p,h]) => [p, rgb2oklab(...hexRGB(h))]);
+  return u => {
+    u = Math.min(1, Math.max(0, u));
+    let i = 0;
+    while (i < pts.length-2 && u > pts[i+1][0]) i++;
+    const [p0,c0] = pts[i], [p1,c1] = pts[i+1];
+    const f = p1 === p0 ? 0 : (u - p0) / (p1 - p0);
+    return [
+      c0[0]+(c1[0]-c0[0])*f,
+      c0[1]+(c1[1]-c0[1])*f,
+      c0[2]+(c1[2]-c0[2])*f
+    ];
+  };
+}
+const toS = lab => oklab2rgb(lab[0],lab[1],lab[2]);
+
+// 色带
+const pageBgRamp   = makeRamp([[0,'#12151f'],[0.5,'#3a3f4d'],[1,'#e8e6e0']]);
+const trackRamp    = makeRamp([[0,'#1a1e2b'],[0.5,'#3c4252'],[1,'#d3d0ca']]);
+const keyTopRamp   = makeRamp([[0,'#2a3040'],[0.5,'#5a6070'],[1,'#fdfdfc']]);
+const keyBotRamp   = makeRamp([[0,'#171b26'],[0.5,'#383d4a'],[1,'#d9d6cf']]);
+const edgeRamp     = makeRamp([[0,'#5f7dcf'],[0.35,'#9d8fd8'],[0.5,'#e9ecff'],[0.7,'#f4d998'],[1,'#e8a44c']]);
+const dotOnRamp    = makeRamp([[0,'#dfe8ff'],[0.5,'#f5f2ea'],[1,'#e8a12e']]);
+const dotOffRamp   = makeRamp([[0,'#5b6480'],[0.5,'#8a8fa0'],[1,'#c9c5bd']]);
+
+const ease = x => x<0 ? 0 : x>1 ? 1 : x*x*(3-2*x);
+
+// ---------- Canvas ----------
+const S = opts.scale;
+const cv = root.querySelector("canvas");
+const dpr = Math.min(3, devicePixelRatio || 1);
+const K = S * dpr;
+cv.width = Math.round(STAGE_W * K);
+cv.height = Math.round(STAGE_H * K);
+cv.style.width = STAGE_W * S + "px";
+cv.style.height = STAGE_H * S + "px";
+const ctx = cv.getContext("2d");
+ctx.scale(K, K);
+// shadowBlur / shadowOffset 不受变换矩阵影响，按缩放比例补偿，保证缩小后光晕比例一致
+for (const prop of ["shadowBlur", "shadowOffsetX", "shadowOffsetY"]){
+  const d = typeof CanvasRenderingContext2D !== "undefined" && Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, prop);
+  if (d && d.set) Object.defineProperty(ctx, prop, { get(){ return d.get.call(ctx) / K }, set(v){ d.set.call(ctx, v * K) } });
+}
+
+function rr(c, x, y, w, h, r){
+  c.beginPath();
+  c.moveTo(x+r, y);
+  c.arcTo(x+w, y,   x+w, y+h, r);
+  c.arcTo(x+w, y+h, x,   y+h, r);
+  c.arcTo(x,   y+h, x,   y,   r);
+  c.arcTo(x,   y,   x+w, y,   r);
+  c.closePath();
+}
+
+// ---------- 点阵 ----------
+const N = 15, PITCH = 5.6, DOT = 4.3;
+const gridCenter = N * PITCH / 2; // 42
+
+// 月亮点集（格坐标）
+function moonPoints(){
+  const cx = 6.6, cy = 7.4, R = 5.6;
+  const ex = 9.2, ey = 5.0, r2 = 4.9;
+  const pts = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+    const d1 = Math.hypot(x-cx, y-cy);
+    if (d1 > R) continue;
+    const d2 = Math.hypot(x-ex, y-ey);
+    if (d2 < r2) continue;               // 挖去
+    pts.push({ x, y, on: 1 });
+  }
+  // 暗面淡点：在挖去圆内、也在主圆内
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+    const d1 = Math.hypot(x-cx, y-cy);
+    const d2 = Math.hypot(x-ex, y-ey);
+    if (d1 <= R && d2 < r2) pts.push({ x, y, on: 0.16 });
+  }
+  return pts;
+}
+// 太阳点集
+function sunPoints(){
+  const pts = [];
+  const c = 7, R = 3.3;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+    if (Math.hypot(x-c, y-c) <= R) pts.push({ x, y, on: 1 });
+  }
+  // 上下左右四条，各 2 点，从半径 4.9 起
+  const ax = [[1,0],[-1,0],[0,1],[0,-1]];
+  for (const [dx,dy] of ax){
+    pts.push({ x: c+dx*4.9, y: c+dy*4.9, on: 1 });
+    pts.push({ x: c+dx*5.9, y: c+dy*5.9, on: 1 });
+  }
+  // 斜向 4 条各 1 点，半径 4.6
+  const dg = [[0.7071,0.7071],[-0.7071,0.7071],[0.7071,-0.7071],[-0.7071,-0.7071]];
+  for (const [dx,dy] of dg) pts.push({ x: c+dx*4.6, y: c+dy*4.6, on: 1 });
+  return pts;
+}
+
+const moon = moonPoints();
+const sun = sunPoints();
+
+// 按绕中心角度排序
+function sortByAngle(pts, cx, cy){
+  return pts.map(p => ({ ...p, a: Math.atan2(p.y-cy, p.x-cx) }))
+            .sort((p,q) => p.a - q.a);
+}
+const moonSorted = sortByAngle(moon, 7, 7);
+const sunSorted = sortByAngle(sun, 7, 7);
+
+// 一一配对，多出的点标 fade
+const pairs = [];
+{
+  const n = Math.max(moonSorted.length, sunSorted.length);
+  for (let i = 0; i < n; i++){
+    const mp = i < moonSorted.length ? moonSorted[i] : null;
+    const sp = i < sunSorted.length ? sunSorted[i] : null;
+    pairs.push({ m: mp, s: sp,
+      delay: Math.random()*0.25,
+      spin: (0.6 + Math.random()*0.8),
+      jx: (Math.random()*4.4 - 2.2),
+      jy: (Math.random()*4.4 - 2.2),
+      fadeMode: !mp ? "in" : (!sp ? "out" : "keep"),
+    });
+  }
+}
+
+// 星星
+const star = { cx: 12.5, cy: 1.5 };
+
+// ---------- 绘制 ----------
+// 边缘光：沿按键外扩 1.5px 的圆角矩形轮廓，u 从上边中点顺时针
+function drawEdgeGlow2(x, y, edgeCol, tNow){
+  const X = x - 1.5, Y = y - 1.5, W = KW + 3, H = KW + 3, R = KR + 1.5;
+  const straightW = W - 2*R, straightH = H - 2*R, A = Math.PI*R/2;
+  const LL = straightW/2;
+  const per = LL + A + straightH + A + straightW + A + straightH + A + LL;
+  function pt(s){
+    s = ((s % per) + per) % per;
+    if (s < LL) return { x: X+R+LL+s, y: Y };
+    s -= LL;
+    if (s < A){ const a = -Math.PI/2 + (s/A)*Math.PI/2; return { x: X+W-R+R*Math.cos(a), y: Y+R+R*Math.sin(a) }; }
+    s -= A;
+    if (s < straightH) return { x: X+W, y: Y+R+s };
+    s -= straightH;
+    if (s < A){ const a = (s/A)*Math.PI/2; return { x: X+W-R+R*Math.cos(a), y: Y+H-R+R*Math.sin(a) }; }
+    s -= A;
+    if (s < straightW) return { x: X+W-R-s, y: Y+H };
+    s -= straightW;
+    if (s < A){ const a = Math.PI/2 + (s/A)*Math.PI/2; return { x: X+R+R*Math.cos(a), y: Y+H-R+R*Math.sin(a) }; }
+    s -= A;
+    if (s < straightH) return { x: X, y: Y+H-R-s };
+    s -= straightH;
+    if (s < A){ const a = Math.PI + (s/A)*Math.PI/2; return { x: X+R+R*Math.cos(a), y: Y+R+R*Math.sin(a) }; }
+    s -= A;
+    return { x: X+R+s, y: Y };
+  }
+  const u0 = 0.60 + 0.53 * ease(tNow);
+  const half = 0.22 + (0.19 - 0.22) * ease(tNow);
+  const ec = toS(edgeCol);
+  const SEG = 90;
+  ctx.save();
+  ctx.lineCap = "round";
+  if (tNow < 0.6) ctx.globalCompositeOperation = "lighter";
+  // 第一遍：外层辉光
+  ctx.shadowBlur = 26;
+  ctx.shadowColor = css(ec, 0.85);
+  ctx.lineWidth = 4.2;
+  for (let i = 0; i < SEG; i++){
+    const u = i / SEG;
+    let d = u - u0; d = ((d % 1) + 1) % 1; if (d > 0.5) d -= 1;
+    const f = d / half;
+    if (Math.abs(f) > 1.6) continue;
+    const w = Math.exp(-2.6 * f * f);
+    const p = pt(u * per), p2 = pt((i+1)/SEG * per);
+    ctx.strokeStyle = css(ec, 0.75 * w);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+  }
+  // 第二遍：白色细芯
+  ctx.shadowBlur = 8;
+  ctx.shadowColor = "rgba(255,255,255,0.8)";
+  ctx.lineWidth = 2.2;
+  const coreA = tNow < 0.5 ? 0.9 - 0.35*ease(tNow*2) : 0.55;
+  for (let i = 0; i < SEG; i++){
+    const u = i / SEG;
+    let d = u - u0; d = ((d % 1) + 1) % 1; if (d > 0.5) d -= 1;
+    const f = d / half;
+    if (Math.abs(f) > 1.6) continue;
+    const w = Math.exp(-2.6 * f * f);
+    const p = pt(u * per), p2 = pt((i+1)/SEG * per);
+    ctx.strokeStyle = "rgba(255,255,255," + (coreA * w) + ")";
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function draw(now){
+  const tNow = t;
+  const et = ease(tNow);
+  ctx.clearRect(0, 0, STAGE_W, STAGE_H);
+
+  const kx = keyX(tNow);
+
+  // ===== 轨道 =====
+  // 1) 外沿柔影
+  ctx.save();
+  ctx.shadowColor = `rgba(0,0,0,${0.55 - 0.43*et})`;
+  ctx.shadowBlur = 26;
+  ctx.shadowOffsetY = 10;
+  ctx.fillStyle = css(toS(trackRamp(et)), 1);
+  rr(ctx, TR.x, TR.y, TR.w, TR.h, TR.r);
+  ctx.fill();
+  ctx.restore();
+
+  // 2) 内凹：内部描一圈带阴影的粗边
+  ctx.save();
+  rr(ctx, TR.x, TR.y, TR.w, TR.h, TR.r);
+  ctx.clip();
+  const inset = 5;
+  rr(ctx, TR.x+inset, TR.y+inset, TR.w-inset*2, TR.h-inset*2, Math.max(1, TR.r-inset));
+  ctx.lineWidth = 9;
+  ctx.strokeStyle = `rgba(0,0,0,${0.85 - 0.63*et})`;
+  ctx.shadowColor = `rgba(0,0,0,${0.85 - 0.63*et})`;
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 3;
+  ctx.stroke();
+  ctx.shadowOffsetY = -3;
+  ctx.strokeStyle = `rgba(0,0,0,${0.3 - 0.25*et})`;
+  ctx.stroke();
+  ctx.restore();
+
+  // 3) 轨道底面反光（边缘光颜色径向渐变，随 t 从左下→右上）
+  {
+    const ec = toS(edgeRamp(et));
+    const gx = TR.x + PAD + (1-et) * 30 + et * (TR.w - PAD - 30);
+    const gy = TR.y + PAD + (1-et) * (TR.h - 2*PAD) + et * PAD;
+    const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, 110);
+    g.addColorStop(0, css(ec, 0.30 - 0.1*et));
+    g.addColorStop(1, css(ec, 0));
+    ctx.save();
+    rr(ctx, TR.x, TR.y, TR.w, TR.h, TR.r);
+    ctx.clip();
+    ctx.fillStyle = g;
+    ctx.fillRect(TR.x, TR.y, TR.w, TR.h);
+    ctx.restore();
+  }
+
+  // 4) 轨道 1px 亮线
+  ctx.save();
+  ctx.strokeStyle = `rgba(255,255,255,${0.06 + 0.49*et})`;
+  ctx.lineWidth = 1;
+  rr(ctx, TR.x+0.5, TR.y+0.5, TR.w-1, TR.h-1, TR.r);
+  ctx.stroke();
+  ctx.restore();
+
+  // ===== 按键 =====
+  // 1) 投影
+  ctx.save();
+  ctx.shadowColor = `rgba(0,0,0,${0.5 - 0.32*et})`;
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 6;
+  ctx.fillStyle = "rgba(0,0,0,0.01)";
+  rr(ctx, kx, keyY, KW, KW, KR);
+  ctx.fill();
+  ctx.restore();
+
+  // 2) 主体竖向渐变
+  const kg = ctx.createLinearGradient(0, keyY, 0, keyY + KW);
+  kg.addColorStop(0, css(toS(keyTopRamp(et))));
+  kg.addColorStop(1, css(toS(keyBotRamp(et))));
+  ctx.save();
+  ctx.fillStyle = kg;
+  rr(ctx, kx, keyY, KW, KW, KR);
+  ctx.fill();
+  ctx.restore();
+
+  // clip 后画内部元素
+  ctx.save();
+  rr(ctx, kx, keyY, KW, KW, KR);
+  ctx.clip();
+
+  // 3) 边缘光颜色染色光晕（与边缘光同侧：夜里左下、白天右上）
+  {
+    const ec = toS(edgeRamp(et));
+    const hx = kx + (1-et) * KW * 0.25 + et * KW * 0.75;
+    const hy = keyY + (1-et) * KW * 0.75 + et * KW * 0.25;
+    const g = ctx.createRadialGradient(hx, hy, 0, hx, hy, 95);
+    g.addColorStop(0, css(ec, 0.28));
+    g.addColorStop(1, css(ec, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(kx, keyY, KW, KW);
+  }
+
+  // 4) 上半白色光泽
+  {
+    const g = ctx.createLinearGradient(0, keyY, 0, keyY + KW * 0.7);
+    g.addColorStop(0, `rgba(255,255,255,${0.10 + 0.55*et})`);
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(kx, keyY, KW, KW);
+  }
+
+  // ===== 点阵 =====
+  drawDots(kx, keyY, et, now);
+
+  ctx.restore(); // key clip
+
+  // 5) 按键 1px 高光描边
+  ctx.save();
+  ctx.strokeStyle = `rgba(255,255,255,${0.14 + 0.76*et})`;
+  ctx.lineWidth = 1;
+  rr(ctx, kx+0.5, keyY+0.5, KW-1, KW-1, KR);
+  ctx.stroke();
+  ctx.restore();
+
+  // ===== 边缘光 =====
+  drawEdgeGlow2(kx, keyY, edgeRamp(et), tNow);
+}
+
+function drawDots(kx, keyY, et, now){
+  const ox = kx + (KW - N*PITCH)/2;
+  const oy = keyY + (KW - N*PITCH)/2;
+  const prog = et; // 变形进度直接跟 t
+  const rotBase = Math.sin(Math.PI * et) * 1.1;
+  const onCol = toS(dotOnRamp(et));
+  const offCol = toS(dotOffRamp(et));
+  const nightGlow = et < 0.6;
+
+  // 星星闪烁相位
+  const twinkle = reduced ? 0.85 : 0.72 + 0.28 * Math.sin(now * 0.0025);
+
+  ctx.save();
+  if (nightGlow){
+    ctx.shadowBlur = 5;
+    ctx.shadowColor = "rgba(210,225,255,0.7)";
+  }
+  for (const pr of pairs){
+    const { m, s, delay, spin, jx, jy, fadeMode } = pr;
+    // 各点自身进度（带延迟）
+    const p = Math.min(1, Math.max(0, (prog - delay) / (1 - 0.25)));
+    if (p <= 0 && fadeMode === "in") continue;
+    let gx, gy, alpha;
+    if (m && s){
+      gx = m.x + (s.x - m.x) * p;
+      gy = m.y + (s.y - m.y) * p;
+      alpha = m.on + (s.on - m.on) * p;
+    } else if (!m && s){
+      // 淡入（太阳点）
+      gx = s.x; gy = s.y;
+      alpha = s.on * p;
+    } else {
+      // 淡出（月亮暗面点）
+      gx = m.x; gy = m.y;
+      alpha = m.on * (1 - p);
+    }
+    if (alpha <= 0.01) continue;
+    // 中途旋转 + 随机偏移
+    const rot = rotBase * spin;
+    const wob = Math.sin(Math.PI * p); // 中途峰值
+    let dx = gx * PITCH - gridCenter, dy = gy * PITCH - gridCenter;
+    const ca = Math.cos(rot), sa = Math.sin(rot);
+    let rx = dx*ca - dy*sa + jx * PITCH * wob;
+    let ry = dx*sa + dy*ca + jy * PITCH * wob;
+    const px = ox + gridCenter + rx;
+    const py = oy + gridCenter + ry;
+    const size = DOT * (1 - 0.15 * wob);
+    const col = alpha < 0.9 ? offCol : onCol;
+    ctx.fillStyle = css(col, alpha);
+    ctx.fillRect(px - size/2, py - size/2, size, size);
+  }
+  // 星星（夜里/过渡期显示，随 t 淡出）
+  const starA = Math.max(0, 1 - et * 2.2);
+  if (starA > 0.01){
+    const scx = ox + star.cx * PITCH, scy = oy + star.cy * PITCH;
+    ctx.fillStyle = `rgba(230,238,255,${starA * twinkle})`;
+    ctx.fillRect(scx - DOT/2, scy - DOT/2, DOT, DOT);
+    ctx.fillStyle = `rgba(230,238,255,${starA * 0.6 * twinkle})`;
+    const o = PITCH;
+    ctx.fillRect(scx - o - DOT/2, scy - DOT/2, DOT, DOT);
+    ctx.fillRect(scx + o - DOT/2, scy - DOT/2, DOT, DOT);
+    ctx.fillRect(scx - DOT/2, scy - o - DOT/2, DOT, DOT);
+    ctx.fillRect(scx - DOT/2, scy + o - DOT/2, DOT, DOT);
+  }
+  ctx.restore();
+}
+
+// ---------- 循环 ----------
+let raf = 0;
+function loop(now){
+  raf = 0;
+  const dt = Math.min(50, now - (loop.last || now));
+  loop.last = now;
+
+  // 弹簧
+  if (springOn && target !== null){
+    const w = reduced ? 30 : 10;
+    const F = t - target;
+    // 临界阻尼：x'' = -2w x' - w² x
+    const a = -2*w*vel - w*w*F;
+    vel += a * dt / 1000;
+    t += vel * dt / 1000;
+    if (Math.abs(F) < 0.0005 && Math.abs(vel) < 0.001){
+      t = target; vel = 0; springOn = false;
+    }
+  }
+
+  draw(now);
+
+  // 是否需要继续
+  const busy = springOn || dragging;
+  const twinkleNeeded = !reduced && t < 0.45 && urlT === null;
+  if (busy || twinkleNeeded){
+    raf = requestAnimationFrame(loop);
+  } else {
+    loop.last = 0;
+  }
+}
+function kick(){
+  if (!raf) raf = requestAnimationFrame(loop);
+}
+
+// ---------- 交互 ----------
+const sw = root;
+sw.setAttribute("aria-checked", t >= 0.5 ? "true" : "false");
+
+function pointerPos(e){
+  const r = sw.getBoundingClientRect();
+  const cx = ((e.clientX ?? (e.touches && e.touches[0].clientX)) - r.left) / S;
+  return Math.min(1, Math.max(0, cx - PAD - KW/2) / TRAVEL);
+}
+
+sw.addEventListener("pointerdown", e => {
+  sw.setPointerCapture(e.pointerId);
+  dragging = true;
+  springOn = false;
+  pressStart = { x: e.clientX, t0: performance.now(), downT: t };
+  lastX = e.clientX; lastMoveT = performance.now();
+  vel = 0;
+  kick();
+});
+sw.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  t = pointerPos(e);
+  const now = performance.now();
+  const dt = Math.max(1, now - lastMoveT);
+  vel = (e.clientX - lastX) / TRAVEL / dt * 1000; // t/s
+  lastX = e.clientX; lastMoveT = now;
+  kick();
+});
+function endDrag(e){
+  if (!dragging) return;
+  dragging = false;
+  const moved = Math.abs(e.clientX - pressStart.x);
+  if (moved < 4){
+    // 点击：按按压前的状态切换，从原位置平滑吸过去
+    const from = pressStart.downT;
+    vel = 0;
+    setTarget(from >= 0.5 ? 0 : 1);
+  } else {
+    const proj = t + vel * 0.06;
+    setTarget(proj >= 0.5 ? 1 : 0);
+  }
+  kick();
+}
+sw.addEventListener("pointerup", endDrag);
+sw.addEventListener("pointercancel", e => { dragging = false; setTarget(t >= 0.5 ? 1 : 0); kick(); });
+
+function setTarget(v){
+  target = v;
+  springOn = true;
+  commit();
+}
+let lastLight = t >= 0.5;
+function commit(){
+  const light = target !== null ? target >= 0.5 : t >= 0.5;
+  sw.setAttribute("aria-checked", light ? "true" : "false");
+  sw.setAttribute("aria-label", light ? "当前浅色模式，切换到深色" : "当前深色模式，切换到浅色");
+  if (light !== lastLight){ lastLight = light; opts.onChange && opts.onChange(light) }
+}
+sw.addEventListener("keydown", e => {
+  if (e.key === " " || e.key === "Enter"){
+    e.preventDefault();
+    setTarget(t >= 0.5 ? 0 : 1);
+    kick();
+  } else if (e.key === "ArrowRight"){
+    e.preventDefault();
+    setTarget(1); kick();
+  } else if (e.key === "ArrowLeft"){
+    e.preventDefault();
+    setTarget(0); kick();
+  }
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden){
+    if (raf){ cancelAnimationFrame(raf); raf = 0; }
+  } else {
+    kick();
+  }
+});
+
+// 初始
+sw.setAttribute("aria-label", t >= 0.5 ? "当前浅色模式，切换到深色" : "当前深色模式，切换到浅色");
+draw(performance.now());
+kick();
+
+}
+
+/* ================================================================
+   主题应用
+   ================================================================ */
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function setTheme(light){
+  const html = document.documentElement;
+  light ? (html.dataset.theme = "light") : delete html.dataset.theme;
+  try{ localStorage.setItem("ghp:theme", light ? "light" : "dark") }catch{}
+}
+function applyTheme(light, originEl){
+  const html = document.documentElement;
+  if((html.dataset.theme === "light") === light) return;
+  if(document.startViewTransition && !REDUCED){
+    const r = originEl.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const vt = document.startViewTransition(() => setTheme(light));
+    vt.ready.then(() => html.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${rad}px at ${x}px ${y}px)`] },
+      { duration: 750, easing: "cubic-bezier(.2,.8,.2,1)", pseudoElement: "::view-transition-new(root)" }
+    )).catch(() => {});
+  } else {
+    html.classList.add("theme-fade");
+    setTheme(light);
+    setTimeout(() => html.classList.remove("theme-fade"), 600);
+  }
+}
+const themeBtn = $("#themeSwitch");
+try{ mountThemeSwitch(themeBtn, {
+  light: document.documentElement.dataset.theme === "light",
+  scale: parseFloat(getComputedStyle(themeBtn).getPropertyValue("--ts")) || .3,
+  onChange: light => applyTheme(light, themeBtn)
+}) }catch(err){
+  // 开关绘制失败时降级为普通点击切换，保证页面其余部分可用
+  console.warn("theme switch fallback:", err);
+  themeBtn.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme !== "light", themeBtn));
+}
+
+$("#navCount").textContent = `${PROJECTS.length} PROJECTS`;
+show(STANDALONE ? hashPath() : "");
+refreshStats();
+</script>
+</body>
+</html>
