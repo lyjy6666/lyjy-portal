@@ -511,6 +511,76 @@ const PROJECTS = [
     highlights:["使用系统 WebView，安装包体积极小、内存占用低","Rust 后端，默认安全的权限与能力模型","支持 React、Vue、Svelte 等任意前端框架","2.0 起支持 iOS / Android"],
     readme:["通过 create-tauri-app 快速生成项目模板。","前端通过 invoke 调用 Rust 命令，类型安全。","丰富的官方插件：文件系统、通知、自动更新等。","内置打包与签名流程，输出各平台安装包。"],
     install:"npm create tauri-app@latest\ncd tauri-app && npm install\nnpm run tauri dev"
+  },
+  {
+    id:"localsend", category:"desktop", owner:"localsend", name:"localsend", addedAt:"2026-11-27",
+    lang:"Dart", license:"Apache-2.0", stars:101000, homepage:"https://localsend.org",
+    tags:["文件传输","跨平台","工具"],
+    summary:"开源的 AirDrop 替代品，无需联网即可在本地网络间安全互传文件和消息。",
+    intro:"LocalSend 让不同设备之间的文件互传变得简单：只要在同一局域网，Windows、macOS、Linux、Android 和 iOS 之间就能直接发现彼此并传输，不需要互联网、不需要注册账号，也不依赖任何云服务。\n\n传输走设备间的直连加密通道，数据不经过第三方服务器，是 AirDrop 在跨平台场景下的开源答案。",
+    highlights:["跨平台互传：桌面与手机系统全覆盖，无需联网","自动发现附近设备，支持文件、文件夹与消息","端到端加密传输，数据不经过第三方服务器","支持命令行与 Web 版，可自定义设备名与接收路径"],
+    readme:["同一 Wi-Fi 下打开应用即可自动发现附近设备。","选择接收方后发送文件或整段文字，对方确认即收。","提供 CLI 工具，可脚本化批量发送。","界面支持简体中文等数十种语言，社区翻译活跃。"],
+    install:"前往 https://localsend.org/download 下载对应平台安装包"
+  },
+  {
+    id:"classisland", category:"desktop", owner:"ClassIsland", name:"ClassIsland", addedAt:"2026-11-27",
+    lang:"C#", license:"GPL-3.0", stars:2941, homepage:"https://classisland.xyz",
+    tags:["教育","课表","工具"],
+    summary:"适用于班级多媒体屏幕的课表信息展示工具，把课程、天气与通知集中在一块屏幕上。",
+    intro:"ClassIsland 是一款面向教室场景的桌面应用：它在班级多媒体屏幕上显示当前课程、下一节课、时间、天气和通知，老师还能自定义显示内容与样式。\n\n它高度可定制、跨平台，通过插件扩展能力，让原本单调的课表屏幕变成信息中心。",
+    highlights:["实时显示当前/下一节课与倒计时，一目了然","高度可定制：外观、字体、布局与显示项自由调整","跨平台，支持插件扩展","集成天气、时间、通知等日常信息"],
+    readme:["打开后设置当前课表，即可在屏幕顶部持续显示。","支持导入课表，避免逐节手动录入。","通过插件市场扩展例如天气、提醒等能力。","适合教室一体机与班级多媒体屏幕常驻运行。"],
+    install:"前往 GitHub Releases 下载 Windows / Linux 安装包"
+  },
+  {
+    id:"spacesniffer", category:"desktop", owner:"redtrillix", name:"SpaceSniffer", addedAt:"2026-11-27",
+    lang:"—", license:"Freeware", stars:2040, homepage:"https://www.uderzo.it/main_products/space_sniffer/",
+    tags:["磁盘","分析","工具"],
+    summary:"用树状图直观展示磁盘空间占用，快速找出到底是谁吃满了硬盘。",
+    intro:"SpaceSniffer 用 Treemap（树状图）把磁盘占用可视化：大块代表大文件/文件夹，一眼就能看出空间都去哪了。扫描极快，边扫边显示，无需等待完成就能开始浏览。\n\n它完全便携、单文件运行，不写注册表，是排查 C 盘爆红的经典工具。",
+    highlights:["树状图可视化，块越大占用越高，直观易读","扫描飞快，边扫边看，支持随时中断","按大小、文件名、年龄等条件过滤结果","纯绿色便携，不写注册表，支持 NTFS 数据流"],
+    readme:["选择磁盘或文件夹后自动开始扫描并绘制树状图。","点击色块逐级下钻，定位到具体文件。","支持拖拽操作与多种视图布局。","官方为免费软件，GitHub 仓库为非官方源码镜像。"],
+    install:"前往官网 https://www.uderzo.it 下载便携版 EXE"
+  },
+  {
+    id:"light-c", category:"desktop", owner:"Chunyu33", name:"LightC", addedAt:"2026-11-27",
+    lang:"Rust", license:"MIT", stars:4256, homepage:"https://www.lightc.app",
+    tags:["清理","磁盘","工具"],
+    summary:"开源轻量的 Windows C 盘清理与系统维护工具，Tauri + Rust 打造，无广告无付费。",
+    intro:"LightC 把磁盘清理、系统瘦身、磁盘分析和系统维护拆成独立模块，所有操作都由你自主勾选确认，附带风险提示与备份恢复，不做静默删除。\n\n基于 Tauri + Rust + React 构建，安装包仅几 MB，代码公开可审计，是闭源清理软件之外的透明选择。还能分析 AI 工具（Claude Code、Codex、Cursor 等）留下的缓存占用。",
+    highlights:["垃圾清理、大文件、软件缓存、旧驱动、注册表冗余全覆盖","磁盘快照对比，定位一段时间内哪些目录在膨胀","针对微信/QQ/钉钉等缓存分类清理，确认后再执行","支持 AI 工具缓存分析与多语言界面"],
+    readme:["Windows 10 及以上可用，提供安装版与便携模式。","清理前逐项勾选，高危操作二次确认并可备份还原。","内置安全白名单，不碰 Defender 核心与隔离区数据。","技术栈 React + TypeScript + Rust + Tauri 2。"],
+    install:"前往 GitHub Releases 下载安装包（约 5.7 MB）"
+  },
+  {
+    id:"xiaotang-daozai", category:"desktop", owner:"Renly1994", name:"岛仔 Daozai", addedAt:"2026-11-27",
+    lang:"Rust", license:"MIT", stars:2055, homepage:"https://github.com/Renly1994/xiaotang-daozai",
+    tags:["桌面","信息岛","Rust"],
+    summary:"Windows 桌面信息岛：歌词、验证码、日程与 AI 额度，收在屏幕边缘抬眼可见。",
+    intro:"岛仔把重要信息收进屏幕边缘的一条小面板：平时收起只露一条窄边，鼠标靠近就展开。切歌、看日程、复制验证码、记待办都能顺手完成，里面还有个会眨眼、打盹、喝水的小伙伴。\n\n它用 Rust 与 egui 构建，不依赖 Electron，安装包只有几 MB。支持刘海或胶囊两种形态，可停靠顶部、左侧或右侧。",
+    highlights:["微信/QQ 未读提醒，验证码识别后一键复制","音乐歌词与播放控制，读取 Windows 媒体会话","邮件、飞书/钉钉/企业微信日历合并成一条时间线","五款皮肤 × 两种形态，三边停靠，可跟随多显示器"],
+    readme:["Windows 10/11 x64，需要支持 OpenGL 的显卡驱动。","Releases 提供安装版与免安装 ZIP，设置里可开关各功能页。","邮箱密码交给 Windows 凭据管理器，不上传云端账号。","未做商业代码签名，首次运行请用 SHA256SUMS 核对文件。"],
+    install:"前往 GitHub Releases 下载 Daozai-Setup-x64.exe"
+  },
+  {
+    id:"yunx-desktop", category:"desktop", owner:"tidain", name:"云析 YunX", addedAt:"2026-11-27",
+    lang:"Kotlin", license:"AGPL-3.0", stars:7960, homepage:"https://github.com/tidain/YunX-Desktop",
+    tags:["AI","桌面","Kotlin"],
+    summary:"云析（YunX）的官方 Windows 桌面端，用 Kotlin 构建的 AI 助手客户端。",
+    intro:"YunX Desktop 是云析的官方 Windows 桌面客户端，用 Kotlin 编写。它把云析的 AI 能力带到本地桌面，作为日常使用的原生入口。\n\n项目采用 AGPL-3.0 协议开源，是近期增长很快的国产 AI 桌面端之一。",
+    highlights:["云析官方 Windows 桌面端，原生 Kotlin 实现","AGPL-3.0 开源，代码可审计","与云析服务深度整合，桌面级使用体验","近期星数增长迅速，社区活跃"],
+    readme:["仓库提供源码与构建说明，可自行编译。","面向 Windows 平台的桌面客户端。","具体功能与账号体系以官方说明为准。","建议通过官方渠道获取正式版本。"],
+    install:"git clone https://github.com/tidain/YunX-Desktop.git（详见 README）"
+  },
+  {
+    id:"rea", category:"devtools", owner:"morluto", name:"REA", featured:true, addedAt:"2026-11-27",
+    lang:"TypeScript", license:"MIT", stars:480000, homepage:"https://rea.tools",
+    tags:["逆向工程","AI","MCP"],
+    summary:"一个 MCP 打通逆向工程：从应用行为到二进制，让 AI 智能体读懂软件是怎么工作的。",
+    intro:"REA（Reverse Engineer Anything）是一个面向逆向工程的 MCP 服务：你把它指向一个应用，智能体就能调用它的工具去分析行为、追踪调用、深入到二进制层面，然后把发现解释给你。\n\n它把过去需要大量手工的逆向流程交给 AI 完成——从「这个功能是怎么实现的」到 native 二进制的内部机制，都能有个靠谱的起点。也算得上近一个月 GitHub 增长最猛的项目之一。",
+    highlights:["一个 MCP 覆盖应用行为与原生二进制的逆向分析","让编码智能体替你做繁琐的静态/动态分析","支持 npx 一行命令安装接入，兼容主流 agent","MIT 协议，官网与多语言文档齐全"],
+    readme:["官方获取渠道为 morluto/rea、rea.tools 与 npm 包 rea-agents。","用 npx rea-agents setup 完成初始化配置。","请只对拥有或获授权的应用与二进制进行分析。","提供英文、简体中文等多语言 README 与指南。"],
+    install:"npx rea-agents setup"
   }
 ];
 
