@@ -12,7 +12,7 @@ export const ANNIVERSARY_DAY = '2026-12-18';
 export const ARCHIVE_STATS = {
   snapshots: 36,
   playable: 13,
-  services: 22,
+  services: 23,
   peakPerDay: 150000,
   maxSnapshot: 386231,
   lines: 4,
@@ -70,7 +70,7 @@ export const SNAPSHOTS: Snapshot[] = [
   { id: 'v6.5-tts', date: '2026-06-05', label: '6.5语音朗读', category: '工具', files: 314728 },
 ];
 
-export type MilestoneTag = '起点' | '诞生' | '空窗' | '回归' | '爆发' | '合并' | '现在';
+export type MilestoneTag = '起点' | '诞生' | '空窗' | '回归' | '爆发' | '合并' | '打磨' | '上新' | '现在';
 
 export type Milestone = {
   date: string;
@@ -89,7 +89,10 @@ export const MILESTONES: Milestone[] = [
   { date: '2026-06-05', title: '一天，六个项目', text: '导航页、搜索页、作业管理、格式转换、番茄钟、语音朗读同日产出。工具线正式成型，也是合并前最后一次大爆发。', tag: '爆发' },
   { date: '2026-06-29', title: '合并：多站整合到一个域名', text: 'V4.0 上线，「全新统一门户系统上线，多站整合到单一域名」。从这天起，不再有互相独立的版本存档。', tag: '合并' },
   { date: '2026-09-24', title: '银河圆环：17 个节点', text: 'V6.0 把入口重做成星轨道环形布局，17 个服务像行星一样绕着中心转。', tag: '合并' },
-  { date: '2026-11-13', title: 'V7.0：22 个入口', text: '作业 Pro、自动签到、AI 聊天、垂直管制、手机端适配——V7.0 把这 500 天里长出来的东西收进同一张星图。', tag: '现在' },
+  { date: '2026-11-13', title: 'V7.0：22 个入口', text: '作业 Pro、自动签到、AI 聊天、垂直管制、手机端适配——V7.0 把这 500 天里长出来的东西收进同一张星图。', tag: '合并' },
+  { date: '2026-11-15', title: 'V7.5：给页面加上呼吸', text: '鼠标聚光灯、边缘流光、滚动显现、数字递增、打字机、3D 倾斜——两天的功夫，整站从「能用」变成「好看」，还多了一套黑白科技主题。', tag: '打磨' },
+  { date: '2026-11-20', title: 'V7.8：三个工具各自翻新', text: '番茄钟重做成 LYJY 自习室，工具箱长出 PDF 处理与图片加工，语音朗读修好了在线合成、加了下载与历史缓存。', tag: '上新' },
+  { date: '2026-11-27', title: 'V8.0：天气、对时和 GitHub Picks', text: '首页会弹天气卡，新增天气页；四个网络时间源给 500 天倒计时对表；效率工具里多了一个站主亲手挑的开源项目精选。入口到了 23 个。', tag: '现在' },
 ];
 
 export const SERVICE_GROWTH = [
@@ -99,6 +102,7 @@ export const SERVICE_GROWTH = [
   { date: '2026-06-05', count: 7, label: '四个工具' },
   { date: '2026-09-24', count: 17, label: '银河圆环' },
   { date: '2026-11-13', count: 22, label: 'V7.0' },
+  { date: '2026-11-27', count: 23, label: 'V8.0 · GitHub Picks' },
 ];
 
 export const LINES: { id: SnapshotCategory; color: string; desc: string }[] = [
@@ -142,7 +146,8 @@ export const PORTAL_VERSIONS: PortalVersion[] = [
   { id: 'p6', label: 'V6.0', date: '2026-09-24', shot: '/portal-shots/v6.png', url: 'https://6add793d0bd0f3dfb0aeddcc--lyjy.netlify.app/', note: '银河圆环首次展开，17 个节点' },
   { id: 'p65', label: 'V6.5', date: '2026-10', shot: '/portal-shots/v65.png', url: 'https://6af0097eaeafc87fbd07e7eb--lyjy.netlify.app/', note: '搜索页与工具箱全面 Pro 版化，22 个节点' },
   { id: 'p7pre', label: 'V7.0 preview', date: '2026-11-07', shot: '/portal-shots/v7pre.png', url: 'https://6ae5ed883430536274ae289b--lyjy.netlify.app/', note: '四项上新，但默认仍是 V6.5，要尝鲜才解锁' },
-  { id: 'now', label: 'V7.0', date: '2026-11-14', shot: '/portal-shots/v7.png', url: '/', note: '此刻的版本：22 个入口、手机端适配、500 天这两套方案' },
+  { id: 'p7', label: 'V7.0', date: '2026-11-14', shot: '/portal-shots/v7.png', url: '/', note: '22 个入口、手机端适配；当时的线上部署已被后续版本覆盖，这张图是那天的定格' },
+  { id: 'now', label: 'V8.0', date: '2026-11-27', shot: '/portal-shots/v8.png', url: '/', note: '此刻的版本：天气页、四源对时、GitHub Picks，23 个入口' },
 ];
 
 /** 搜索页快照的「岁月痕迹」说明：背景图没跟着代码留下来 */
@@ -207,4 +212,57 @@ export const TRACE_WALL: Trace[] = [
   TRACE_BY_CATEGORY.工具,
   ...EXTRA_TRACES['v8.4'],
   ...EXTRA_TRACES['v8.27-home'],
+];
+
+/**
+ * 「最近两周」：V7.5 到 V8.0 之间密集长出来的新东西。
+ * 和里程碑不同——里程碑讲节点，这里讲具体是哪些页面、能点进去看。
+ */
+export type RecentItem = {
+  date: string;
+  version: string;
+  title: string;
+  text: string;
+  href: string;
+  cta: string;
+  tag: '工具' | '界面' | '纪念';
+};
+
+export const RECENT_ITEMS: RecentItem[] = [
+  {
+    date: '2026-11-15', version: 'V7.5', tag: '界面',
+    title: '整站开始有光',
+    text: '鼠标聚光灯跟着指针走，卡片边缘有流光扫过，长页面滚动到哪显现到哪；另加一套黑白科技主题。',
+    href: '/', cta: '去首页看',
+  },
+  {
+    date: '2026-11-20', version: 'V7.8', tag: '工具',
+    title: '番茄钟变成 LYJY 自习室',
+    text: '专注计时、今日计划、白噪音与记录，原版番茄钟的数据无缝搬过来。',
+    href: '/pomodoro', cta: '去自习室',
+  },
+  {
+    date: '2026-11-20', version: 'V7.8', tag: '工具',
+    title: '工具箱长出 PDF 与图片加工',
+    text: 'PDF 合并、拆分、旋转、转图片；长图拼接、九宫格切图、EXIF 清除——全部在浏览器本地完成。',
+    href: '/toolbox/pro', cta: '打开工具箱',
+  },
+  {
+    date: '2026-11-22', version: 'V8.0', tag: '工具',
+    title: '天气会自己弹出来',
+    text: '进首页 1.5 秒后弹一张天气卡，说当前温度和一句提醒；想知道更多，有一个完整的天气页。',
+    href: '/weather', cta: '看天气',
+  },
+  {
+    date: '2026-11-27', version: 'V8.0', tag: '纪念',
+    title: '给 500 天倒计时对表',
+    text: '四个网络时间源每秒刷新，系统时间只要和其中两个对得上就能进纪念日——不让差几分钟的时钟偷走这一天。',
+    href: '/anniversary', cta: '看对时',
+  },
+  {
+    date: '2026-11-27', version: 'V8.0', tag: '工具',
+    title: 'GitHub Picks：站主挑的开源项目',
+    text: 'LocalSend、RustDesk、REA、Handy……18 个值得 Star 的仓库，每一个都是自己用过才放进去的。本周精选按星数排。',
+    href: '/github-picks/index.html', cta: '去逛逛',
+  },
 ];

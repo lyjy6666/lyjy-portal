@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ScrollReveal, CountUp, Typewriter, TiltCard } from '@/components/fx/Fx';
@@ -9,6 +9,7 @@ import {
   ARCHIVE_STATS,
   LINES,
   MILESTONES,
+  RECENT_ITEMS,
   SERVICE_GROWTH,
   PORTAL_VERSIONS,
   SNAPSHOTS,
@@ -27,13 +28,19 @@ const LANE: Record<Snapshot['category'], number> = { 主页: 96, 导航: 158, �
 const PORTAL_NODES = [
   { date: '2026-06-29', label: 'V4.0 统一门户' },
   { date: '2026-09-24', label: 'V6.0 银河圆环' },
-  { date: '2026-11-13', label: 'V7.0' },
+  { date: '2026-11-27', label: 'V8.0' },
 ];
 
 const xOf = (date: string) => PAD + (Math.min(dayOffset(date), SPAN) / SPAN) * (W - PAD * 2);
 
 /** 折线绘制总时长：线、点、光点三者共用，保证同步往右上走 */
 const SPARK_DUR = 2.4;
+
+/** 文案里的数字全部跟随数据，别再写死 */
+const N_SERVICES = ARCHIVE_STATS.services;
+const N_MILES = MILESTONES.length;
+const CN_NUM = ['零', '一', '两', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五'];
+const cnCount = (n: number) => (n <= 10 ? CN_NUM[n] : n < 20 ? `十${CN_NUM[n - 10]}` : String(n));
 
 /** 四条产品线的人话说明（LINES.desc 是技术栈，放在这里给普通访客看） */
 const LINE_STORIES: Record<Snapshot['category'], { tag: string; what: string; story: string }> = {
@@ -45,7 +52,7 @@ const LINE_STORIES: Record<Snapshot['category'], { tag: string; what: string; st
   导航: {
     tag: '中枢',
     what: '把所有去处的按钮排成一圈，想去哪儿点一下。',
-    story: '从列表到银河圆环，17 个节点慢慢长到 22 个，也把散落的小站收进了一个域名。',
+    story: '从列表到银河圆环，17 个节点慢慢长到 23 个，也把散落的小站收进了一个域名。',
   },
   搜索: {
     tag: '入口',
@@ -77,6 +84,7 @@ export default function StarLog() {
   const [countStart, setCountStart] = useState(false);
   const [sparkStart, setSparkStart] = useState(false);
   const [typeStart, setTypeStart] = useState(false);
+  const [mileStart, setMileStart] = useState(false);
 
   const points = useMemo(() => {
     const seen = new Map<string, number>();
@@ -108,7 +116,7 @@ export default function StarLog() {
       <header className={styles.bar}>
         <Link href="/" className={styles.back}>← 回到门户</Link>
         <span className={styles.barTitle}>500 · 星图</span>
-        <span className={styles.barMeta}>36 个存档 · 4 条线 · 1 座门户</span>
+        <span className={styles.barMeta}>36 个存档 · 4 条线 · {N_SERVICES} 个入口</span>
       </header>
 
       <div ref={scrollerRef} className={styles.scroller} id="star-scroller">
@@ -122,7 +130,7 @@ export default function StarLog() {
             </h1>
             <p className={styles.heroLine}>
               500 天前，这里只有一个 <code>index.html</code>。<br />
-              现在是 22 个入口、一座门户，和 36 份没舍得删的存档。
+              现在是 {N_SERVICES} 个入口、一座门户，和 36 份没舍得删的存档。
             </p>
             <div className={styles.heroStats}>
               <div><strong><CountUp value={ARCHIVE_STATS.snapshots} start={countStart} /></strong><span>旧存档</span></div>
@@ -220,7 +228,7 @@ export default function StarLog() {
             </ul>
 
             <div className={styles.portalStrip}>
-              <span className={styles.portalStripLabel}>合并之后的六代</span>
+              <span className={styles.portalStripLabel}>合并之后的七代</span>
               <div className={styles.portalChips}>
                 {PORTAL_VERSIONS.map((v) => (
                   <span key={v.id} className={styles.portalChip}>
@@ -240,13 +248,13 @@ export default function StarLog() {
             <div className={styles.sectionHead}>
               <div>
                 <span className={styles.sectionNo}>02 / 生长</span>
-                <h2 id="growth-title">从 1 个页面，到 22 个入口。</h2>
+                <h2 id="growth-title">从 1 个页面，到 {N_SERVICES} 个入口。</h2>
               </div>
               <p>只数入口，不数文件——旧存档里 99.8% 是依赖包。</p>
             </div>
 
             <div className={styles.growth}>
-              <svg viewBox="0 0 720 220" className={styles.spark} data-run={sparkStart} role="img" aria-label="服务数量从 1 增长到 22">
+              <svg viewBox="0 0 720 220" className={styles.spark} data-run={sparkStart} role="img" aria-label={`服务数量从 1 增长到 ${N_SERVICES}`}>
                 <polyline
                   className={styles.sparkLine}
                   points={sparkPoints.map((p) => `${p.x},${p.y}`).join(' ')}
@@ -357,18 +365,18 @@ export default function StarLog() {
 
         {/* 06 里程碑 */}
         <section id="screen-4" className={styles.screen} aria-labelledby="mile-title">
-          <ScrollReveal root={scrollerRef} className={styles.block}>
+          <ScrollReveal root={scrollerRef} className={styles.block} onEnter={() => setMileStart(true)}>
             <div className={styles.sectionHead}>
               <div>
                 <span className={styles.sectionNo}>05 / 节点</span>
-                <h2 id="mile-title">十个日子，够讲完这 500 天。</h2>
+                <h2 id="mile-title">{cnCount(N_MILES)}个日子，够讲完这 500 天。</h2>
               </div>
               <p>没有存档的五个月，也是这 500 天的一部分。</p>
             </div>
 
-            <ol className={styles.miles}>
+            <ol className={`${styles.miles} ${mileStart ? styles.milesRun : ''}`}>
               {MILESTONES.map((m, i) => (
-                <li key={m.date} className={m.tag === '合并' || m.tag === '现在' ? styles.mileKey : ''}>
+                <li key={m.date} className={m.tag === '合并' || m.tag === '现在' || m.tag === '上新' ? styles.mileKey : ''} style={{ '--mile-delay': `${i * 60}ms` } as CSSProperties}>
                   <span className={styles.mileNo}>{String(i + 1).padStart(2, '0')}</span>
                   <time dateTime={m.date}>{formatDate(m.date)}</time>
                   <div>
@@ -379,6 +387,39 @@ export default function StarLog() {
               ))}
             </ol>
           </ScrollReveal>
+        </section>
+
+        {/* 06 这两周：V7.5 → V8.0 密集上新，每一张卡都能点进去 */}
+        <section id="screen-recent" className={styles.screen} aria-labelledby="recent-title">
+          <div className={styles.block}>
+            <ScrollReveal root={scrollerRef}>
+              <div className={styles.sectionHead}>
+                <div>
+                  <span className={styles.sectionNo}>06 / 这两周</span>
+                  <h2 id="recent-title">最后两周，长出来的东西最多。</h2>
+                </div>
+                <p>从 V7.5 到 V8.0，十二天六个版本。每张卡都能点进去看。</p>
+              </div>
+            </ScrollReveal>
+            <ul className={styles.recentGrid}>
+              {RECENT_ITEMS.map((item, idx) => (
+                <li key={item.title}>
+                  <ScrollReveal root={scrollerRef} delay={idx * 80} y={26}>
+                    <TiltCard className={styles.recentCard}>
+                      <div className={styles.recentTop}>
+                        <span className={styles.recentVer}>{item.version}</span>
+                        <span className={styles.recentTag} data-tag={item.tag}>{item.tag}</span>
+                      </div>
+                      <time dateTime={item.date} className={styles.recentDate}>{formatDate(item.date)}</time>
+                      <h3>{item.title}</h3>
+                      <p>{item.text}</p>
+                      <Link href={item.href} className={styles.recentLink}>{item.cta} <span aria-hidden="true">↗</span></Link>
+                    </TiltCard>
+                  </ScrollReveal>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
 
         {/* 07 结尾：打字机 */}

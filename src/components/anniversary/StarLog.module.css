@@ -592,3 +592,133 @@
 .lineWhat { font-size: 0.92rem; }
 .lineStory { font-size: 0.82rem; }
 .traceWall p { font-size: 0.82rem; }
+
+/* ===== 06 / 这两周：三列卡片，每张都能点进去 ===== */
+.recentGrid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem 1.15rem;
+}
+.recentGrid li { display: flex; }
+.recentGrid li > div { flex: 1; min-width: 0; }
+.recentGrid li > div > div { height: 100%; }
+.recentCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1rem 1.05rem 1.05rem;
+  border-radius: 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012));
+  overflow: hidden;
+  transition: border-color 0.3s, background 0.3s;
+}
+.recentCard::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.75), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.recentCard:hover { border-color: rgba(56, 189, 248, 0.35); background: linear-gradient(160deg, rgba(56, 189, 248, 0.07), rgba(255, 255, 255, 0.012)); }
+.recentCard:hover::after { opacity: 1; }
+.recentTop { display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.55rem; }
+.recentVer { font-family: ui-monospace, monospace; font-size: 0.66rem; letter-spacing: 0.1em; color: #7dd3fc; }
+.recentTag {
+  padding: 0.02rem 0.42rem;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #94a3b8;
+}
+.recentTag[data-tag='工具'] { border-color: rgba(56, 189, 248, 0.35); color: #7dd3fc; background: rgba(56, 189, 248, 0.07); }
+.recentTag[data-tag='界面'] { border-color: rgba(167, 139, 250, 0.35); color: #c4b5fd; background: rgba(167, 139, 250, 0.07); }
+.recentTag[data-tag='纪念'] { border-color: rgba(251, 191, 36, 0.35); color: #fcd34d; background: rgba(251, 191, 36, 0.07); }
+.recentDate { font-family: ui-monospace, monospace; font-size: 0.68rem; color: #475569; margin-bottom: 0.35rem; }
+.recentCard h3 { margin: 0 0 0.4rem; font-size: 0.98rem; font-weight: 600; color: #e2e8f0; line-height: 1.35; }
+.recentCard p { margin: 0; font-size: 0.78rem; line-height: 1.72; color: #8a97ab; }
+.recentLink {
+  margin-top: auto;
+  padding-top: 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #7dd3fc;
+  transition: color 0.2s, gap 0.2s;
+  display: inline-flex;
+  gap: 0.25rem;
+}
+.recentLink:hover { color: #bae6fd; gap: 0.5rem; }
+
+/* ===== 里程碑：序号上有一根随滚动生长的竖线，把日子串起来 ===== */
+.miles li { position: relative; }
+.miles li::before {
+  content: '';
+  position: absolute;
+  left: 0.42rem;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0), rgba(251, 191, 36, 0.32), rgba(251, 191, 36, 0));
+  transform: scaleY(0);
+  transform-origin: top;
+  animation: mile-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation-delay: var(--mile-delay, 0ms);
+  animation-play-state: paused;
+}
+.milesRun li::before { animation-play-state: running; }
+.mileNo { position: relative; z-index: 1; }
+.mileKey::before { background: linear-gradient(180deg, rgba(251, 191, 36, 0), rgba(251, 191, 36, 0.6), rgba(251, 191, 36, 0)); }
+@keyframes mile-grow { to { transform: scaleY(1); } }
+
+/* ===== 首屏：偶尔划过一颗流星 ===== */
+.stars::after {
+  content: '';
+  position: absolute;
+  top: 12%;
+  left: 72%;
+  width: 140px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.85));
+  border-radius: 999px;
+  transform: rotate(-28deg);
+  opacity: 0;
+  animation: meteor 9s ease-in 3s infinite;
+  filter: drop-shadow(0 0 4px rgba(125, 211, 252, 0.6));
+}
+.stars::before {
+  content: '';
+  position: absolute;
+  top: 32%;
+  left: 18%;
+  width: 110px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.7));
+  border-radius: 999px;
+  transform: rotate(-22deg);
+  opacity: 0;
+  animation: meteor 13s ease-in 7.5s infinite;
+}
+@keyframes meteor {
+  0% { opacity: 0; transform: rotate(-28deg) translateX(0); }
+  4% { opacity: 1; }
+  11% { opacity: 0; transform: rotate(-28deg) translateX(-420px); }
+  100% { opacity: 0; transform: rotate(-28deg) translateX(-420px); }
+}
+
+@media (max-width: 1020px) {
+  .recentGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .recentGrid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .miles li::before { animation: none; transform: scaleY(1); }
+  .stars::after, .stars::before { animation: none; opacity: 0; }
+}

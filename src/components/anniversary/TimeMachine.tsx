@@ -118,7 +118,7 @@ export default function TimeMachine() {
         <Link href="/" className={styles.back}>← 回到门户</Link>
         <div className={styles.barTitle}>
           <span className={styles.kicker}>500 · 时光机</span>
-          <span className={styles.barSub}>十三个旧存档，六代线上门户</span>
+          <span className={styles.barSub}>十三个旧存档，七代线上门户</span>
         </div>
         <Link href="/anniversary" className={styles.starLink}>去星图 →</Link>
         <span className={styles.counter}>
@@ -178,7 +178,7 @@ export default function TimeMachine() {
           </ol>
 
           <p className={styles.railHint}>
-            {group === 'local' ? '十三台还能启动的旧机器' : '合并之后的六代门户'}
+            {group === 'local' ? '十三台还能启动的旧机器' : '合并之后的七代门户'}
           </p>
         </aside>
 
