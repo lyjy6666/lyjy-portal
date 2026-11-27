@@ -12,6 +12,7 @@ import { useServiceNav } from './useServiceNav';
 import { useAlertSeen } from './useAlertSeen';
 import { markAlertSeen } from '@/lib/portalAlert';
 import { CURRENT_VERSION } from '@/components/home/VersionDialog';
+import AnniversaryCountdown from './AnniversaryCountdown';
 
 type ListLayoutProps = {
   dynamicNumber: number;
@@ -211,6 +212,9 @@ export default function ListLayout({ dynamicNumber, onOpenStats, onOpenVersion, 
         <button type="button" onClick={onOpenNextPreview} className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600/40 to-purple-600/40 backdrop-blur-md rounded-full shadow-lg border border-blue-500/30 text-white font-medium text-lg">
           <Sparkles size={18} />敬请期待更多功能
         </button>
+        <div className="mt-3 [@media(max-height:559px)]:hidden!">
+          <AnniversaryCountdown />
+        </div>
       </motion.div>
 
       <footer className="relative mt-8 mb-20 text-center sm:mb-8">

@@ -1554,3 +1554,45 @@ button, a, input, textarea, select {
 @media (prefers-reduced-motion: reduce) {
   .weather-toast-countdown { animation-duration: 5s; }
 }
+
+/* ===== 500 天倒计时胶囊（预热 / 当天 / 之后三阶段） ===== */
+.anniv-countdown {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: rgba(120, 53, 15, 0.28);
+  color: #fcd34d;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(6px);
+  text-decoration: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+.anniv-countdown:hover {
+  border-color: rgba(251, 191, 36, 0.75);
+  background: rgba(120, 53, 15, 0.5);
+  color: #fde68a;
+}
+.anniv-countdown-dot {
+  width: 0.36rem;
+  height: 0.36rem;
+  border-radius: 9999px;
+  background: #fbbf24;
+  flex: none;
+}
+.anniv-countdown-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #fff7ed;
+}
+.anniv-countdown-arrow {
+  opacity: 0.55;
+}
+.anniv-countdown:hover .anniv-countdown-arrow {
+  opacity: 1;
+}

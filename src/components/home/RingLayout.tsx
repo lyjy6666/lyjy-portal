@@ -11,6 +11,7 @@ import { ServiceAction, ServiceEntries, ServiceBadges, ServiceIcon, accentStyle,
 import { uniformAngles } from './ringAngles';
 import { Spotlight, BorderBeam } from '@/components/fx/Fx';
 import { CURRENT_VERSION } from '@/components/home/VersionDialog';
+import AnniversaryCountdown from './AnniversaryCountdown';
 
 const RING_RADIUS = 49;
 
@@ -219,6 +220,7 @@ export default function RingLayout({
           <button type="button" onClick={onOpenNextPreview} className="portal-nudge [@media(max-height:559px)]:hidden!">
             <Sparkles size={14} />敬请期待更多功能
           </button>
+          <AnniversaryCountdown className="mt-1 [@media(max-height:559px)]:hidden!" />
         </div>
 
         {/* 传送门闪光：每次悬停新节点都重新播放 */}
