@@ -256,6 +256,76 @@ export function parseData(text: string, format: DataFormat): unknown {
   }
 }
 
+/** 递归剔除 null —— 仅用于 TOML 输出（TOML 无法表达 null），返回是否删过 */
+function stripNulls(value: unknown): { value: unknown; removed: boolean } {
+  if (value === null) return { value: undefined, removed: true };
+  if (Array.isArray(value)) {
+    let removed = false;
+    const out = value.map((v) => {
+      const r = stripNulls(v);
+      if (r.removed) removed = true;
+      return r.value;
+    }).filter((v) => v !== undefined);
+    return { value: out, removed };
+  }
+  if (value && typeof value === 'object') {
+    let removed = false;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as object)) {
+      if (v === null) {
+        // 只有 null 本身才剔除该键；对象/数组内部含 null 时保留清理后的结构
+        removed = true;
+        continue;
+      }
+      const r = stripNulls(v);
+      if (r.removed) removed = true;
+      out[k] = r.value;
+    }
+    return { value: out, removed };
+  }
+  return { value, removed: false };
+}
+
+/**
+ * 说明 stringifyData 在输出时做了哪些自动处理，供 UI 如实告知用户。
+ * 返回空字符串表示没有改动数据。
+ */
+export function stringifyDataNote(data: unknown, format: DataFormat): string {
+  const notes: string[] = [];
+  if (format === 'xml') {
+    if (Array.isArray(data)) notes.push('数组已自动包进 <root><item>');
+    else if (data && typeof data === 'object' && Object.keys(data as object).length !== 1) {
+      notes.push('多个顶层字段已自动包进 <root> 节点');
+    }
+  }
+  if (format === 'toml') {
+    if (Array.isArray(data)) notes.push('数组已自动包成 items 表');
+    if (stripNulls(data).removed) notes.push('null 字段已剔除（TOML 无法表达 null）');
+  }
+  return notes.join('；');
+}
+
+/**
+ * 输出为 XML / TOML 前做智能包装，避免常见的「格式转换失败」：
+ *  - XML 只能有一个根节点：多键对象自动包 <root>，数组包 <root><item>…</item></root>
+ *  - TOML 顶层必须是对象：数组自动包成 { items: [...] }；null 无法表达，递归剔除
+ * 底层 stringifyXml / stringifyToml 的严格校验保持不变（单测依赖其报错行为）。
+ */
+function prepareForOutput(data: unknown, format: 'xml' | 'toml'): unknown {
+  if (format === 'xml') {
+    if (Array.isArray(data)) return { root: { item: data } };
+    if (data && typeof data === 'object' && Object.keys(data as object).length !== 1) {
+      return { root: data };
+    }
+    return data;
+  }
+  // toml
+  const cleaned = stripNulls(data);
+  let value = cleaned.value;
+  if (Array.isArray(value)) value = { items: value };
+  return value;
+}
+
 export function stringifyData(data: unknown, format: DataFormat): string {
   switch (format) {
     case 'json':
@@ -263,9 +333,9 @@ export function stringifyData(data: unknown, format: DataFormat): string {
     case 'yaml':
       return stringifyYaml(data);
     case 'toml':
-      return stringifyToml(data);
+      return stringifyToml(prepareForOutput(data, 'toml'));
     case 'xml':
-      return stringifyXml(data);
+      return stringifyXml(prepareForOutput(data, 'xml'));
     case 'csv':
       return stringifyCsv(data, ',');
     case 'tsv':

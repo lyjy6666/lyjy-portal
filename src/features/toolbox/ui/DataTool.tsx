@@ -9,6 +9,7 @@ import {
   minifyData,
   parseData,
   stringifyData,
+  stringifyDataNote,
   type DataFormat,
 } from '../core/dataConvert';
 import {
@@ -49,7 +50,8 @@ export default function DataTool() {
     if (!input.trim()) return { ok: true as const, out: '', parsed: null };
     try {
       const parsed = parseData(input, from);
-      return { ok: true as const, out: stringifyData(parsed, to), parsed };
+      const note = stringifyDataNote(parsed, to);
+      return { ok: true as const, out: stringifyData(parsed, to), parsed, note };
     } catch (e) {
       return {
         ok: false as const,
@@ -242,6 +244,12 @@ export default function DataTool() {
                   color: 'var(--foreground)',
                 }}
               />
+              {result.note && (
+                <p className="mt-2 text-[11px]" style={{ color: '#fbbf24' }}>
+                  <i className="fa-solid fa-circle-info mr-1" />
+                  已自动处理：{result.note}
+                </p>
+              )}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <CopyButton text={result.out} label="复制结果" />
                 <button
