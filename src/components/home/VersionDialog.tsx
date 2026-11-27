@@ -134,6 +134,24 @@ const SITE_RELEASES: Release[] = [
     date: '历史版本',
     items: ['导航系统换新升级，整个页面更加美观科幻'],
   },
+  {
+    version: '回到过去',
+    date: '旧站入口',
+    items: [
+      <>
+        想回到过去版本的网站，请访问{' '}
+        <a
+          href="https://lyjyold.netlify.app"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sky-300 underline decoration-sky-400/40 underline-offset-2 transition hover:text-sky-200"
+        >
+          lyjyold.netlify.app
+        </a>
+        。首页右下角的提示也可一键前往。
+      </>,
+    ],
+  },
 ];
 
 /** 对外展示的最新版本号 / 日期：跟随更新记录第一条，避免写死 */
