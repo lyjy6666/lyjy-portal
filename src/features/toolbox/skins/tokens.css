@@ -402,3 +402,49 @@
   -webkit-text-fill-color: transparent;
 }
 
+
+/* ============================================================
+   更新记录弹窗跟随当前皮肤（portal 容器带 data-skin，故能读到变量）
+   只覆盖关键配色，卡片结构/间距沿用全站统一的 UpdateTimeline。
+   ============================================================ */
+[data-skin] .vh-themed {
+  background: var(--popover, var(--card));
+  color: var(--popover-foreground, var(--foreground));
+  border: var(--tb-border-w, 1px) solid var(--border);
+  border-radius: var(--tb-panel-radius, 12px);
+  font-family: var(--tb-font-body, inherit);
+  box-shadow: var(--tb-shadow, none);
+}
+[data-skin] .vh-themed .vh-title-icon { color: var(--primary); }
+[data-skin] .vh-themed .vh-subtitle { color: var(--muted-foreground); }
+[data-skin] .vh-themed-trigger {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+[data-skin] .vh-themed-trigger:hover { filter: brightness(1.1); }
+
+/* 时间轴：线、圆点、卡片、文字、chip 全部跟随皮肤 */
+[data-skin] .vh-themed ol.relative { border-color: var(--border); }
+[data-skin] .vh-themed ol > li > span.rounded-full { background: var(--primary); }
+[data-skin] .vh-themed ol > li > div.rounded-xl {
+  background: var(--card);
+  border-color: var(--border);
+}
+[data-skin] .vh-themed ol > li:first-child > div.rounded-xl {
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+}
+[data-skin] .vh-themed .text-gray-900,
+[data-skin] .vh-themed .text-gray-700,
+[data-skin] .vh-themed .dark\:text-white { color: var(--foreground); }
+[data-skin] .vh-themed .text-gray-600,
+[data-skin] .vh-themed .dark\:text-slate-400,
+[data-skin] .vh-themed .text-slate-500,
+[data-skin] .vh-themed .text-purple-600,
+[data-skin] .vh-themed .dark\:text-purple-200 { color: var(--primary); }
+[data-skin] .vh-themed .bg-blue-500\/10,
+[data-skin] .vh-themed .bg-purple-500\/10,
+[data-skin] .vh-themed .bg-purple-500\/20 { background: color-mix(in srgb, var(--primary) 15%, transparent); color: var(--primary); }
+[data-skin] .vh-themed .bg-blue-500,
+[data-skin] .vh-themed .bg-blue-500\/80,
+[data-skin] .vh-themed .bg-gray-300 { background: var(--primary); }

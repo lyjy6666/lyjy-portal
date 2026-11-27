@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { SkinProvider, useSkin, SKIN_META, SKIN_ORDER, type SkinId } from './skins/skin';
+import { SkinProvider, useSkin, usePortalContainer, SKIN_META, SKIN_ORDER, type SkinId } from './skins/skin';
 import { fontClassNames } from './skins/fonts';
 import { VersionHistoryDialog } from '@/components/VersionHistoryDialog';
 import type { Release } from '@/components/UpdateTimeline';
@@ -26,7 +26,14 @@ const AboutTool = dynamic(() => import('./ui/AboutTool'), { ssr: false });
 /** 格式转换工具箱版本历史：新版 + 原版历史，越靠前越新 */
 const TOOLBOX_RELEASES: Release[] = [
   {
-    version: 'V3.1.0', date: '2026.11.20', latest: true, tag: '功能更新',
+    version: 'V3.2', date: '2026.11.27', latest: true, tag: '修复',
+    items: [
+      '修复文本数据格式互转：JSON 转 XML、数组转 XML/TOML、含 null 转 TOML 不再报错，自动补齐根节点与格式限制。',
+      '自动处理会在结果区如实提示，不悄悄改数据。',
+    ],
+  },
+  {
+    version: 'V3.1.0', date: '2026.11.20', tag: '功能更新',
     items: [
       '新增 PDF 合并、拆分（每页或页码范围）与旋转，加密文件明确报错。',
       '新增 PDF 转图片与内嵌图片提取，解析器随站点本地部署。',
@@ -204,6 +211,7 @@ function TabContent({ tab }: { tab: string }) {
 
 function Shell() {
   const { skin } = useSkin();
+  const portalContainer = usePortalContainer();
   const [tab, setTab] = useState('image');
   const meta = SKIN_META[skin];
   const current = TABS.find((t) => t.id === tab);
@@ -311,7 +319,8 @@ function Shell() {
       <VersionHistoryDialog
         releases={TOOLBOX_RELEASES}
         subtitle="格式转换工具箱 · 版本历史"
-        tone="light"
+        tone="themed"
+        portalContainer={portalContainer}
       />
 
       <footer className="mt-10 pb-2">

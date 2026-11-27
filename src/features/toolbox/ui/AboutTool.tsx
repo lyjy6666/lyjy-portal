@@ -132,20 +132,17 @@ export default function AboutTool() {
             className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
             style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}
           >
-            V3.1.0
+            V3.2
           </span>
           <span className="text-[12px] font-semibold">Pro 增强版</span>
           <span className="text-[11px]" style={{ color: 'var(--muted-foreground)' }}>
-            2026.11.20
+            2026.11.27
           </span>
         </div>
         <ul className="mt-3 space-y-1 text-[12px] leading-relaxed">
-          <li>· 新增 PDF 合并 / 拆分（每页或页码范围）/ 旋转，加密或损坏文件明确报错</li>
-          <li>· 新增 PDF 转 PNG 与内嵌图片提取，无法提取的如实统计，不伪造结果</li>
-          <li>· 新增图片加工：长图拼接、九宫格切图、固定比例裁剪、EXIF 清除（回扫确认）</li>
-          <li>· 新增音频剪辑：裁剪、淡入淡出与多文件拼接，输出 MP3 / WAV / OGG / FLAC</li>
-          <li>· 新增文本批处理：正则替换、行去重、去空行、排序、大小写、前后缀与统计</li>
-          <li>· 延续 V3.0.0 的全部修复与真实限制；新增能力同样本地处理、进度真实可取消</li>
+          <li>· 修复文本数据格式互转：JSON 转 XML、数组转 XML/TOML、含 null 转 TOML 不再报错</li>
+          <li>· 自动补齐 XML 根节点、按 TOML 格式限制处理，结果区如实提示自动处理的内容</li>
+          <li>· 更新记录弹窗跟随当前皮肤，不再固定白底</li>
         </ul>
       </ToolPanel>
 

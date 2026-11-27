@@ -71,16 +71,24 @@ type SkinContextValue = {
   skin: SkinId;
   setSkin: (s: SkinId) => void;
   motion: boolean;
+  /** 弹层容器：挂到 body 但带 data-skin，让 portal 出去的弹窗继承皮肤变量 */
+  portalEl: HTMLElement | null;
 };
 
 const SkinContext = createContext<SkinContextValue>({
   skin: 'o',
   setSkin: () => {},
   motion: true,
+  portalEl: null,
 });
 
 export function useSkin() {
   return useContext(SkinContext);
+}
+
+/** 传给弹层组件的 portal 容器（更新记录等） */
+export function usePortalContainer(): HTMLElement | null {
+  return useContext(SkinContext).portalEl;
 }
 
 export function SkinProvider({
@@ -92,6 +100,23 @@ export function SkinProvider({
 }) {
   const [skin, setSkinState] = useState<SkinId>(initial);
   const [motion, setMotion] = useState(true);
+  const [portalEl, setPortalEl] = useState<HTMLElement | null>(null);
+
+  // 建一个挂到 body 的弹层容器，带 data-skin —— portal 出去的弹窗因此能继承皮肤变量
+  useEffect(() => {
+    const el = document.createElement('div');
+    el.setAttribute('data-skin', skin);
+    el.className = 'tb-portal';
+    document.body.appendChild(el);
+    setPortalEl(el);
+    return () => { el.remove(); };
+    // skin 变化只更新属性，不重建元素（避免弹窗闪断）
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    portalEl?.setAttribute('data-skin', skin);
+  }, [portalEl, skin]);
 
   useEffect(() => {
     try {
@@ -117,7 +142,7 @@ export function SkinProvider({
   }, []);
 
   return (
-    <SkinContext.Provider value={{ skin, setSkin, motion }}>
+    <SkinContext.Provider value={{ skin, setSkin, motion, portalEl }}>
       <div
         data-skin={skin}
         className="relative min-h-screen overflow-x-hidden"
