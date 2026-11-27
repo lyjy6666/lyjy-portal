@@ -1,16 +1,16 @@
 import { NextResponse } from 'next/server';
 
 /**
- * 北京时间多源对时接口。
- * 服务端并行请求 4 个来源，各自带超时；任一失败都用服务器时间（UTC+8）兜底，
- * 并明确标注 fromFallback，前端据此如实展示，不假装都取到了实时结果。
- * 前端只请求本同源接口，避免浏览器直连外部 API 的 CORS / 混合内容问题。
- * no-store：对时接口每次都要最新值，绝不缓存。
+ * 北京时间四源对时接口。
+ * 四个来源全部在服务端实时请求：NowAPI 国家授时中心（需 K780_APPKEY/K780_SIGN）、
+ * TimeAPI.io、WorldTimeAPI、CurrentMillis。
+ * 每个源独立超时；失败就如实返回 ok:false，**不填本地时间兜底**——
+ * 页面据此提示用户手动刷新，绝不拿本机时间冒充网络时间。
+ * 凭据只从环境变量读，绝不写进代码或提交到仓库。
+ * no-store：每次都要真实网络结果，绝不缓存。
  */
 
 const TIMEOUT_MS = 4000;
-const BEIJING_TZ = 'Asia/Shanghai';
-const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000;
 
 type TimeSource = {
   id: string;
@@ -19,14 +19,14 @@ type TimeSource = {
   fetch: (signal: AbortSignal) => Promise<number>;
 };
 
-/** 把毫秒时间戳格式化成北京时间 YYYY-MM-DD HH:mm:ss.SSS */
-export function formatBeijing(ms: number): string {
-  const shifted = new Date(ms + BEIJING_OFFSET_MS);
-  const iso = shifted.toISOString(); // 已按 +8 平移，取 UTC 字段即北京时间
-  const dot = iso.indexOf('.');
-  const millis = dot >= 0 ? iso.slice(dot + 1, dot + 4) : '000';
-  return `${iso.slice(0, 10)} ${iso.slice(11, 19)}.${millis}`;
-}
+type SourceResult = {
+  id: string;
+  name: string;
+  url: string;
+  ok: boolean;
+  ms: number | null;
+  error?: string;
+};
 
 /** 从 timeapi.io 的 Asia/Shanghai 结构里取毫秒 */
 async function fromTimeApi(signal: AbortSignal): Promise<number> {
@@ -37,7 +37,7 @@ async function fromTimeApi(signal: AbortSignal): Promise<number> {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const d = await res.json();
   if (typeof d.year !== 'number' || typeof d.milliSeconds !== 'number') throw new Error('bad shape');
-  return Date.UTC(d.year, d.month - 1, d.day, d.hour, d.minute, d.seconds) - BEIJING_OFFSET_MS + d.milliSeconds;
+  return Date.UTC(d.year, d.month - 1, d.day, d.hour, d.minute, d.seconds) + d.milliSeconds - 8 * 60 * 60 * 1000;
 }
 
 /** worldtimeapi 直接给带时区的时间字符串 */
@@ -67,52 +67,43 @@ async function fromCurrentMillis(signal: AbortSignal): Promise<number> {
   return Number(match[0]);
 }
 
-/** 第四源：UTC 时间 API，换算到北京时间 */
-async function fromUtcApi(signal: AbortSignal): Promise<number> {
-  const res = await fetch('https://timeapi.io/api/Time/current/zone?timeZone=UTC', {
-    signal,
-    cache: 'no-store',
-  });
+/** NowAPI（k780）标准北京时间，接口 509 / life.time，与国家授时中心同步 */
+async function fromK780(signal: AbortSignal): Promise<number> {
+  const appkey = process.env.K780_APPKEY;
+  const sign = process.env.K780_SIGN;
+  if (!appkey || !sign) throw new Error('凭据未配置');
+  const url = new URL('https://sapi.k780.com/');
+  url.searchParams.set('app', 'life.time');
+  url.searchParams.set('appkey', appkey);
+  url.searchParams.set('sign', sign);
+  url.searchParams.set('format', 'json');
+  const res = await fetch(url, { signal, cache: 'no-store' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const d = await res.json();
-  if (typeof d.year !== 'number' || typeof d.milliSeconds !== 'number') throw new Error('bad shape');
-  return Date.UTC(d.year, d.month - 1, d.day, d.hour, d.minute, d.seconds, d.milliSeconds);
+  if (d.success !== '1' || !d.result?.timestamp_ms) throw new Error(d.msg || 'bad response');
+  const ms = Number(d.result.timestamp_ms);
+  if (!Number.isFinite(ms)) throw new Error('bad timestamp_ms');
+  return ms;
 }
 
 const SOURCES: TimeSource[] = [
+  { id: 'k780', name: '国家授时中心', url: 'k780.com · life.time', fetch: fromK780 },
   { id: 'timeapi', name: 'TimeAPI.io', url: 'timeapi.io', fetch: fromTimeApi },
   { id: 'worldtime', name: 'WorldTimeAPI', url: 'worldtimeapi.org', fetch: fromWorldTimeApi },
   { id: 'currentmillis', name: 'CurrentMillis', url: 'currentmillis.com', fetch: fromCurrentMillis },
-  { id: 'utc', name: 'UTC 标准时间', url: 'timeapi.io · UTC', fetch: fromUtcApi },
 ];
 
 export async function GET() {
-  const serverNow = Date.now();
-
-  const results = await Promise.all(
+  const results: SourceResult[] = await Promise.all(
     SOURCES.map(async (source) => {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
       try {
         const ms = await source.fetch(controller.signal);
-        return {
-          id: source.id,
-          name: source.name,
-          url: source.url,
-          ms,
-          time: formatBeijing(ms),
-          fromFallback: false,
-        };
-      } catch {
-        // 取不到就如实用服务器时间兜底，并标注，不冒充该源的实时结果
-        return {
-          id: source.id,
-          name: source.name,
-          url: source.url,
-          ms: serverNow,
-          time: formatBeijing(serverNow),
-          fromFallback: true,
-        };
+        return { id: source.id, name: source.name, url: source.url, ok: true, ms };
+      } catch (e) {
+        const message = e instanceof Error ? e.message : '请求失败';
+        return { id: source.id, name: source.name, url: source.url, ok: false, ms: null, error: message };
       } finally {
         clearTimeout(timer);
       }
@@ -121,7 +112,6 @@ export async function GET() {
 
   return NextResponse.json(
     {
-      serverTime: formatBeijing(serverNow),
       sources: results,
       checkedAt: new Date().toISOString(),
     },

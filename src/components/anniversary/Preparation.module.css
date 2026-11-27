@@ -134,76 +134,84 @@
   color: #64748b;
 }
 
-.sourceList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.sourceCards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
 }
 
-.sourceRow,
-.systemRow {
-  display: grid;
-  grid-template-columns: 6.2rem 1fr auto;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.22rem 0;
-  font-size: 0.62rem;
-}
-
-.sourceName {
+.timeCard {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.25rem;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 8px;
+  background: rgba(148, 163, 184, 0.04);
+}
+
+.timeCardFail {
+  border-color: rgba(248, 113, 113, 0.25);
+  background: rgba(248, 113, 113, 0.05);
+}
+
+.timeCardName {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.7rem;
   color: #94a3b8;
   white-space: nowrap;
 }
 
-.sourceTime {
+.dot {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 9999px;
+  flex: none;
+  background: #64748b;
+}
+.dotOk { background: #34d399; }
+.dotBad { background: #f87171; }
+.dotFail { background: #facc15; }
+
+.timeCardValue {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.valueOk { color: #34d399; }
+.valueBad { color: #f87171; }
+
+.retryBtn {
+  padding: 0.2rem 0.55rem;
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  border-radius: 6px;
+  background: rgba(248, 113, 113, 0.1);
+  color: #fca5a5;
   font-size: 0.64rem;
-  font-variant-numeric: tabular-nums;
-  color: #e2e8f0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  cursor: pointer;
   white-space: nowrap;
+  transition: background-color 0.2s, border-color 0.2s;
 }
+.retryBtn:hover:not(:disabled) {
+  background: rgba(248, 113, 113, 0.2);
+  border-color: rgba(248, 113, 113, 0.7);
+}
+.retryBtn:disabled { opacity: 0.5; cursor: default; }
 
-.diff {
-  font-size: 0.6rem;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.diffOk { color: #34d399; }
-.diffBad { color: #f87171; }
-
-.fallbackTag,
-.systemTag {
-  padding: 0.02rem 0.26rem;
-  border-radius: 4px;
-  font-size: 0.54rem;
-  line-height: 1.4;
-}
-.fallbackTag {
-  color: #fbbf24;
-  background: rgba(251, 191, 36, 0.12);
-}
-.systemTag {
-  color: #7dd3fc;
-  background: rgba(56, 189, 248, 0.12);
-}
-
-.sourceLoading {
-  list-style: none;
-  padding: 0.6rem 0;
-  font-size: 0.66rem;
+.timeCardEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem;
+  font-size: 0.7rem;
   color: #64748b;
-}
-
-.systemRow {
-  margin-top: 0.2rem;
-  padding-top: 0.35rem;
-  border-top: 1px dashed rgba(148, 163, 184, 0.16);
 }
 
 .rule {
