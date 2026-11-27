@@ -73,10 +73,12 @@ export default function Preparation() {
   const counting = !!phase && phase.days > 0;
   const progress = counting ? Math.max(0, Math.min(100, ((500 - phase!.days) / 500) * 100)) : 100;
 
-  const allOk = results.length === 4 && results.every((s) => {
-    if (!s.ok || s.ms === null) return false;
-    return diffText(systemMs, s.ms).ok;
-  });
+  // 四个源里只要有 2 个在 5 分钟内即算通过——部分源偶发取不到时也能校验
+  const passCount = results.reduce((n, s) => {
+    if (!s.ok || s.ms === null) return n;
+    return n + (diffText(systemMs, s.ms).ok ? 1 : 0);
+  }, 0);
+  const allOk = passCount >= 2;
 
   return (
     <main className={styles.page}>
@@ -130,11 +132,11 @@ export default function Preparation() {
           </div>
 
           <p className={`${styles.rule} ${allOk ? styles.ruleOk : ''}`}>
-            只有当你的系统时间与下列四个北京时间误差均在 5 分钟之内，才可正常进入 500 天纪念日。
+            你的系统时间与下列北京时间只要有 2 个误差在 5 分钟之内，即可正常进入 500 天纪念日。
           </p>
           {results.length > 0 && (
             <p className={`${styles.ruleStatus} ${allOk ? styles.rulePass : styles.ruleFail}`}>
-              {allOk ? '✓ 本机时间校验通过' : '✕ 本机时间未通过校验，请校准后重试'}
+              {allOk ? `✓ 已通过 ${passCount} 个来源校验` : `✕ 仅 ${passCount} 个来源通过，请校准后重试`}
             </p>
           )}
           <p className={styles.sourceNote}>以上为你的系统时间相对各来源的偏差，时间值均来自网络，不使用本机时间。标注「秒级」的来源只返回到秒，其余精确到毫秒。</p>

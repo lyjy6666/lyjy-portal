@@ -41,6 +41,22 @@
   font-size: 0.68rem;
   letter-spacing: 0.22em;
   color: #a16207;
+  animation: rise-in 0.6s ease-out both;
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(0.5rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes number-in {
+  from { opacity: 0; transform: scale(0.88); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes bar-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
 .lead {
@@ -50,6 +66,7 @@
   line-height: 1.6;
   letter-spacing: 0.04em;
   color: #f1f5f9;
+  animation: rise-in 0.6s ease-out 0.08s both;
 }
 
 .countdown {
@@ -68,6 +85,8 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.05em;
   color: #fbbf24;
+  transform-origin: center bottom;
+  animation: number-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both;
 }
 
 .countUnit {
@@ -95,6 +114,8 @@
   height: 100%;
   background: linear-gradient(90deg, #b45309, #fbbf24);
   border-radius: 9999px;
+  transform-origin: left center;
+  animation: bar-grow 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
 }
 
 .text {
@@ -102,17 +123,15 @@
   font-size: 0.92rem;
   line-height: 1.95;
   color: #94a3b8;
+  animation: rise-in 0.6s ease-out 0.55s both;
 }
 
 .clockPanel {
-  width: min(100%, 30rem);
-  margin: 1.25rem auto 0;
-  padding: 0.7rem 0.95rem 0.8rem;
+  width: min(100%, 32rem);
+  margin: 1.1rem auto 0;
+  padding: 0;
   text-align: left;
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  border-radius: 10px;
-  background: rgba(15, 20, 32, 0.55);
-  backdrop-filter: blur(6px);
+  animation: rise-in 0.6s ease-out 0.7s both;
 }
 
 .clockHead {
@@ -120,50 +139,47 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0.6rem;
-  padding-bottom: 0.4rem;
-  margin-bottom: 0.2rem;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-  font-size: 0.7rem;
+  padding-bottom: 0.3rem;
+  margin-bottom: 0.15rem;
+  font-size: 0.62rem;
   font-weight: 600;
-  color: #cbd5e1;
-}
-
-.clockHeadHint {
-  font-size: 0.6rem;
-  font-weight: 400;
   color: #64748b;
 }
 
+.clockHeadHint {
+  font-size: 0.56rem;
+  font-weight: 400;
+  color: #475569;
+}
+
 .sourceCards {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin-top: 0.45rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
 }
 
 .timeCard {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.5rem 0.7rem;
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 0.4rem 0.45rem;
+  border: 1px solid rgba(148, 163, 184, 0.1);
   border-radius: 8px;
-  background: rgba(148, 163, 184, 0.04);
 }
 
 .timeCardFail {
-  border-color: rgba(248, 113, 113, 0.25);
-  background: rgba(248, 113, 113, 0.05);
+  border-bottom-color: rgba(248, 113, 113, 0.14);
 }
 
 .timeCardName {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  font-size: 0.7rem;
-  color: #94a3b8;
-  white-space: nowrap;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  font-size: 0.6rem;
+  color: #64748b;
+  line-height: 1.4;
 }
 
 .dot {
@@ -188,8 +204,8 @@
 
 .timeCardValue {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: 0.68rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -215,21 +231,21 @@
 
 .timeCardEmpty {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.7rem;
-  font-size: 0.7rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 0.55rem 0.1rem;
+  font-size: 0.66rem;
   color: #64748b;
 }
 
 .rule {
-  margin: 0.6rem 0 0;
-  padding-top: 0.5rem;
-  border-top: 1px solid rgba(148, 163, 184, 0.12);
-  font-size: 0.63rem;
+  margin: 0.55rem 0 0;
+  padding-top: 0.45rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.08);
+  font-size: 0.6rem;
   line-height: 1.6;
-  color: #94a3b8;
+  color: #64748b;
 }
 .ruleOk { color: #cbd5e1; }
 
@@ -259,3 +275,14 @@
   transition: color 0.2s, border-color 0.2s;
 }
 .back:hover { color: #fde68a; border-color: #fde68a; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kicker,
+  .lead,
+  .countNumber,
+  .progress span,
+  .text,
+  .clockPanel {
+    animation: none;
+  }
+}
