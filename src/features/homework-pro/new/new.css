@@ -1,0 +1,99 @@
+/* 作业 Pro · new 样板：弥散渐变主题的补充样式。
+ * 主视觉变量在 skins/tokens.css 的 [data-theme='diffuse']，组件基础样式复用 skins/pro.css。
+ * 这里只做：① 渐变固定于视口 ② 半透明卡的模糊与描边 ③ 点阵数字 ④ 时间轴联动条。 */
+
+/* 弥散渐变固定在视口，滚动内容时四色不跟着位移 */
+[data-theme='diffuse'].hw-root { background-attachment:fixed; }
+[data-theme='diffuse'].hw-root::before {
+  position:fixed; inset:0; opacity:var(--hw-texture-opacity);
+}
+[data-theme='diffuse'] .hw-panel {
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border-color:rgba(255,255,255,.66);
+}
+[data-theme='diffuse'] .hw-panel.hw-float {
+  box-shadow:0 24px 60px -30px rgba(74,52,38,.4);
+}
+
+/* 新版头部：大字号 + 留白，和旧版导航拉开距离 */
+.np-newbar{display:flex;align-items:center;gap:12px;padding:22px 0 8px;}
+.np-newbar .np-back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;
+  color:var(--muted-foreground);font-size:13px;border:1px solid var(--border);
+  border-radius:999px;padding:7px 14px;background:rgba(255,255,255,.5);transition:background .2s,color .2s;}
+.np-newbar .np-back:hover{background:rgba(255,255,255,.85);color:var(--foreground);}
+.np-newbar-tag{margin-left:auto;font:11px ui-monospace,SFMono-Regular,monospace;letter-spacing:.12em;
+  color:var(--muted-foreground);text-transform:uppercase;}
+.np-hero{margin:18px 0 8px;}
+.np-hero .np-kicker{font:11px ui-monospace,SFMono-Regular,monospace;letter-spacing:.16em;
+  color:var(--primary);text-transform:uppercase;margin:0 0 10px;}
+.np-hero h1{margin:0;font-size:var(--hw-title-size);font-weight:var(--hw-title-weight);
+  letter-spacing:var(--hw-tracking);line-height:1.1;color:var(--foreground);text-wrap:balance;}
+.np-hero p{margin:10px 0 0;max-width:56ch;font-size:13px;color:var(--muted-foreground);text-wrap:pretty;}
+
+/* 时间轴：细线 + 圆点，替代按钮块 */
+.np-timeline{display:flex;align-items:center;gap:0;margin:24px 0 26px;position:relative;}
+.np-timeline::before{content:'';position:absolute;left:6px;right:6px;top:9px;height:1px;
+  background:linear-gradient(90deg,var(--hw-rule),rgba(179,113,79,.3),var(--hw-rule));}
+.np-tick{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;
+  border:0;background:none;cursor:pointer;padding:0;color:var(--muted-foreground);font-size:12px;
+  transition:color .2s;}
+.np-tick-dot{width:9px;height:9px;border-radius:50%;background:var(--background);
+  border:1.5px solid var(--muted-foreground);
+  transition:background .28s var(--hw-ease),transform .28s var(--hw-ease),border-color .28s;}
+.np-tick:hover{color:var(--foreground);}
+.np-tick:hover .np-tick-dot{border-color:var(--primary);}
+.np-tick.on{color:var(--primary);font-weight:600;}
+.np-tick.on .np-tick-dot{background:var(--primary);border-color:var(--primary);transform:scale(1.45);
+  box-shadow:0 0 0 5px var(--accent);}
+
+/* 点阵数字：3×5，只让变化的点过渡 */
+.np-dots{display:flex;align-items:center;gap:14px;margin:22px 0 14px;}
+.np-digits{display:flex;gap:9px;}
+.np-digit{display:grid;grid-template-columns:repeat(3,7px);grid-auto-rows:7px;gap:3px;}
+.np-dot{width:7px;height:7px;border-radius:50%;background:rgba(47,43,40,.09);
+  transition:background-color .42s var(--hw-ease),transform .42s var(--hw-ease);}
+.np-dot.on{background:var(--primary);transform:scale(1.06);}
+.np-dot-unit{font-size:13px;color:var(--muted-foreground);align-self:flex-end;padding-bottom:4px;}
+
+/* 关键卡：局部渐变比背景鲜明，视觉重点自然突出 */
+.np-keycard{position:relative;overflow:hidden;
+  background:linear-gradient(140deg,rgba(255,255,255,.9),rgba(246,224,205,.52) 55%,rgba(255,255,255,.72))!important;
+  border-color:rgba(255,255,255,.9)!important;
+  box-shadow:var(--hw-shadow),0 18px 46px -30px rgba(179,113,79,.42)!important;}
+.np-card-label{font:11px ui-monospace,SFMono-Regular,monospace;letter-spacing:.1em;
+  color:var(--muted-foreground);text-transform:uppercase;margin:0 0 6px;}
+.np-card h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--foreground);}
+.np-card-sub{margin:4px 0 0;font-size:12px;color:var(--muted-foreground);}
+
+/* 细线趋势图 */
+.np-chart{position:relative;height:132px;margin-top:8px;}
+.np-chart svg{width:100%;height:100%;overflow:visible;display:block;}
+.np-chart-line{fill:none;stroke:var(--primary);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:var(--np-len,1000);stroke-dashoffset:var(--np-len,1000);animation:np-draw 1.1s var(--hw-ease) forwards;}
+.np-chart-area{fill:url(#np-area);opacity:.5;}
+.np-chart-dot{fill:rgba(255,255,255,.9);stroke:var(--primary);stroke-width:2;}
+.np-chart-tick{font:10px ui-monospace,SFMono-Regular,monospace;fill:var(--muted-foreground);}
+@keyframes np-draw{to{stroke-dashoffset:0;}}
+
+/* 非对称网格：两张宽幅卡建立重心，底部小卡不同跨度 */
+.np-bento{display:grid;grid-template-columns:1.35fr 1fr;gap:var(--hw-gap);align-items:start;
+  margin-bottom:var(--hw-gap);}
+.np-foot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:var(--hw-gap);}
+.np-mini{border-radius:var(--hw-radius-panel);border:1px solid rgba(255,255,255,.66);
+  background:var(--hw-panel-bg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  padding:16px 18px;box-shadow:var(--hw-shadow);}
+.np-mini-label{font-size:11px;color:var(--muted-foreground);margin:0 0 8px;}
+.np-mini-value{font-size:22px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;
+  color:var(--foreground);margin:0;}
+.np-mini-value.warn{color:var(--primary);}
+.np-mini-note{font-size:11px;color:var(--muted-foreground);margin:4px 0 0;}
+
+@media(max-width:860px){
+  .np-bento{grid-template-columns:minmax(0,1fr);}
+  .np-foot{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(prefers-reduced-motion:reduce){
+  .np-chart-line{stroke-dashoffset:0;}
+  .np-tick.on .np-tick-dot{transform:none;}
+  .np-dot{transition:none;}
+}

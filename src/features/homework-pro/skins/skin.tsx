@@ -39,12 +39,21 @@ const SkinContext = createContext<SkinValue>({
 export function useSkin(): SkinValue { return useContext(SkinContext); }
 export const useTheme = useSkin;
 
-export function SkinProvider({ children, uid }: { children: ReactNode; uid: number | string }) {
-  const [skin, setSkinState] = useState<SkinId>('journal');
+export function SkinProvider({
+  children, uid, forcedSkin,
+}: {
+  children: ReactNode;
+  uid: number | string;
+  /** 新版样板页强制指定主题；不进主题选择器、不写 localStorage */
+  forcedSkin?: SkinId;
+}) {
+  const [skin, setSkinState] = useState<SkinId>(forcedSkin ?? 'journal');
   const [motion, setMotion] = useState(true);
   const [portalEl, setPortalEl] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
+    // 新版样板：强制主题，跳过本地偏好读写与一次性重置
+    if (forcedSkin) { setSkinState(forcedSkin); return; }
     // ② 极简晨白已下线，原位置换成黑白科技；老账号选了 ② 直接落到新 ②
     const saved = readScoped<string>(uid, KEYS.skin, 'journal');
     const effective = saved === 'clarity' ? 'tech' : saved;
@@ -83,9 +92,10 @@ export function SkinProvider({ children, uid }: { children: ReactNode; uid: numb
   }, [portalEl, skin]);
 
   const setSkin = useCallback((next: SkinId) => {
+    if (forcedSkin) return; // 新版样板锁定主题
     setSkinState(next);
     writeScoped(uid, KEYS.skin, next);
-  }, [uid]);
+  }, [uid, forcedSkin]);
 
   const value = useMemo<SkinValue>(
     () => ({ skin, setSkin, motion, portalEl }),

@@ -195,3 +195,64 @@
   --hw-subject-4: #7c93b8; --hw-subject-5: #9aa8bd; --hw-subject-6: #5b87c5;
   --hw-subject-7: #8b9dc9; --hw-subject-8: #6f8bb0;
 }
+
+/* ================================================================ ④ 弥散渐变（新版样板专用，不进主题选择器）
+   暖杏 / 柔绿 / 淡粉 / 灰蓝四色自然融合；半透明白卡 + 细描边 + 大圆角。
+   只覆盖变量，所有 hw-* 组件无需改动即可换肤。 */
+[data-theme='diffuse'] {
+  --background:#f4f1ec;
+  --foreground:#2f2b28;
+  --card:rgba(255,255,255,.62);
+  --card-foreground:#2f2b28;
+  --popover:rgba(255,255,255,.94);
+  --popover-foreground:#2f2b28;
+  --primary:#b3714f;
+  --primary-foreground:#fffdf9;
+  --secondary:rgba(255,255,255,.55);
+  --secondary-foreground:#6b635c;
+  --muted:rgba(179,113,79,.09);
+  --muted-foreground:#8f867e;
+  --accent:rgba(179,113,79,.12);
+  --accent-foreground:#8f5538;
+  --destructive:#b4574f;
+  --destructive-foreground:#fffdf9;
+  --border:rgba(255,255,255,.66);
+  --input:rgba(255,255,255,.75);
+  --ring:#b3714f;
+  --radius:22px;
+
+  --hw-font-body:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Segoe UI',sans-serif;
+  --hw-font-display:var(--hw-font-body);
+  --hw-font-num:'SFMono-Regular',Consolas,'Liberation Mono',monospace;
+  --hw-title-size:clamp(1.7rem,3.2vw,2.3rem);
+  --hw-title-weight:700;
+  --hw-tracking:-.03em;
+  --hw-leading:1.6;
+  --hw-border-w:1px;
+  --hw-radius-panel:22px;
+  --hw-radius-chip:999px;
+  --hw-shadow:0 2px 10px rgba(74,52,38,.05);
+  --hw-panel-bg:rgba(255,255,255,.6);
+  --hw-panel-blur:14px;
+  --hw-row-h:52px;
+  --hw-row-pad:12px;
+  --hw-gap:14px;
+  --hw-rule:rgba(47,43,40,.09);
+  --hw-bg-gradient:
+    radial-gradient(58% 46% at 12% 8%, rgba(244,214,183,.72) 0%, transparent 68%),
+    radial-gradient(50% 44% at 88% 12%, rgba(203,220,199,.68) 0%, transparent 66%),
+    radial-gradient(46% 42% at 78% 88%, rgba(240,208,214,.6) 0%, transparent 68%),
+    radial-gradient(52% 48% at 18% 92%, rgba(205,215,228,.62) 0%, transparent 70%);
+  --hw-texture:radial-gradient(rgba(47,43,40,.07) .6px, transparent .6px);
+  --hw-texture-size:4px 4px;
+  --hw-texture-opacity:.28;
+  --hw-ease:cubic-bezier(.22,1,.36,1);
+
+  --hw-tape-1:#e8c9a8; --hw-tape-2:#c7d8c0; --hw-tape-3:#eac7d0; --hw-tape-4:#c4cfdd;
+  --hw-blob-1:#f2d6bb; --hw-blob-2:#cbdcc6; --hw-blob-3:#f0d5dc; --hw-blob-4:#ccd7e5;
+  --hw-prio-high:#b3714f; --hw-prio-mid:#8f867e; --hw-prio-low:#a79e95;
+  --hw-overdue:#b4574f; --hw-due-soon:#c98b62;
+  --hw-subject-1:#b3714f; --hw-subject-2:#8f9f7a; --hw-subject-3:#c0909c;
+  --hw-subject-4:#8295ae; --hw-subject-5:#a8927d; --hw-subject-6:#9d8aa8;
+  --hw-subject-7:#7a9e95; --hw-subject-8:#b09a6e;
+}
