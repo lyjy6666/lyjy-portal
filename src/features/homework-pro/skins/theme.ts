@@ -32,12 +32,6 @@ export const THEME_META: Record<ThemeId, ThemeMeta> = {
     desc: '纯黑白基底，只用一抹科技蓝点睛；细线、零纹理、零装饰。',
     tone: 'dark', swatch: ['#0B0E14', '#F2F5FA', '#3B82F6'],
   },
-  // 新版样板专用：不进主题选择器，只在 /homework/pro/new 强制使用
-  diffuse: {
-    index: '④', name: '弥散渐变', short: '新版样板',
-    desc: '暖杏、柔绿、淡粉与灰蓝自然融合的弥散底色，半透明卡片与点阵数字。',
-    tone: 'light', swatch: ['#f4f1ec', '#2f2b28', '#b3714f'],
-  },
 };
 
 /** 展示顺序：默认 ① 手账纸感；② 由下线的极简晨白换成黑白科技 */
