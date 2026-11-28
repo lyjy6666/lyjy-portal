@@ -5,7 +5,19 @@ import { ChevronDown, History } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import UpdateTimeline, { type Release } from '@/components/UpdateTimeline';
 
-/** 折叠进 V8.0 的原 preview 内容（2026.11.22 五条原文） */
+/** 折叠进 V8.0 正式版的 preview Pro 内容（2026.11.27 八条原文） */
+const V8_PREVIEW_PRO_ITEMS = [
+  '新增 GitHub Picks：值得 Star 的开源项目精选，已接入导航系统「效率工具」。',
+  '主页更新 V4.3：功能按钮三页宽度统一，排版更整齐。',
+  '500 天倒计时已完工，可通过首页查看解锁倒计时，敬请期待。',
+  '格式转换工具箱 V3.2：修复文本数据格式互转，不再频繁报错。',
+  '访问统计加入数据加载动效',
+  '进入首页弹出天气提示卡，显示当前温度与贴心提醒',
+  '新增天气页面，快速查看天气',
+  '修正圆环布局居中，并修复了一些已知问题',
+];
+
+/** 折叠进 V8.0 正式版的 preview 内容（2026.11.22 五条原文） */
 const V8_PREVIEW_ITEMS = [
   '访问统计加入数据加载动效',
   '进入首页弹出天气提示卡，显示当前温度与贴心提醒',
@@ -14,8 +26,18 @@ const V8_PREVIEW_ITEMS = [
   '500天倒计时即将完工',
 ];
 
-/** V8.0 preview 不再单独占版本框，折叠进 V8.0 正式条目 */
-function V8PreviewFold() {
+/** 通用折叠块：preview Pro / preview 各一个，互不嵌套 */
+function FoldBlock({
+  label,
+  title,
+  items,
+  note,
+}: {
+  label: string;
+  title: string;
+  items: string[];
+  note: string;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <span className="mt-2 block">
@@ -25,19 +47,41 @@ function V8PreviewFold() {
         aria-expanded={open}
         className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-sky-400/40 hover:text-sky-200"
       >
-        {open ? '收起' : '展开'} v8.0preview
+        {open ? '收起' : '展开'} {label}
         <ChevronDown size={12} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <span className="mt-2 block rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[11px] leading-relaxed text-slate-400">
-          <span className="mb-1.5 block font-semibold text-slate-300">V8.0 preview · 2026.11.22 · 五项原文</span>
-          {V8_PREVIEW_ITEMS.map((text) => (
+          <span className="mb-1.5 block font-semibold text-slate-300">{title}</span>
+          {items.map((text) => (
             <span key={text} className="mt-1 block">· {text}</span>
           ))}
-          <span className="mt-2 block text-slate-500">上述内容已合并进 V8.0 正式版；「500天倒计时即将完工」现已完成。</span>
+          <span className="mt-2 block text-slate-500">{note}</span>
         </span>
       )}
     </span>
+  );
+}
+
+function V8PreviewProFold() {
+  return (
+    <FoldBlock
+      label="v8.0preview Pro"
+      title="V8.0 preview Pro · 2026.11.27 · 八条原文"
+      items={V8_PREVIEW_PRO_ITEMS}
+      note="preview Pro 期的全部更新；正式版发布后内容会合并到这里。"
+    />
+  );
+}
+
+function V8PreviewFold() {
+  return (
+    <FoldBlock
+      label="v8.0preview"
+      title="V8.0 preview · 2026.11.22 · 五项原文"
+      items={V8_PREVIEW_ITEMS}
+      note="preview 原文；「500天倒计时即将完工」现已完成。"
+    />
   );
 }
 
@@ -83,17 +127,11 @@ function PreviewFold() {
 const SITE_RELEASES: Release[] = [
   {
     version: 'V8.0',
-    date: '2026.11.27',
+    date: '2026.11.28',
     latest: true,
     items: [
-      '新增 GitHub Picks：值得 Star 的开源项目精选，已接入导航系统「效率工具」。',
-      '主页更新 V4.3：功能按钮三页宽度统一，排版更整齐。',
-      '500 天倒计时已完工，可通过首页查看解锁倒计时，敬请期待。',
-      '格式转换工具箱 V3.2：修复文本数据格式互转，不再频繁报错。',
-      '访问统计加入数据加载动效',
-      '进入首页弹出天气提示卡，显示当前温度与贴心提醒',
-      '新增天气页面，快速查看天气',
-      '修正圆环布局居中，并修复了一些已知问题',
+      '正式版预留中——当前站点运行的是 preview Pro 内容，完整更新见下方折叠。',
+      <V8PreviewProFold />,
       <V8PreviewFold />,
     ],
   },
