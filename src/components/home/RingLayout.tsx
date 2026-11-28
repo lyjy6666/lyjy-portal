@@ -13,6 +13,8 @@ import { Spotlight, BorderBeam } from '@/components/fx/Fx';
 import { CURRENT_VERSION } from '@/components/home/VersionDialog';
 import AnniversaryCountdown from './AnniversaryCountdown';
 
+import MoeIcpBadge from '../../components/MoeIcpBadge';
+
 const RING_RADIUS = 49;
 
 function polar(deg: number, radius: number) {
@@ -270,6 +272,7 @@ export default function RingLayout({
         <button type="button" onClick={onOpenVersion} className="relative text-sky-300 hover:text-sky-200">
           {CURRENT_VERSION}
         </button>
+        <MoeIcpBadge separator />
       </div>
 
       <div className="fixed bottom-4 left-4 right-4 z-40 flex flex-row justify-center gap-2 sm:left-auto sm:right-6 sm:flex-col [@media(max-height:559px)]:left-4! [@media(max-height:559px)]:right-4! [@media(max-height:559px)]:flex-row!">

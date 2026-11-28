@@ -14,6 +14,8 @@ import { markAlertSeen } from '@/lib/portalAlert';
 import { CURRENT_VERSION } from '@/components/home/VersionDialog';
 import AnniversaryCountdown from './AnniversaryCountdown';
 
+import MoeIcpBadge from '../../components/MoeIcpBadge';
+
 type ListLayoutProps = {
   dynamicNumber: number;
   onOpenStats: () => void;
@@ -223,6 +225,7 @@ export default function ListLayout({ dynamicNumber, onOpenStats, onOpenVersion, 
             <button type="button" onClick={onOpenVersion} className="relative text-blue-400 text-xs hover:text-blue-300 transition-colors underline-offset-2 hover:underline">
               {CURRENT_VERSION}
             </button>
+            <MoeIcpBadge separator />
           </p>
         </div>
       </footer>
