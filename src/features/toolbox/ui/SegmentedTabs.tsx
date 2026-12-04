@@ -49,8 +49,9 @@ export default function SegmentedTabs({
     return () => ro.disconnect();
   }, [measure]);
 
-  const springFast = reduce ? { duration: 0 } : { type: 'spring' as const, stiffness: 520, damping: 30, mass: 0.7 };
-  const springSlow = reduce ? { duration: 0 } : { type: 'spring' as const, stiffness: 300, damping: 24, mass: 0.9 };
+  // 放慢：近端与尾端都更从容，落位回弹轻而明显
+  const springFast = reduce ? { duration: 0 } : { type: 'spring' as const, stiffness: 210, damping: 26, mass: 1.1 };
+  const springSlow = reduce ? { duration: 0 } : { type: 'spring' as const, stiffness: 130, damping: 22, mass: 1.3 };
 
   return (
     <nav

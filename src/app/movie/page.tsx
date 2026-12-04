@@ -653,7 +653,6 @@ export default function MoviePage() {
   // 免责声明弹窗（每个会话首次进入显示一次）
   const [showDisclaimer, setShowDisclaimer] = useState(false);
   const [readToEnd, setReadToEnd] = useState(false);   // 是否滚到条款底部
-  const [confirmStage, setConfirmStage] = useState(false); // 是否已点「我已阅读并理解」
   const [agreed, setAgreed] = useState(false);         // 是否勾选同意
 
   // ============ 极简模式 & 线路测速 ============
@@ -798,7 +797,6 @@ export default function MoviePage() {
     if (!sessionStorage.getItem(SESSION_KEY)) {
       setShowDisclaimer(true);
       setReadToEnd(false);
-      setConfirmStage(false);
       setAgreed(false);
     }
   }, []);
@@ -977,7 +975,8 @@ export default function MoviePage() {
 
   // ============ 渲染 ============
   return (
-    <div className="relative min-h-screen overflow-hidden">
+    <div className="movie-site relative min-h-screen overflow-hidden">
+      <div className="movie-site-bg" aria-hidden="true" />
       <Background />
       <div className="relative z-10 container mx-auto px-4 py-8 max-w-7xl">
         {/* 顶部导航栏 */}
@@ -995,7 +994,7 @@ export default function MoviePage() {
               animate={{ opacity: 1, y: 0 }}
               className="text-3xl md:text-4xl font-bold tracking-tight inline-flex items-center gap-2"
               style={{
-                backgroundImage: 'linear-gradient(90deg, #f59e0b, #fbbf24, #f59e0b)',
+                backgroundImage: 'linear-gradient(90deg, #7dd3fc, #c4b5fd 55%, #f0abfc)',
                 backgroundSize: '200% 100%',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
@@ -1710,41 +1709,23 @@ export default function MoviePage() {
                 </section>
               </div>
 
-              {/* 底部：先滚到底解锁 → 点「我已阅读并理解」→ 勾选同意 → 进入 */}
+              {/* 底部：滚到底 + 勾选同意后，一次点击即可进入 */}
               <footer className="ds-foot px-8 py-6">
-                {!confirmStage ? (
-                  <>
-                    <p className={`ds-contact${readToEnd ? ' ds-ready' : ''}`}>
-                      {readToEnd ? '已读完全部条款，请确认' : '请向下滚动阅读全部条款后解锁'}
-                    </p>
-                    <button
-                      disabled={!readToEnd}
-                      onClick={() => setConfirmStage(true)}
-                      className="ds-accept"
-                    >
-                      我已阅读并理解
-                      <i className="fa-solid fa-arrow-right text-xs" />
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <label className="ds-agree">
-                      <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-                      <span>我已阅读并同意以上全部条款</span>
-                    </label>
-                    <button
-                      disabled={!agreed}
-                      onClick={() => {
-                        sessionStorage.setItem('movie_disclaimer_shown', '1');
-                        setShowDisclaimer(false);
-                      }}
-                      className="ds-accept"
-                    >
-                      同意并进入
-                      <i className="fa-solid fa-arrow-right text-xs" />
-                    </button>
-                  </>
-                )}
+                <label className="ds-agree">
+                  <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+                  <span>我已阅读并同意以上全部条款</span>
+                </label>
+                <button
+                  disabled={!readToEnd || !agreed}
+                  onClick={() => {
+                    sessionStorage.setItem('movie_disclaimer_shown', '1');
+                    setShowDisclaimer(false);
+                  }}
+                  className="ds-accept"
+                >
+                  我已阅读并理解
+                  <i className="fa-solid fa-arrow-right text-xs" />
+                </button>
               </footer>
             </motion.div>
           </motion.div>

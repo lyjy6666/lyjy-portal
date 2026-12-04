@@ -1695,3 +1695,86 @@ button, a, input, textarea, select {
   transform: rotate(45deg);
 }
 .ds-agree:hover input { border-color: #7dd3fc; }
+
+/* ===== 影视资源 · 整站深色玻璃风格（与免责声明弹窗同一套语言） ===== */
+.movie-site { position: relative; color: #e2e8f0; isolation: isolate; }
+.movie-site-bg {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(110% 80% at 8% 0%, rgba(56,189,248,.16), transparent 55%),
+    radial-gradient(100% 70% at 92% 10%, rgba(167,139,250,.15), transparent 58%),
+    radial-gradient(90% 70% at 82% 92%, rgba(240,171,252,.1), transparent 60%),
+    linear-gradient(160deg, #0b1120 0%, #0a1020 55%, #070c18 100%);
+}
+.movie-site > .relative.z-10 { position: relative; z-index: 10; }
+
+/* 强调色：琥珀 → 冰蓝 / 紫 / 粉（覆盖 Tailwind amber/yellow） */
+.movie-site .text-amber-400,
+.movie-site .text-amber-300,
+.movie-site .text-amber-500 { color: #7dd3fc !important; }
+.movie-site .text-yellow-300,
+.movie-site .text-yellow-400 { color: #c4b5fd !important; }
+.movie-site .border-t-amber-500 { border-top-color: #7dd3fc !important; }
+
+.movie-site .bg-amber-500,
+.movie-site .bg-amber-500\/80,
+.movie-site .bg-amber-500\/90,
+.movie-site .hover\:bg-amber-500:hover,
+.movie-site .hover\:bg-amber-500\/80:hover,
+.movie-site .hover\:text-amber-400:hover,
+.movie-site .group-hover\:border-amber-500\/50:hover,
+.movie-site .focus\:border-amber-500\/50:focus {
+  background-image: linear-gradient(135deg, #7dd3fc, #c4b5fd) !important;
+  color: #0b1120 !important;
+  border-color: rgba(125,211,252,.6) !important;
+}
+.movie-site .bg-amber-500\/20,
+.movie-site .bg-amber-500\/5,
+.movie-site .border-amber-500\/20,
+.movie-site .border-amber-500\/40,
+.movie-site .bg-yellow-500\/20,
+.movie-site .border-yellow-500\/40 {
+  background-color: rgba(125,211,252,.1) !important;
+  border-color: rgba(125,211,252,.35) !important;
+  color: #7dd3fc !important;
+}
+.movie-site .from-amber-500,
+.movie-site .to-amber-400 { --tw-gradient-from: #7dd3fc !important; --tw-gradient-to: #c4b5fd !important; }
+
+/* 播放器进度条 / 图标的琥珀高光 → 冰蓝渐变 */
+.movie-site .bg-gradient-to-r.from-amber-500.to-amber-400 {
+  background-image: linear-gradient(90deg, #7dd3fc, #c4b5fd) !important;
+}
+
+/* 卡片：深色玻璃面板，细描边，柔光 */
+.movie-site .bg-white\/5,
+.movie-site .bg-white\/10,
+.movie-site .hover\:bg-white\/20:hover,
+.movie-site .bg-black\/40,
+.movie-site .bg-black\/70,
+.movie-site .bg-black\/90 {
+  background-color: rgba(148,163,184,.09) !important;
+  border-color: rgba(148,163,184,.18) !important;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.movie-site .border-white\/10 { border-color: rgba(148,163,184,.16) !important; }
+.movie-site .border-white\/20 { border-color: rgba(148,163,184,.26) !important; }
+
+/* 影片卡片：统一玻璃质感 + 悬停冰蓝描边 */
+.movie-site .aspect-\[2\/3\] {
+  border-radius: 16px;
+  background: rgba(148,163,184,.07);
+  border: 1px solid rgba(148,163,184,.18);
+  box-shadow: 0 8px 30px -18px rgba(0,0,0,.8);
+}
+.movie-site .group:hover .aspect-\[2\/3\] { border-color: rgba(125,211,252,.55); box-shadow: 0 12px 34px -16px rgba(125,211,252,.28); }
+
+/* 分类胶囊：选中态玻璃高亮 */
+.movie-site .rounded-full.bg-amber-500 { box-shadow: 0 6px 20px -8px rgba(125,211,252,.6); }
+
+/* 弹窗内部与整站统一：确保 ds-window 不被覆盖 */
+.movie-site .ds-window { border-color: rgba(148,163,184,.22) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .movie-site * { transition-duration: .01ms !important; }
+}
