@@ -314,7 +314,7 @@ function CustomVideoPlayer({
     stallTimerRef.current = window.setTimeout(() => {
       stallTimerRef.current = null;
       setLoading(false);
-      toast.warning('视频加载较慢或该线路无响应，建议切换播放线路');
+      toast.warning('这一集首次加载偏慢，正在多线路重试；持续转圈可换一条线路');
     }, 12000);
 
     // 清理旧 hls
@@ -353,7 +353,24 @@ function CustomVideoPlayer({
           playNative();
           return;
         }
-        const hls = new Hls({ enableWorker: true, lowLatencyMode: false });
+        // 加载优化：m3u8 本身就是分段的，这里调的是「起步胆量」和缓冲深度。
+        // 默认 abrEwmaDefaultEstimate=500kbps 太保守，会先下最低画质慢慢爬，
+        // 综艺等高码率片源因此长时间转圈。提到 5Mbps 起步，直接按可用带宽选档。
+        const hls = new Hls({
+          enableWorker: true,
+          lowLatencyMode: false,          // 点播不需要低延迟，稳比快重要
+          abrEwmaDefaultEstimate: 5000000, // 初始带宽估计：5Mbps
+          abrEwmaFastLive: 3,
+          abrEwmaSlowLive: 9,
+          maxBufferLength: 60,           // 目标缓冲 60 秒（默认 30）
+          maxMaxBufferLength: 180,       // 上限 180 秒
+          backBufferLength: 30,          // 只留 30 秒回看缓冲，省内存
+          capLevelToPlayerSize: true,    // 小窗口不加载超高清，避免浪费带宽
+          fragLoadingMaxRetry: 6,        // 分片失败多试几次
+          fragLoadingMaxRetryTimeout: 8000,
+          levelLoadingMaxRetry: 4,
+          manifestLoadingMaxRetry: 3,
+        });
         hlsRef.current = hls;
         hls.loadSource(url);
         hls.attachMedia(video);
@@ -361,7 +378,15 @@ function CustomVideoPlayer({
           video.play().catch(() => {});
         });
         hls.on(Hls.Events.ERROR, (_: any, data: any) => {
-          if (data.fatal) {
+          if (!data.fatal) return; // 非致命错误（个别分片超时）hls.js 会自己重试，不打扰用户
+          // 网络类错误先让 hls.js 降级/恢复；恢复不了再提示换线路
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+            hls.startLoad();
+            toast.warning('网络波动，正在自动重试…');
+          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+            hls.recoverMediaError();
+            toast.warning('播放出现异常，正在自动恢复…');
+          } else {
             toast.error('视频加载失败，请尝试切换播放线路');
           }
         });
