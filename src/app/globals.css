@@ -1923,3 +1923,15 @@ button, a, input, textarea, select {
   border: 1px solid rgba(56,189,248,.2);
   color: #cbd5e1;
 }
+
+/* 影视设置：节点状态小标签（快/慢/广告） */
+.set-legend { background: rgba(56,189,248,.06); border: 1px solid rgba(56,189,248,.16); }
+.set-badge {
+  display: inline-flex; align-items: center; flex-shrink: 0;
+  padding: 1px 6px; border-radius: 999px; font-size: 9px; font-weight: 600; line-height: 1.6;
+  border: 1px solid;
+}
+.set-badge.is-fast { color: #6ee7b7; background: rgba(52,211,153,.12); border-color: rgba(52,211,153,.3); }
+.set-badge.is-slow { color: #94a3b8; background: rgba(148,163,184,.1); border-color: rgba(148,163,184,.25); }
+.set-badge.is-ad { color: #fcd34d; background: rgba(251,191,36,.12); border-color: rgba(251,191,36,.3); }
+.set-badge.is-clean { color: #7dd3fc; background: rgba(56,189,248,.12); border-color: rgba(56,189,248,.3); }

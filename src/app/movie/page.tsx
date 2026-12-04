@@ -146,15 +146,19 @@ const HLS_SCRIPT_SRC = '/vendor/hls.min.js';
 // 来源：https://github.com/samqin123/MoonTV/blob/main/config.json
 // 复测日期 2026-11-13：原线路③域名解析已失效，替换为实测可用的飘零资源
 /** 预设采集站：note=实测片库量（2026-12-04），feature=站点特色 */
-const COLLECTOR_PRESETS: { name: string; url: string; note: string; feature: string }[] = [
-  { name: '非凡影视（默认）', url: 'http://ffzy5.tv/api.php/provide/vod/', note: '9.9万部', feature: '老牌综合站，电影电视剧、欧美日韩剧收录较全，条目多带简介' },
-  { name: '360资源', url: 'https://360zy.com/api.php/provide/vod/', note: '7.6万部', feature: '老牌综合站，接口稳定，响应快' },
-  { name: '无尽资源', url: 'https://api.wujinapi.me/api.php/provide/vod/', note: '12.7万部', feature: '片库量大，含常规影视与体育赛事' },
-  { name: '最大资源', url: 'https://api.zuidapi.com/api.php/provide/vod/', note: '12.7万部', feature: '片库最大，国产剧与动作片收录多' },
-  { name: '极速资源', url: 'https://jszyapi.com/api.php/provide/vod/', note: '11.8万部', feature: '动漫、短剧栏目收录较多，更新快' },
-  { name: '魔都资源', url: 'https://www.mdzyapi.com/api.php/provide/vod/', note: '9.3万部', feature: '动漫分区最全（国产/日韩/欧美/港台），也有电影电视剧' },
-  { name: '火狐资源', url: 'https://hhzyapi.com/api.php/provide/vod', note: '11.9万部', feature: '聚合站，欧美剧日韩剧与体育赛事（足球、CBA）都多' },
-  { name: '光速资源', url: 'https://api.guangsuapi.com/api.php/provide/vod/', note: '12万部', feature: '综合站，额外收录较多体育赛事直播与录像' },
+/** 预设采集站：note=实测片库量，feature=特色，speed=站主实测速度，ads=广告情况 */
+const COLLECTOR_PRESETS: {
+  name: string; url: string; note: string; feature: string;
+  speed: 'fast' | 'slow'; ads: 'yes' | 'no' | 'unknown';
+}[] = [
+  { name: '非凡影视（默认）', url: 'http://ffzy5.tv/api.php/provide/vod/', note: '9.9万部', feature: '老牌综合站，电影电视剧、欧美日韩剧收录较全', speed: 'fast', ads: 'no' },
+  { name: '360资源', url: 'https://360zy.com/api.php/provide/vod/', note: '7.6万部', feature: '老牌综合站，接口稳定，响应快', speed: 'fast', ads: 'yes' },
+  { name: '无尽资源', url: 'https://api.wujinapi.me/api.php/provide/vod/', note: '12.7万部', feature: '片库量大，含常规影视与体育赛事', speed: 'slow', ads: 'unknown' },
+  { name: '最大资源', url: 'https://api.zuidapi.com/api.php/provide/vod/', note: '12.7万部', feature: '片库最大，国产剧与动作片收录多', speed: 'slow', ads: 'unknown' },
+  { name: '极速资源', url: 'https://jszyapi.com/api.php/provide/vod/', note: '11.8万部', feature: '动漫、短剧栏目收录较多，更新快', speed: 'slow', ads: 'unknown' },
+  { name: '魔都资源', url: 'https://www.mdzyapi.com/api.php/provide/vod/', note: '9.3万部', feature: '动漫分区最全（国产/日韩/欧美/港台）', speed: 'fast', ads: 'yes' },
+  { name: '火狐资源', url: 'https://hhzyapi.com/api.php/provide/vod', note: '11.9万部', feature: '聚合站，欧美剧日韩剧与体育赛事都多', speed: 'slow', ads: 'unknown' },
+  { name: '光速资源', url: 'https://api.guangsuapi.com/api.php/provide/vod/', note: '12万部', feature: '综合站，额外收录较多体育赛事直播与录像', speed: 'slow', ads: 'unknown' },
 ];
 
 // 播放线路：线路①用当前采集站直播（最快），线路②-⑩为 9 个预设采集站（多源兜底）
@@ -1759,14 +1763,12 @@ export default function MoviePage() {
                 <p className="mt-4 text-xs leading-relaxed text-slate-400">
                   本站通过苹果 CMS V10 标准接口从第三方采集站获取影片数据。下方延迟是实时测得的，数值越低越好。
                 </p>
-                <div className="set-tip mt-3 rounded-lg px-3 py-2.5 text-[11px] leading-relaxed">
-                  <i className="fa-solid fa-circle-info text-sky-400 mr-1.5" />
-                  <strong className="text-slate-200">站主实测（按播放线路编号）：</strong>
-                  <span className="text-slate-400">① 当前站、② 非凡、③ 360、⑦ 魔都这四个都很快；其中</span>
-                  <strong className="text-amber-300">③ 360 和 ⑦ 魔都基本都带广告</strong>
-                  <span className="text-slate-400">，</span>
-                  <strong className="text-emerald-300">① 当前站和 ② 非凡基本没广告</strong>
-                  <span className="text-slate-400">；其余节点比较慢。播放页已由服务端自动解析为真实视频流。</span>
+                <div className="set-legend mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg px-3 py-2 text-[11px]">
+                  <span className="text-slate-300"><i className="fa-solid fa-circle-info text-sky-400 mr-1.5" />站主实测：</span>
+                  <span className="flex items-center gap-1"><span className="set-badge is-fast">快</span><span className="text-slate-400">① ② ③ ⑦</span></span>
+                  <span className="flex items-center gap-1"><span className="set-badge is-ad">有广告</span><span className="text-slate-400">③ ⑦</span></span>
+                  <span className="flex items-center gap-1"><span className="set-badge is-clean">无广告</span><span className="text-slate-400">① ②</span></span>
+                  <span className="text-slate-500">其余较慢 · 播放页已自动解析</span>
                 </div>
               </header>
 
@@ -1787,7 +1789,7 @@ export default function MoviePage() {
                   </button>
                 </div>
                 <div className="space-y-2 pb-4">
-                  {COLLECTOR_PRESETS.map((preset) => {
+                  {COLLECTOR_PRESETS.map((preset, pidx) => {
                     const isActive = collectorInput === preset.url;
                     const lat = presetLatency[preset.url];
                     return (
@@ -1797,12 +1799,16 @@ export default function MoviePage() {
                         title={preset.url}
                         className={`set-node flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left transition-all ${isActive ? 'is-active' : ''}`}
                       >
-                        <span className={`set-dot flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg ${lat?.ok ? 'is-ok' : lat ? 'is-bad' : ''}`}>
-                          <i className={`fa-solid ${isActive ? 'fa-circle-check' : 'fa-server'} text-xs`} />
+                        <span className={`set-dot flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${lat?.ok ? 'is-ok' : lat ? 'is-bad' : ''}`}>
+                          {['①','②','③','④','⑤','⑥','⑦','⑧','⑨'][pidx] ?? pidx + 1}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-2">
+                          <span className="flex items-center gap-1.5">
                             <span className="text-sm font-medium text-slate-100">{preset.name}</span>
+                            <span className={`set-badge ${preset.speed === 'fast' ? 'is-fast' : 'is-slow'}`}>{preset.speed === 'fast' ? '快' : '慢'}</span>
+                            {preset.ads !== 'unknown' && (
+                              <span className={`set-badge ${preset.ads === 'yes' ? 'is-ad' : 'is-clean'}`}>{preset.ads === 'yes' ? '有广告' : '无广告'}</span>
+                            )}
                             {isActive && <span className="set-tag">当前</span>}
                           </span>
                           <span className="mt-0.5 block truncate text-[11px] text-slate-400">{preset.feature}</span>
