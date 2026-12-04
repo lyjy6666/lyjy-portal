@@ -650,8 +650,8 @@ export default function MoviePage() {
   const [collectorInput, setCollectorInput] = useState('');
   const [showUpdateLog, setShowUpdateLog] = useState(false);
 
-  // 测试阶段提示弹窗（每次进入站点都弹出，直到用户点击"我已了解"关闭）
-  const [showBetaNotice, setShowBetaNotice] = useState(false);
+  // 免责声明弹窗（每个会话首次进入显示一次）
+  const [showDisclaimer, setShowDisclaimer] = useState(false);
 
   // ============ 极简模式 & 线路测速 ============
   const toggleMinimalMode = () => {
@@ -788,12 +788,12 @@ export default function MoviePage() {
     if (detail) void measureLines();
   }, [detail?.vod_id, measureLines]);
 
-  // 进入影视站弹出测试阶段提醒（每个会话首次进入弹一次）
+  // 进入影视站弹出免责声明（每个会话首次进入弹一次）
   useEffect(() => {
-    const SESSION_KEY = 'movie_beta_notice_shown';
+    const SESSION_KEY = 'movie_disclaimer_shown';
     if (typeof window === 'undefined') return;
     if (!sessionStorage.getItem(SESSION_KEY)) {
-      setShowBetaNotice(true);
+      setShowDisclaimer(true);
     }
   }, []);
 
@@ -1612,62 +1612,117 @@ export default function MoviePage() {
         )}
       </AnimatePresence>
 
-      {/* 测试阶段提醒弹窗 */}
+      {/* 免责声明：长文条款 + 深色玻璃质感窗口 */}
       <AnimatePresence>
-        {showBetaNotice && (
+        {showDisclaimer && (
           <motion.div
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-[#05070d]/85 p-4 backdrop-blur-md"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setShowBetaNotice(false)}
+            onClick={() => setShowDisclaimer(false)}
           >
             <motion.div
-              className="bg-gradient-to-br from-slate-900 to-blue-950 rounded-xl shadow-2xl w-full max-w-md p-6 border border-amber-500/40 relative"
-              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              className="ds-window relative w-full max-w-2xl overflow-hidden rounded-2xl"
+              initial={{ scale: 0.96, opacity: 0, y: 18 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              transition={{ type: 'spring', stiffness: 200, damping: 20 }}
+              exit={{ scale: 0.96, opacity: 0, y: 18 }}
+              transition={{ type: 'spring', stiffness: 180, damping: 22 }}
               onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label="免责声明"
             >
+              {/* 顶部一道光带 */}
+              <div className="ds-rule" aria-hidden="true" />
+
               <button
-                onClick={() => setShowBetaNotice(false)}
-                className="absolute top-3 right-3 p-1.5 rounded-full hover:bg-white/10 transition-colors text-slate-400 hover:text-white"
+                onClick={() => setShowDisclaimer(false)}
+                className="ds-close absolute right-5 top-5 z-10 flex h-8 w-8 items-center justify-center rounded-full transition-colors"
                 aria-label="关闭"
               >
-                <i className="fa-solid fa-times"></i>
+                <i className="fa-solid fa-xmark text-sm" />
               </button>
 
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center flex-shrink-0">
-                  <i className="fa-solid fa-triangle-exclamation text-amber-400 text-xl"></i>
+              {/* 头部 */}
+              <header className="ds-head px-8 pb-6 pt-8">
+                <div className="flex items-center gap-4">
+                  <div className="ds-seal flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl">
+                    <i className="fa-solid fa-shield-halved text-lg" />
+                  </div>
+                  <div>
+                    <p className="ds-eyebrow">LEGAL NOTICE · 使用前请阅读</p>
+                    <h2 className="mt-1 text-2xl font-bold tracking-tight">免责声明</h2>
+                  </div>
                 </div>
-                <h2 className="text-xl font-bold text-amber-300">测试阶段提醒</h2>
-              </div>
-
-              <div className="space-y-3 text-slate-200 text-sm leading-relaxed">
-                <p>现在是测试阶段，很多功能尚不完善，部分影片无法播放，请谅解。</p>
-                <p>
-                  有什么需求可以向{' '}
-                  <a
-                    href="mailto:lyjy0505@qq.com"
-                    className="text-blue-400 hover:text-blue-300 underline font-medium"
-                  >
-                    lyjy0505@qq.com
-                  </a>{' '}
-                  这个邮箱发送信息。
+                <p className="ds-lead mt-5">
+                  这是一个聚合第三方播放接口的影视入口。为了让每一次点开都清楚边界在哪里，请花一点时间读完下面的条款。
                 </p>
+              </header>
+
+              {/* 条款正文：长内容，独立滚动 */}
+              <div className="ds-body px-8">
+                <section className="ds-clause">
+                  <span className="ds-num">01</span>
+                  <div>
+                    <h3>资源来源与存储</h3>
+                    <p>本站不上传、不存储、不缓存任何影视文件内容，也不提供资源下载服务。所有影片信息、封面与播放地址均来自第三方公开采集接口，由对应资源方独立维护。本站仅对这些公开接口做聚合展示与线路测速，不参与内容的制作、上传、托管或分发。</p>
+                  </div>
+                </section>
+                <section className="ds-clause">
+                  <span className="ds-num">02</span>
+                  <div>
+                    <h3>内容与广告归属</h3>
+                    <p>播放过程中出现的贴片广告、弹窗、跳转、会员引导及影片内嵌的各类信息，均由第三方平台自行投放与管理，与本站无关。影片的画质、片源完整性、字幕语言、更新进度也由资源方决定，本站无法保证其准确性、连续性或可用性。</p>
+                  </div>
+                </section>
+                <section className="ds-clause">
+                  <span className="ds-num">03</span>
+                  <div>
+                    <h3>版权与知识产权</h3>
+                    <p>影片版权归原权利人所有。本站不主张任何内容所有权，也不从中获利。若你是权利人，且认为某部作品通过本站入口侵害了你的合法权益，请直接联系对应的第三方资源方处理下架事宜；也可通过下方邮箱告知，我们会尽力协助定位来源，但无法代替资源方作出版权处置。</p>
+                  </div>
+                </section>
+                <section className="ds-clause">
+                  <span className="ds-num">04</span>
+                  <div>
+                    <h3>线路测速与播放稳定性</h3>
+                    <p>{DISCLAIMER_SUB} 延迟数据为抽样测得，仅作参考，不代表实际观看体验。测试阶段部分线路可能失效、限速或返回错误，切换线路通常可以解决；若全部线路异常，请稍后再试。本站不对播放成功率作任何承诺。</p>
+                  </div>
+                </section>
+                <section className="ds-clause">
+                  <span className="ds-num">05</span>
+                  <div>
+                    <h3>使用行为与个人信息</h3>
+                    <p>请勿将本站用于任何违反法律法规、侵犯他人权益或破坏第三方服务正常运行的用途。你通过第三方页面产生的浏览、播放与交互行为，受该第三方自身的隐私政策与使用条款约束。本站不收集你的播放记录，也不要求你在此页面提交任何个人敏感信息。</p>
+                  </div>
+                </section>
+                <section className="ds-clause">
+                  <span className="ds-num">06</span>
+                  <div>
+                    <h3>条款变更与效力</h3>
+                    <p>本站可能随功能调整更新本声明，更新后会在你下次进入时重新提示。继续使用即视为你已阅读并理解当时的最新条款。若你不同意上述任何内容，请停止使用本站及其提供的第三方入口。</p>
+                  </div>
+                </section>
               </div>
 
-              <button
-                onClick={() => {
-                  sessionStorage.setItem('movie_beta_notice_shown', '1');
-                  setShowBetaNotice(false);
-                }}
-                className="w-full mt-5 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm rounded-lg transition-all font-medium"
-              >
-                我已了解
-              </button>
+              {/* 底部 */}
+              <footer className="ds-foot px-8 py-6">
+                <p className="ds-contact">
+                  疑问与反馈：
+                  <a href="mailto:lyjy0505@qq.com" className="ds-mail">lyjy0505@qq.com</a>
+                </p>
+                <button
+                  onClick={() => {
+                    sessionStorage.setItem('movie_disclaimer_shown', '1');
+                    setShowDisclaimer(false);
+                  }}
+                  className="ds-accept"
+                >
+                  我已阅读并理解
+                  <i className="fa-solid fa-arrow-right text-xs" />
+                </button>
+              </footer>
             </motion.div>
           </motion.div>
         )}

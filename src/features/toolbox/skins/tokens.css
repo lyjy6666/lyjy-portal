@@ -448,3 +448,68 @@
 [data-skin] .vh-themed .bg-blue-500,
 [data-skin] .vh-themed .bg-blue-500\/80,
 [data-skin] .vh-themed .bg-gray-300 { background: var(--primary); }
+
+/* ===== 分段菜单：一整条轨道 + 玻璃胶囊选中态 ===== */
+.tb-seg {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 58%, transparent);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), var(--tb-shadow);
+  max-width: 100%;
+  justify-content: center;
+}
+.tb-seg-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: 0;
+  border-radius: 12px;
+  pointer-events: none;
+  z-index: 0;
+  /* 半透明玻璃胶囊：透出轨道背后的渐变，边缘一圈高光 */
+  background: linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.42));
+  border: 1px solid rgba(255,255,255,.85);
+  box-shadow: 0 2px 10px rgba(15,23,42,.1), inset 0 1px 0 rgba(255,255,255,.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.tb-seg-item {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .5rem .85rem;
+  font-size: .8125rem;
+  font-family: var(--tb-font-body);
+  color: var(--muted-foreground);
+  border: 0;
+  background: transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color .2s ease;
+}
+.tb-seg-item:hover { color: var(--foreground); }
+.tb-seg-item.is-on {
+  color: var(--foreground);
+  font-weight: 600;
+}
+[data-skin='night'] .tb-seg-pill,
+[data-skin='tech'] .tb-seg-pill {
+  background: linear-gradient(180deg, rgba(148,163,184,.28), rgba(100,116,139,.16));
+  border-color: rgba(255,255,255,.22);
+  box-shadow: 0 2px 12px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.18);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb-seg-item { transition: none; }
+}

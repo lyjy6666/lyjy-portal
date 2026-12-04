@@ -7,6 +7,7 @@ import { fontClassNames } from './skins/fonts';
 import { VersionHistoryDialog } from '@/components/VersionHistoryDialog';
 import type { Release } from '@/components/UpdateTimeline';
 import dynamic from 'next/dynamic';
+import SegmentedTabs from './ui/SegmentedTabs';
 
 /**
  * 各工具按需加载 —— 音视频/文档/开发工具都依赖 MB 级组件
@@ -290,20 +291,10 @@ function Shell() {
         </div>
       </div>
 
-      {/* 标签栏 */}
-      <nav className="mb-6 flex flex-wrap justify-center gap-x-1 gap-y-2">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`tb-tab ${t.id === tab ? 'tb-tab-active' : ''}`}
-          >
-            <i className={`fa-solid ${t.icon} text-[11px]`} />
-            {t.name}
-          </button>
-        ))}
-      </nav>
+      {/* 分段菜单：玻璃胶囊标记选中项，切换时近端先伸出、尾端追上、轻微回弹 */}
+      <div className="mb-6 flex justify-center">
+        <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
+      </div>
 
       <main className="flex-1">
         {/* 当前工具的标题区，让每个标签有明确的落点 */}
