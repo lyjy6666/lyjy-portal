@@ -55,7 +55,7 @@ interface LineLatency {
 }
 
 // ============ 常量 ============
-const DEFAULT_COLLECTOR = 'https://cj.lziapi.com/api.php/provide/vod/';
+const DEFAULT_COLLECTOR = 'http://ffzy5.tv/api.php/provide/vod/';
 const COLLECTOR_STORAGE_KEY = 'movie_collector_url';
 const MINIMAL_MODE_KEY = 'movie_minimal_mode';
 // hls.js 自托管：原先从 cdn.jsdelivr.net 加载，该 CDN 不可达时视频会完全播不了
@@ -65,15 +65,12 @@ const HLS_SCRIPT_SRC = '/vendor/hls.min.js';
 // 来源：https://github.com/samqin123/MoonTV/blob/main/config.json
 // 复测日期 2026-11-13：原线路③域名解析已失效，替换为实测可用的飘零资源
 const COLLECTOR_PRESETS: { name: string; url: string; note: string }[] = [
-  { name: '量子资源（默认）', url: 'https://cj.lziapi.com/api.php/provide/vod/', note: '16.4万部' },
-  { name: '飘零资源', url: 'https://p2100.net/api.php/provide/vod/', note: '10.1万部' },
-  { name: '最大资源', url: 'https://api.zuidapi.com/api.php/provide/vod/', note: '12.1万部' },
-  { name: '无尽资源', url: 'https://api.wujinapi.me/api.php/provide/vod/', note: '11.6万部' },
-  { name: '极速资源', url: 'https://jszyapi.com/api.php/provide/vod/', note: '10.7万部' },
-  { name: '樱花资源', url: 'https://m3u8.apiyhzy.com/api.php/provide/vod/', note: '10万部' },
-  { name: '非凡影视', url: 'http://ffzy5.tv/api.php/provide/vod/', note: '9.7万部' },
-  { name: '魔都资源', url: 'https://www.mdzyapi.com/api.php/provide/vod/', note: '8.6万部' },
+  { name: '非凡影视（默认）', url: 'http://ffzy5.tv/api.php/provide/vod/', note: '9.7万部' },
   { name: '360资源', url: 'https://360zy.com/api.php/provide/vod/', note: '6.7万部' },
+  { name: '无尽资源', url: 'https://api.wujinapi.me/api.php/provide/vod/', note: '11.6万部' },
+  { name: '最大资源', url: 'https://api.zuidapi.com/api.php/provide/vod/', note: '12.1万部' },
+  { name: '极速资源', url: 'https://jszyapi.com/api.php/provide/vod/', note: '10.7万部' },
+  { name: '魔都资源', url: 'https://www.mdzyapi.com/api.php/provide/vod/', note: '8.6万部' },
 ];
 
 // 播放线路：线路①用当前采集站直播（最快），线路②-⑩为 9 个预设采集站（多源兜底）
@@ -81,15 +78,12 @@ const COLLECTOR_PRESETS: { name: string; url: string; note: string }[] = [
 // 一个站没片或失效，切另一个站即可，大幅提升可播率
 const PLAY_LINES: PlayLine[] = [
   { id: 'lzm3u8', name: '① 当前站', type: 'hls' },
-  { id: 'lizi', name: '② 量子资源', type: 'collector', collectorUrl: 'https://cj.lziapi.com/api.php/provide/vod/' },
-  { id: 'piaoling', name: '③ 飘零资源', type: 'collector', collectorUrl: 'https://p2100.net/api.php/provide/vod/' },
-  { id: 'zuida', name: '④ 最大资源', type: 'collector', collectorUrl: 'https://api.zuidapi.com/api.php/provide/vod/' },
-  { id: 'wujin', name: '⑤ 无尽资源', type: 'collector', collectorUrl: 'https://api.wujinapi.me/api.php/provide/vod/' },
+  { id: 'feifan', name: '② 非凡影视', type: 'collector', collectorUrl: 'http://ffzy5.tv/api.php/provide/vod/' },
+  { id: 'zy360', name: '③ 360资源', type: 'collector', collectorUrl: 'https://360zy.com/api.php/provide/vod/' },
+  { id: 'wujin', name: '④ 无尽资源', type: 'collector', collectorUrl: 'https://api.wujinapi.me/api.php/provide/vod/' },
+  { id: 'zuida', name: '⑤ 最大资源', type: 'collector', collectorUrl: 'https://api.zuidapi.com/api.php/provide/vod/' },
   { id: 'jisu', name: '⑥ 极速资源', type: 'collector', collectorUrl: 'https://jszyapi.com/api.php/provide/vod/' },
-  { id: 'yinghua', name: '⑦ 樱花资源', type: 'collector', collectorUrl: 'https://m3u8.apiyhzy.com/api.php/provide/vod/' },
-  { id: 'feifan', name: '⑧ 非凡影视', type: 'collector', collectorUrl: 'http://ffzy5.tv/api.php/provide/vod/' },
-  { id: 'modu', name: '⑨ 魔都资源', type: 'collector', collectorUrl: 'https://www.mdzyapi.com/api.php/provide/vod/' },
-  { id: 'zy360', name: '⑩ 360资源', type: 'collector', collectorUrl: 'https://360zy.com/api.php/provide/vod/' },
+  { id: 'modu', name: '⑦ 魔都资源', type: 'collector', collectorUrl: 'https://www.mdzyapi.com/api.php/provide/vod/' },
 ];
 
 // 免责声明文本
@@ -648,6 +642,9 @@ export default function MoviePage() {
   // 设置弹窗
   const [showSettings, setShowSettings] = useState(false);
   const [collectorInput, setCollectorInput] = useState('');
+  // 设置弹窗：每个采集站预设节点的实时延迟
+  const [presetLatency, setPresetLatency] = useState<Record<string, LineLatency>>({});
+  const [presetLoading, setPresetLoading] = useState(false);
   const [showUpdateLog, setShowUpdateLog] = useState(false);
 
   // 免责声明弹窗（每个会话首次进入显示一次）
@@ -784,6 +781,28 @@ export default function MoviePage() {
   useEffect(() => {
     try { setMinimalMode(localStorage.getItem(MINIMAL_MODE_KEY) === '1'); } catch { /* 隐私模式忽略 */ }
   }, []);
+
+  /** 测所有预设采集站延迟（设置弹窗用，不缓存，每次都真实请求） */
+  const measurePresets = useCallback(async () => {
+    if (typeof window === 'undefined') return;
+    setPresetLoading(true);
+    const pairs = await Promise.all(COLLECTOR_PRESETS.map(async (p) => {
+      try {
+        const res = await fetch(`/api/movie/ping?collector=${encodeURIComponent(p.url)}`, { cache: 'no-store' });
+        const data = await res.json();
+        return [p.url, { ms: Number(data.ms) || 0, ok: Boolean(data.ok) } as LineLatency];
+      } catch {
+        return [p.url, { ms: 0, ok: false } as LineLatency];
+      }
+    }));
+    setPresetLatency(Object.fromEntries(pairs));
+    setPresetLoading(false);
+  }, []);
+
+  // 打开设置时自动测一次所有节点
+  useEffect(() => {
+    if (showSettings) void measurePresets();
+  }, [showSettings, measurePresets]);
 
   // 每次打开影片弹窗，自动测一遍全部播放线路的延迟（5 分钟内有缓存则直接复用）
   useEffect(() => {
@@ -1428,130 +1447,129 @@ export default function MoviePage() {
         )}
       </AnimatePresence>
 
-      {/* 采集站设置弹窗 */}
+      {/* 采集站设置弹窗：深色玻璃 + 每个节点实时延迟 */}
       <AnimatePresence>
         {showSettings && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#05070d]/85 p-4 backdrop-blur-md"
+            onClick={() => setShowSettings(false)}
           >
-            <div
-              className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-              onClick={() => setShowSettings(false)}
-            />
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="relative w-full max-w-md bg-gradient-to-br from-slate-900/90 to-black/90 backdrop-blur-xl rounded-2xl border border-white/20 shadow-2xl p-6"
+              initial={{ scale: 0.96, opacity: 0, y: 16 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.96, opacity: 0, y: 16 }}
+              transition={{ type: 'spring', stiffness: 200, damping: 24 }}
+              onClick={(e) => e.stopPropagation()}
+              className="set-window relative flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl"
+              role="dialog"
+              aria-modal="true"
+              aria-label="采集站设置"
             >
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                  <i className="fa-solid fa-gear text-amber-400"></i>
-                  采集站设置
-                </h3>
-                <button
-                  onClick={() => setShowSettings(false)}
-                  className="w-8 h-8 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center"
-                >
-                  <i className="fa-solid fa-times text-white/70"></i>
-                </button>
-              </div>
+              <div className="ds-rule" aria-hidden="true" />
+              <button
+                onClick={() => setShowSettings(false)}
+                className="ds-close absolute right-5 top-5 z-10 flex h-8 w-8 items-center justify-center rounded-full transition-colors"
+                aria-label="关闭"
+              >
+                <i className="fa-solid fa-xmark text-sm" />
+              </button>
 
-              <p className="text-xs text-white/50 mb-3 leading-relaxed">
-                本站通过苹果 CMS V10 标准接口从第三方采集站获取影片数据。可从下方预设列表中选择，也可在输入框自定义其他同格式采集站地址。
-              </p>
-
-              {/* 极简模式开关（与播放页头部的快捷开关共用同一状态） */}
-              <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/5 px-3 py-2.5">
-                <div className="min-w-0">
-                  <p className="text-sm text-white/80">极简模式</p>
-                  <p className="text-[11px] text-white/40 mt-0.5">播放页隐藏影片介绍与免责声明，只保留换源和选集</p>
+              {/* 头部 */}
+              <header className="flex-shrink-0 px-7 pb-5 pt-7">
+                <div className="flex items-center gap-3">
+                  <div className="ds-seal flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl">
+                    <i className="fa-solid fa-satellite-dish text-base" />
+                  </div>
+                  <div>
+                    <p className="ds-eyebrow">SOURCE SETTINGS · 节点管理</p>
+                    <h3 className="mt-1 text-xl font-bold tracking-tight text-white">采集站设置</h3>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={toggleMinimalMode}
-                  aria-pressed={minimalMode}
-                  aria-label="切换极简模式"
-                  className={`relative h-6 w-11 flex-shrink-0 rounded-full transition-colors ${minimalMode ? 'bg-amber-500' : 'bg-white/20'}`}
-                >
-                  <span
-                    className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
-                      minimalMode ? 'left-[1.375rem]' : 'left-0.5'
-                    }`}
-                  />
-                </button>
-              </div>
-
-              {/* 预设采集站列表 */}
-              <div className="mb-4">
-                <p className="text-sm text-white/70 mb-2 flex items-center gap-1.5">
-                  <i className="fa-solid fa-list text-amber-400 text-xs"></i>
-                  预设采集站
+                <p className="mt-4 text-xs leading-relaxed text-slate-400">
+                  本站通过苹果 CMS V10 标准接口从第三方采集站获取影片数据。下方每个节点的延迟都是实时测得的，数值越低越好。
                 </p>
-                <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+              </header>
+
+              {/* 节点列表（可滚动） */}
+              <div className="set-body flex-1 overflow-y-auto px-7">
+                <div className="mb-2.5 flex items-center justify-between">
+                  <p className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                    <i className="fa-solid fa-list text-sky-400 text-[10px]" />
+                    可用节点 · {COLLECTOR_PRESETS.length} 个
+                  </p>
+                  <button
+                    onClick={() => void measurePresets()}
+                    disabled={presetLoading}
+                    className="set-refresh inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] disabled:opacity-50"
+                  >
+                    <i className={`fa-solid fa-rotate-right text-[10px] ${presetLoading ? 'fa-spin' : ''}`} />
+                    {presetLoading ? '测速中' : '重新测速'}
+                  </button>
+                </div>
+                <div className="space-y-2 pb-4">
                   {COLLECTOR_PRESETS.map((preset) => {
                     const isActive = collectorInput === preset.url;
+                    const lat = presetLatency[preset.url];
                     return (
                       <button
                         key={preset.url}
                         onClick={() => setCollectorInput(preset.url)}
-                        className={`w-full text-left px-3 py-2 rounded-lg border transition-all ${
-                          isActive
-                            ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
-                            : 'bg-white/5 border-white/10 text-white/80 hover:bg-white/10 hover:border-white/20'
-                        }`}
+                        className={`set-node flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left transition-all ${isActive ? 'is-active' : ''}`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-medium flex items-center gap-1.5">
-                            {isActive && <i className="fa-solid fa-circle-check text-xs"></i>}
-                            {preset.name}
+                        <span className={`set-dot flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg ${lat?.ok ? 'is-ok' : lat ? 'is-bad' : ''}`}>
+                          <i className={`fa-solid ${isActive ? 'fa-circle-check' : 'fa-server'} text-xs`} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-2">
+                            <span className="text-sm font-medium text-slate-100">{preset.name}</span>
+                            {isActive && <span className="set-tag">当前</span>}
                           </span>
-                          <span className="text-[10px] text-white/40 flex-shrink-0">{preset.note}</span>
-                        </div>
-                        <div className="text-[10px] text-white/30 truncate mt-0.5 font-mono">{preset.url}</div>
+                          <span className="mt-0.5 block truncate font-mono text-[10px] text-slate-500">{preset.url}</span>
+                        </span>
+                        <span className="flex flex-shrink-0 flex-col items-end gap-0.5">
+                          <span className={`set-lat ${lat ? (lat.ok ? 'is-ok' : 'is-bad') : ''}`}>
+                            {presetLoading && !lat ? '测速中…' : lat ? (lat.ok ? `${lat.ms} ms` : '不可用') : '未测速'}
+                          </span>
+                          <span className="text-[10px] text-slate-500">{preset.note}</span>
+                        </span>
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* 自定义输入 */}
-              <label className="block text-sm text-white/70 mb-2 flex items-center gap-1.5">
-                <i className="fa-solid fa-pen-to-square text-amber-400 text-xs"></i>
-                自定义采集站地址
-              </label>
-              <input
-                type="text"
-                value={collectorInput}
-                onChange={(e) => setCollectorInput(e.target.value)}
-                placeholder="https://example.com/api.php/provide/vod/"
-                className="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white text-sm placeholder-white/30 focus:outline-none focus:border-amber-500/50 mb-4"
-              />
-
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setCollectorInput(DEFAULT_COLLECTOR)}
-                  className="px-3 py-2 bg-white/10 hover:bg-white/20 text-white/70 text-sm rounded-lg transition-all"
-                >
-                  恢复默认
-                </button>
-                <button
-                  onClick={handleSaveCollector}
-                  className="flex-1 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm rounded-lg transition-all font-medium"
-                >
-                  保存并刷新
-                </button>
-              </div>
-
-              <div className="mt-4 p-3 bg-amber-500/10 border border-amber-500/20 rounded-lg">
-                <p className="text-xs text-amber-200/80 leading-relaxed">
-                  <i className="fa-solid fa-info-circle mr-1"></i>
-                  {DISCLAIMER_MAIN}
+              {/* 底部：自定义 + 操作 */}
+              <footer className="flex-shrink-0 space-y-3 border-t border-slate-700/40 bg-black/20 px-7 py-5">
+                <div>
+                  <label className="mb-1.5 block text-[11px] text-slate-400 flex items-center gap-1.5">
+                    <i className="fa-solid fa-pen-to-square text-sky-400 text-[10px]" />
+                    自定义地址（同格式采集站）
+                  </label>
+                  <input
+                    type="text"
+                    value={collectorInput}
+                    onChange={(e) => setCollectorInput(e.target.value)}
+                    placeholder="https://example.com/api.php/provide/vod/"
+                    className="set-input w-full rounded-lg px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={() => setCollectorInput(DEFAULT_COLLECTOR)} className="set-ghost flex-1 rounded-lg py-2 text-sm">
+                    恢复默认
+                  </button>
+                  <button onClick={handleSaveCollector} className="ds-accept flex-[2] justify-center rounded-lg py-2 text-sm">
+                    保存并刷新
+                    <i className="fa-solid fa-arrow-right text-xs" />
+                  </button>
+                </div>
+                <p className="text-[10px] leading-relaxed text-slate-500">
+                  <i className="fa-solid fa-circle-info mr-1" />
+                  延迟为服务端到该节点的实测耗时，仅作参考；节点可用性随时间变化，建议保存前先重新测速。
                 </p>
-              </div>
+              </footer>
             </motion.div>
           </motion.div>
         )}

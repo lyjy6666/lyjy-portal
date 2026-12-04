@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 // 测速必须每次都真实打到采集站，不能被静态化或被代理缓存
 export const dynamic = 'force-dynamic';
 
-const DEFAULT_COLLECTOR_URL = 'https://cj.lziapi.com/api.php/provide/vod/';
+const DEFAULT_COLLECTOR_URL = 'http://ffzy5.tv/api.php/provide/vod/';
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
 const NO_STORE = { 'Cache-Control': 'no-store' };
