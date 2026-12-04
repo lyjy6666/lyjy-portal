@@ -1935,3 +1935,9 @@ button, a, input, textarea, select {
 .set-badge.is-slow { color: #94a3b8; background: rgba(148,163,184,.1); border-color: rgba(148,163,184,.25); }
 .set-badge.is-ad { color: #fcd34d; background: rgba(251,191,36,.12); border-color: rgba(251,191,36,.3); }
 .set-badge.is-clean { color: #7dd3fc; background: rgba(56,189,248,.12); border-color: rgba(56,189,248,.3); }
+
+/* 影视资源 · 观看历史 */
+.his-row { background: rgba(148,163,184,.07); border: 1px solid rgba(148,163,184,.16); transition: border-color .2s, background .2s; }
+.his-row:hover { background: rgba(148,163,184,.12); border-color: rgba(125,211,252,.4); }
+.his-del { color: #64748b; background: rgba(148,163,184,.08); border: 1px solid rgba(148,163,184,.16); transition: color .2s, background .2s; }
+.his-del:hover { color: #fca5a5; background: rgba(248,113,113,.12); }

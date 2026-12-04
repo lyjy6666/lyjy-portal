@@ -112,6 +112,38 @@ interface Category {
   type_name: string;
 }
 
+/** 本地播放历史：只存本地，不上传服务器 */
+interface WatchHistory {
+  vodId: number;
+  name: string;
+  pic: string;
+  epIndex: number;
+  epName: string;
+  seconds: number;
+  updatedAt: number;
+}
+const HISTORY_KEY = 'movie_watch_history';
+
+function readHistory(): WatchHistory[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch { return []; }
+}
+function writeHistory(list: WatchHistory[]) {
+  if (typeof window === 'undefined') return;
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch { /* 隐私模式忽略 */ }
+}
+function fmtSeconds(sec: number): string {
+  const s = Math.max(0, Math.floor(sec || 0));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+  return h ? `${h}:${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`
+           : `${m}:${String(ss).padStart(2,'0')}`;
+}
+
 // 剧集
 interface Episode {
   name: string;
@@ -276,10 +308,16 @@ function CustomVideoPlayer({
   src,
   onPrevEpisode,
   onNextEpisode,
+  onProgress,
+  initialTime,
 }: {
   src: string;
   onPrevEpisode?: () => void;
   onNextEpisode?: () => void;
+  /** 播放进度上报（秒），由外层写入本地历史 */
+  onProgress?: (seconds: number) => void;
+  /** 从历史进入时指定的起始秒数 */
+  initialTime?: number;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -291,6 +329,7 @@ function CustomVideoPlayer({
   const lastSrcRef = useRef<string | null>(null);
   const resumeTimeRef = useRef<number>(0);
   const qualityRef = useRef<'auto' | 'low'>('auto');
+  const lastReportRef = useRef<number>(-1);
 
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -317,7 +356,7 @@ function CustomVideoPlayer({
     // 同一个 src 重新加载（切代理/切画质）→ 续播；换集才从头
     const sameSource = lastSrcRef.current === src;
     lastSrcRef.current = src;
-    const resumeAt = sameSource ? resumeTimeRef.current : 0;
+    const resumeAt = initialTime && initialTime > 0 ? initialTime : (sameSource ? resumeTimeRef.current : 0);
     setCurrentTime(resumeAt);
     setDuration(0);
     setBuffered(0);
@@ -456,7 +495,15 @@ function CustomVideoPlayer({
     const onPlay = () => setPlaying(true);
     const onPause = () => setPlaying(false);
     const onTime = () => {
-      if (!dragging) { setCurrentTime(video.currentTime); resumeTimeRef.current = video.currentTime; }
+      if (!dragging) {
+        setCurrentTime(video.currentTime);
+        resumeTimeRef.current = video.currentTime;
+        // 每 5 秒上报一次，避免写入 localStorage 过于频繁
+        if (onProgress && Math.floor(video.currentTime) - lastReportRef.current >= 5) {
+          lastReportRef.current = Math.floor(video.currentTime);
+          onProgress(video.currentTime);
+        }
+      }
     };
     const onDur = () => setDuration(video.duration);
     const onProg = () => {
@@ -498,7 +545,7 @@ function CustomVideoPlayer({
       video.removeEventListener('canplay', onCanPlay);
       video.removeEventListener('ended', onEnded);
     };
-  }, [dragging, onNextEpisode]);
+  }, [dragging, onNextEpisode, onProgress]);
 
   // 全屏状态监听
   useEffect(() => {
@@ -827,6 +874,10 @@ export default function MoviePage() {
   const [presetLatency, setPresetLatency] = useState<Record<string, LineLatency>>({});
   const [presetLoading, setPresetLoading] = useState(false);
   const [showUpdateLog, setShowUpdateLog] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [history, setHistory] = useState<WatchHistory[]>([]);
+  const historyTargetRef = useRef<{ vodId: number; epIndex: number; seconds: number } | null>(null);
+  const [initialPlayTime, setInitialPlayTime] = useState(0);
 
   // 免责声明弹窗（每个会话首次进入显示一次）
   const [showDisclaimer, setShowDisclaimer] = useState(false);
@@ -921,10 +972,27 @@ export default function MoviePage() {
     }
   }, [page, activeCategory, searchKeyword]);
 
+  /** 写入/更新本地历史（最深 50 条） */
+  const saveHistory = useCallback((patch: Partial<WatchHistory> & { vodId: number; name: string }) => {
+    setHistory((prev) => {
+      const list = [...prev];
+      const idx = list.findIndex((h) => h.vodId === patch.vodId);
+      const base: WatchHistory = idx >= 0 ? list[idx] : {
+        vodId: patch.vodId, name: patch.name, pic: '', epIndex: 0, epName: '', seconds: 0, updatedAt: 0,
+      };
+      const next: WatchHistory = { ...base, ...patch, updatedAt: Date.now() };
+      if (idx >= 0) list[idx] = next; else list.unshift(next);
+      const trimmed = list.slice(0, 50);
+      writeHistory(trimmed);
+      return trimmed;
+    });
+  }, []);
+
   const fetchDetail = useCallback(async (vodId: number) => {
     setDetailLoading(true);
     setDetail(null);
     setCurrentEpisode(0);
+    setInitialPlayTime(0);
     setCurrentLineId(PLAY_LINES[0].id);
     // 清空 collector 线路缓存（新影片需要重新搜）
     setLineEpisodes({});
@@ -938,7 +1006,9 @@ export default function MoviePage() {
       const res = await fetch(`/api/movie?${params.toString()}`);
       const data = await res.json();
       if (data.list && data.list.length > 0) {
-        setDetail(data.list[0]);
+        const item = data.list[0];
+        setDetail(item);
+        saveHistory({ vodId: item.vod_id, name: item.vod_name, pic: item.vod_pic || '' });
       } else {
         toast.error('未找到影片详情');
       }
@@ -948,7 +1018,7 @@ export default function MoviePage() {
     } finally {
       setDetailLoading(false);
     }
-  }, []);
+  }, [saveHistory]);
 
   // ============ 初始化 ============
   useEffect(() => {
@@ -957,7 +1027,7 @@ export default function MoviePage() {
 
   /** 弹窗打开时锁住页面滚动，避免内层滚到底后带动外部（滚动穿透） */
   useEffect(() => {
-    const anyDialog = Boolean(detail) || showSettings || showDisclaimer || showUpdateLog;
+    const anyDialog = Boolean(detail) || showSettings || showDisclaimer || showUpdateLog || showHistory;
     if (!anyDialog || typeof document === 'undefined') return;
     const body = document.body;
     const prevOverflow = body.style.overflow;
@@ -977,11 +1047,14 @@ export default function MoviePage() {
       body.style.right = '';
       window.scrollTo(0, scrollY);
     };
-  }, [detail, showSettings, showDisclaimer, showUpdateLog]);
+  }, [detail, showSettings, showDisclaimer, showUpdateLog, showHistory]);
 
   // 极简模式偏好：只在客户端读取，避免 SSR / hydration 文本不一致
   useEffect(() => {
-    try { setMinimalMode(localStorage.getItem(MINIMAL_MODE_KEY) === '1'); } catch { /* 隐私模式忽略 */ }
+    try {
+      setMinimalMode(localStorage.getItem(MINIMAL_MODE_KEY) === '1');
+      setHistory(readHistory());
+    } catch { /* 隐私模式忽略 */ }
   }, []);
 
   /** 测所有预设采集站延迟（设置弹窗用，不缓存，每次都真实请求） */
@@ -1099,6 +1172,13 @@ export default function MoviePage() {
         }
         const eps = parseEpisodes(detailList[0]);
         setLineEpisodes((prev) => ({ ...prev, [currentLine.id]: eps }));
+        // 从历史进入：自动跳到当时看到的那一集
+        const target = historyTargetRef.current;
+        if (target && target.vodId === detail.vod_id && target.epIndex < eps.length) {
+          setCurrentEpisode(target.epIndex);
+          setInitialPlayTime(target.seconds);
+          historyTargetRef.current = null;
+        }
         if (eps.length === 0) setLineError('该站有影片但无可播放源');
       } catch (err) {
         if (!cancelled) setLineError('该采集站请求失败');
@@ -1227,9 +1307,6 @@ export default function MoviePage() {
             >
               <i className="fa-solid fa-film mr-3"></i>
               LYJY 影视
-              <span className="text-xs md:text-sm font-semibold px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 align-middle">
-                Beta
-              </span>
             </motion.h1>
           </div>
 
@@ -1251,6 +1328,14 @@ export default function MoviePage() {
               </button>
             </form>
 
+            <button
+              onClick={() => setShowHistory(true)}
+              className="w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center transition-all group"
+              aria-label="观看历史"
+              title="观看历史"
+            >
+              <i className="fa-solid fa-clock-rotate-left text-white/80 group-hover:text-white"></i>
+            </button>
             <button
               onClick={() => {
                 setCollectorInput(getCollectorUrl());
@@ -1514,6 +1599,14 @@ export default function MoviePage() {
                     src={currentPlayUrl}
                     onPrevEpisode={currentEpisode > 0 ? handlePrevEpisode : undefined}
                     onNextEpisode={currentEpisode < currentEpisodes.length - 1 ? handleNextEpisode : undefined}
+                    initialTime={initialPlayTime}
+                    onProgress={(seconds) => {
+                      if (detail) saveHistory({
+                        vodId: detail.vod_id, name: detail.vod_name, pic: detail.vod_pic || '',
+                        epIndex: currentEpisode, epName: currentEpisodes[currentEpisode]?.name || '',
+                        seconds,
+                      });
+                    }}
                   />
                 ) : lineLoading ? (
                   <div className="bg-black aspect-video flex items-center justify-center px-6">
@@ -1705,6 +1798,95 @@ export default function MoviePage() {
               <div className="w-10 h-10 border-2 border-white/30 border-t-amber-500 rounded-full animate-spin"></div>
               <p className="text-white/70 text-sm">加载影片详情...</p>
             </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* 观看历史：仅本地数据 */}
+      <AnimatePresence>
+        {showHistory && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#05070d]/85 p-4 backdrop-blur-md"
+            onClick={() => setShowHistory(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.96, opacity: 0, y: 16 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.96, opacity: 0, y: 16 }}
+              transition={{ type: 'spring', stiffness: 200, damping: 24 }}
+              onClick={(e) => e.stopPropagation()}
+              className="set-window relative flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl"
+              role="dialog" aria-modal="true" aria-label="观看历史"
+            >
+              <div className="ds-rule" aria-hidden="true" />
+              <button onClick={() => setShowHistory(false)} className="ds-close absolute right-5 top-5 z-10 flex h-8 w-8 items-center justify-center rounded-full transition-colors" aria-label="关闭">
+                <i className="fa-solid fa-xmark text-sm" />
+              </button>
+              <header className="flex-shrink-0 px-7 pb-5 pt-7">
+                <div className="flex items-center gap-3">
+                  <div className="ds-seal flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl">
+                    <i className="fa-solid fa-clock-rotate-left text-base" />
+                  </div>
+                  <div>
+                    <p className="ds-eyebrow">WATCH HISTORY · 仅存本机</p>
+                    <h3 className="mt-1 text-xl font-bold tracking-tight text-white">观看历史</h3>
+                  </div>
+                </div>
+                <p className="mt-4 text-xs leading-relaxed text-slate-400">
+                  记录你看过的影片、播放到的集数与时长。数据只保存在这台设备，不会上传。
+                </p>
+              </header>
+              <div className="set-body flex-1 overflow-y-auto px-7">
+                {history.length === 0 ? (
+                  <div className="py-16 text-center">
+                    <i className="fa-solid fa-clock-rotate-left text-4xl text-slate-600" />
+                    <p className="mt-4 text-sm text-slate-400">还没有观看记录</p>
+                    <p className="mt-1 text-xs text-slate-500">打开一部影片后会自动记录</p>
+                  </div>
+                ) : (
+                  <div className="space-y-2 pb-4">
+                    {history.map((h) => (
+                      <div key={h.vodId} className="his-row flex items-center gap-3 rounded-xl px-3 py-2.5">
+                        {h.pic ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={h.pic} alt="" className="h-14 w-10 flex-shrink-0 rounded-md object-cover" />
+                        ) : (
+                          <div className="flex h-14 w-10 flex-shrink-0 items-center justify-center rounded-md bg-white/5"><i className="fa-solid fa-film text-slate-600" /></div>
+                        )}
+                        <button className="min-w-0 flex-1 text-left" onClick={() => { historyTargetRef.current = { vodId: h.vodId, epIndex: h.epIndex, seconds: h.seconds }; fetchDetail(h.vodId); setShowHistory(false); }}>
+                          <p className="truncate text-sm font-medium text-slate-100">{h.name}</p>
+                          <p className="mt-1 text-[11px] text-slate-400">
+                            {h.epName ? `看到 ${h.epName}` : '尚未选择剧集'} · 播放到 {fmtSeconds(h.seconds)}
+                          </p>
+                          <p className="mt-0.5 text-[10px] text-slate-500">{new Date(h.updatedAt).toLocaleString('zh-CN')}</p>
+                        </button>
+                        <button
+                          onClick={() => {
+                            const next = history.filter((x) => x.vodId !== h.vodId);
+                            setHistory(next); writeHistory(next);
+                          }}
+                          className="his-del flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg"
+                          aria-label="删除这条记录"
+                        >
+                          <i className="fa-solid fa-trash text-xs" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {history.length > 0 && (
+                <footer className="flex-shrink-0 border-t border-slate-700/40 bg-black/20 px-7 py-4">
+                  <button
+                    onClick={() => { setHistory([]); writeHistory([]); }}
+                    className="set-ghost w-full rounded-lg py-2 text-sm"
+                  >
+                    清空全部历史
+                  </button>
+                </footer>
+              )}
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
