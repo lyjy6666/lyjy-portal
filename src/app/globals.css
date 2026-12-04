@@ -1916,3 +1916,10 @@ button, a, input, textarea, select {
 }
 .movie-fs-opt:hover { background: rgba(148,163,184,.12); color: #f1f5f9; }
 .movie-fs-opt.is-on { color: #7dd3fc; background: rgba(56,189,248,.12); }
+
+/* 影视设置：站主实测提示 */
+.set-tip {
+  background: rgba(56,189,248,.08);
+  border: 1px solid rgba(56,189,248,.2);
+  color: #cbd5e1;
+}

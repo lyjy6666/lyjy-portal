@@ -285,6 +285,9 @@ function CustomVideoPlayer({
   const hideControlsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stallTimerRef = useRef<number | null>(null);
   const proxyFallbackRef = useRef(false);
+  const lastSrcRef = useRef<string | null>(null);
+  const resumeTimeRef = useRef<number>(0);
+  const qualityRef = useRef<'auto' | 'low'>('auto');
 
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -308,7 +311,11 @@ function CustomVideoPlayer({
 
     setLoading(true);
     proxyFallbackRef.current = false;
-    setCurrentTime(0);
+    // 同一个 src 重新加载（切代理/切画质）→ 续播；换集才从头
+    const sameSource = lastSrcRef.current === src;
+    lastSrcRef.current = src;
+    const resumeAt = sameSource ? resumeTimeRef.current : 0;
+    setCurrentTime(resumeAt);
     setDuration(0);
     setBuffered(0);
 
@@ -383,8 +390,12 @@ function CustomVideoPlayer({
         hls.attachMedia(video);
         hls.on(Hls.Events.MANIFEST_PARSED, (_: any, data: any) => {
           // 流畅模式：直接锁最低档，先播起来再说（综艺等高码率片源尤其有效）
-          if (quality === 'low' && data?.levels?.length > 1) {
+          if (qualityRef.current === 'low' && data?.levels?.length > 1) {
             hls.currentLevel = 0;
+          }
+          // 续播：回到切换前的进度（换集时 resumeAt=0）
+          if (resumeAt > 0) {
+            try { video.currentTime = resumeAt; } catch { /* 元数据未就绪时忽略 */ }
           }
           video.play().catch(() => {});
         });
@@ -421,7 +432,18 @@ function CustomVideoPlayer({
         hlsRef.current = null;
       }
     };
-  }, [src, useProxy, quality]);
+  }, [src, useProxy]);
+
+  // 画质切换：不重新加载视频，只切 hls 档位 → 进度/缓冲都保住
+  useEffect(() => {
+    qualityRef.current = quality;
+    const hls = hlsRef.current;
+    if (!hls) return;
+    try {
+      hls.currentLevel = quality === 'low' ? 0 : -1; // -1 = 自动
+      toast.info(quality === 'low' ? '已切到流畅画质，继续播放' : '已恢复自动画质，继续播放');
+    } catch { /* 部分版本 hls 尚未就绪，MANIFEST_PARSED 会按 qualityRef 再设一次 */ }
+  }, [quality]);
 
   // 视频事件监听
   useEffect(() => {
@@ -431,7 +453,7 @@ function CustomVideoPlayer({
     const onPlay = () => setPlaying(true);
     const onPause = () => setPlaying(false);
     const onTime = () => {
-      if (!dragging) setCurrentTime(video.currentTime);
+      if (!dragging) { setCurrentTime(video.currentTime); resumeTimeRef.current = video.currentTime; }
     };
     const onDur = () => setDuration(video.duration);
     const onProg = () => {
@@ -1735,8 +1757,15 @@ export default function MoviePage() {
                   </div>
                 </div>
                 <p className="mt-4 text-xs leading-relaxed text-slate-400">
-                  本站通过苹果 CMS V10 标准接口从第三方采集站获取影片数据。下方每个节点的延迟都是实时测得的，数值越低越好。
+                  本站通过苹果 CMS V10 标准接口从第三方采集站获取影片数据。下方延迟是实时测得的，数值越低越好。
                 </p>
+                <div className="set-tip mt-3 rounded-lg px-3 py-2.5 text-[11px] leading-relaxed">
+                  <i className="fa-solid fa-circle-info text-sky-400 mr-1.5" />
+                  <strong className="text-slate-200">站主实测：</strong>
+                  <span className="text-slate-400">360 资源与魔都资源的视频下载最快；其他站要么很慢，要么一直转圈。不过这两家播放时</span>
+                  <strong className="text-amber-300">带广告</strong>
+                  <span className="text-slate-400">，自行权衡。播放页地址已由服务端自动解析为真实视频流，无需手动处理。</span>
+                </div>
               </header>
 
               {/* 节点列表（可滚动） */}

@@ -31,12 +31,9 @@ export async function GET(request: NextRequest) {
     return new Response('invalid url', { status: 400 });
   }
 
-  // 只代理媒体资源：m3u8 清单、ts 分片、常见直链格式
+  // 片源地址没有固定格式（采集站常用 /share/abc 这种无后缀路径），
+  // 不做路径白名单；安全靠上面的内网地址拦截 + 只允许 http(s) 保证。
   const path = target.pathname.toLowerCase();
-  if (!/\.(m3u8|ts|m4s|mp4|webm|ogg|m4v|mov)(\?|$)/i.test(path)
-      && !/m3u8|provide\/vod/i.test(path)) {
-    return new Response('unsupported media type', { status: 400 });
-  }
 
   // Referer 用片源站首页：多数防盗链只检查是否同源
   const referer = `${target.protocol}//${target.host}/`;
@@ -59,7 +56,42 @@ export async function GET(request: NextRequest) {
     const contentType = res.headers.get('content-type') || '';
     const body = await res.arrayBuffer();
 
-    if (contentType.includes('mpegurl') || path.endsWith('.m3u8') || raw.includes('m3u8')) {
+    // 采集站常给「播放页」而非 m3u8 直链（如 /share/abc 返回 HTML），
+    // 真实地址藏在 const url = "/xxx/index.m3u8?sign=..." 里。提取后重新请求。
+    const text0 = new TextDecoder().decode(body);
+    if (text0.includes('<html') || contentType.includes('text/html')) {
+      const m = text0.match(/const\s+url\s*=\s*["']([^"']+\.m3u8[^"']*)["']/i)
+             || text0.match(/["']([^"']+\.m3u8[^"']*)["']/i);
+      if (m) {
+        const real = new URL(m[1], target.toString()).toString();
+        const r2 = await fetch(real, {
+          headers: { 'User-Agent': UA, 'Referer': referer, 'Accept': '*/*' },
+          cache: 'no-store',
+          redirect: 'follow',
+        });
+        if (!r2.ok) return new Response(`playlist ${r2.status}`, { status: 502 });
+        const body2 = await r2.arrayBuffer();
+        const text2 = new TextDecoder().decode(body2);
+        const base2 = new URL(real).toString();
+        const rewritten = text2.split(/\r?\n/).map((line) => {
+          const t = line.trim();
+          if (!t || t.startsWith('#')) return line;
+          try { return `/api/movie/stream?url=${encodeURIComponent(new URL(t, base2).toString())}`; }
+          catch { return line; }
+        }).join('\n');
+        return new Response(rewritten, {
+          status: 200,
+          headers: { 'Content-Type': 'application/vnd.apple.mpegurl', 'Access-Control-Allow-Origin': '*', ...NO_STORE },
+        });
+      }
+      return new Response('play page has no m3u8', { status: 502 });
+    }
+
+    // 判断清单：优先看 content-type，其次看响应体是否 #EXTM3U 开头。
+    // 采集站的 m3u8 常不带 .m3u8 后缀（如 /share/abc），不能靠 URL 判断。
+    const head = new TextDecoder().decode(body.slice(0, 32));
+    const isManifest = contentType.includes('mpegurl') || path.endsWith('.m3u8') || head.startsWith('#EXTM3U');
+    if (isManifest) {
       let text = new TextDecoder().decode(body);
       const proxy = (u: string) => `/api/movie/stream?url=${encodeURIComponent(u)}`;
       // 把每一行资源地址都改写为代理地址：
