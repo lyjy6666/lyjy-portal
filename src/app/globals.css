@@ -1859,3 +1859,60 @@ button, a, input, textarea, select {
 @media (prefers-reduced-motion: reduce) {
   .movie-empty-cta { transition: none; }
 }
+
+/* ===== 影视资源 · 影片筛选栏 ===== */
+.movie-filter {
+  background: rgba(148,163,184,.07);
+  border: 1px solid rgba(148,163,184,.16);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+.movie-select {
+  appearance: none; -webkit-appearance: none; cursor: pointer;
+  padding: 6px 28px 6px 11px; border-radius: 8px; font-size: 12px;
+  color: #cbd5e1; background-color: rgba(255,255,255,.06);
+  border: 1px solid rgba(148,163,184,.2);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2394a3b8' stroke-width='1.4' fill='none'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 9px center;
+  transition: border-color .2s, background-color .2s;
+}
+.movie-select:hover { border-color: rgba(125,211,252,.4); background-color: rgba(255,255,255,.1); }
+.movie-select:focus { outline: none; border-color: rgba(125,211,252,.6); }
+.movie-select option { background: #0b1120; color: #e2e8f0; }
+.movie-filter-reset {
+  display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+  padding: 5px 10px; border-radius: 8px; font-size: 11px;
+  color: #7dd3fc; background: rgba(56,189,248,.1); border: 1px solid rgba(56,189,248,.25);
+  transition: background .2s;
+}
+.movie-filter-reset:hover { background: rgba(56,189,248,.2); }
+@media (max-width: 640px) {
+  .movie-filter > .ml-auto { display: none; }
+}
+
+/* ===== 影视资源 · 玻璃质感筛选下拉 ===== */
+.movie-fs { position: relative; }
+.movie-fs-btn {
+  display: inline-flex; align-items: center; gap: 9px; cursor: pointer;
+  padding: 6px 11px; border-radius: 8px; font-size: 12px; white-space: nowrap;
+  color: #cbd5e1; background: rgba(255,255,255,.06);
+  border: 1px solid rgba(148,163,184,.2);
+  transition: background .2s, border-color .2s, color .2s;
+}
+.movie-fs-btn:hover { background: rgba(255,255,255,.11); border-color: rgba(125,211,252,.4); color: #f1f5f9; }
+.movie-fs-btn[aria-expanded='true'] { border-color: rgba(125,211,252,.6); color: #7dd3fc; background: rgba(56,189,248,.1); }
+.movie-fs-menu {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 120px;
+  padding: 5px; border-radius: 10px;
+  background: linear-gradient(160deg, rgba(17,24,39,.97), rgba(10,16,32,.97));
+  border: 1px solid rgba(148,163,184,.25);
+  box-shadow: 0 18px 40px -16px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.08);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+}
+.movie-fs-opt {
+  display: flex; align-items: center; width: 100%; cursor: pointer;
+  padding: 7px 9px; border-radius: 7px; font-size: 12px; text-align: left;
+  color: #cbd5e1; background: transparent; border: 0;
+  transition: background .16s, color .16s;
+}
+.movie-fs-opt:hover { background: rgba(148,163,184,.12); color: #f1f5f9; }
+.movie-fs-opt.is-on { color: #7dd3fc; background: rgba(56,189,248,.12); }

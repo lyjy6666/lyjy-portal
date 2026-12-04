@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import UpdateTimeline, { type Release } from '@/components/UpdateTimeline';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -16,6 +16,86 @@ interface VodItem {
   vod_year?: string;
   vod_class?: string;
   vod_score?: string;
+}
+
+/** 影片筛选：排序 / 类型 / 年份（前端对当前页数据筛选排序） */
+type SortKey = 'default' | 'score' | 'year' | 'name';
+type TypeFilter = 'all' | 'movie' | 'tv' | 'variety' | 'anime';
+type YearFilter = 'all' | '2026' | '2025' | '2024' | 'older';
+
+const SORT_LABELS: Record<SortKey, string> = {
+  default: '默认排序', score: '评分最高', year: '年份最新', name: '名称 A-Z',
+};
+const TYPE_LABELS: Record<TypeFilter, string> = {
+  all: '全部类型', movie: '电影', tv: '电视剧', variety: '综艺', anime: '动漫',
+};
+const YEAR_LABELS: Record<YearFilter, string> = {
+  all: '全部年份', '2026': '2026', '2025': '2025', '2024': '2024', older: '更早',
+};
+
+/** 玻璃质感筛选下拉：替代原生 select，与整站深色玻璃风格一致 */
+function FilterSelect<T extends string>({
+  label, value, options, onChange,
+}: {
+  label: string;
+  value: T;
+  options: Record<T, string>;
+  onChange: (v: T) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open]);
+  return (
+    <div className="movie-fs" ref={ref}>
+      <button type="button" className="movie-fs-btn" aria-label={label} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span>{options[value]}</span>
+        <i className={`fa-solid fa-chevron-down text-[9px] transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="movie-fs-menu" role="listbox">
+          {(Object.keys(options) as T[]).map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="option"
+              aria-selected={k === value}
+              className={`movie-fs-opt${k === value ? ' is-on' : ''}`}
+              onClick={() => { onChange(k); setOpen(false); }}
+            >
+              {options[k]}
+              {k === value && <i className="fa-solid fa-check text-[10px] ml-auto" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 从 vod_class / 分类名推断影片类型 */
+function matchType(v: VodItem, t: TypeFilter): boolean {
+  if (t === 'all') return true;
+  const text = `${v.vod_class ?? ''} ${(v as VodItem & { type_name?: string }).type_name ?? ''}`;
+  if (t === 'movie') return /电影|影片|动作|喜剧|爱情|科幻|恐怖|剧情|战争|犯罪|悬疑|奇幻|冒险/.test(text);
+  if (t === 'tv') return /电视剧|连续剧|剧集|欧美剧|日剧|韩剧|国产剧|香港剧|马泰剧/.test(text);
+  if (t === 'variety') return /综艺|真人秀/.test(text);
+  if (t === 'anime') return /动漫|动画|番剧/.test(text);
+  return true;
+}
+
+function matchYear(v: VodItem, y: YearFilter): boolean {
+  if (y === 'all') return true;
+  const year = String(v.vod_year ?? '').slice(0, 4);
+  if (!year) return false;
+  if (y === 'older') return year < '2024';
+  return year === y;
 }
 
 interface VodDetail extends VodItem {
@@ -65,15 +145,16 @@ const HLS_SCRIPT_SRC = '/vendor/hls.min.js';
 // 预设采集站列表（移植自 MoonTV 开源项目 config.json，实测筛选可用站点）
 // 来源：https://github.com/samqin123/MoonTV/blob/main/config.json
 // 复测日期 2026-11-13：原线路③域名解析已失效，替换为实测可用的飘零资源
-const COLLECTOR_PRESETS: { name: string; url: string; note: string }[] = [
-  { name: '非凡影视（默认）', url: 'http://ffzy5.tv/api.php/provide/vod/', note: '9.7万部' },
-  { name: '360资源', url: 'https://360zy.com/api.php/provide/vod/', note: '6.7万部' },
-  { name: '无尽资源', url: 'https://api.wujinapi.me/api.php/provide/vod/', note: '11.6万部' },
-  { name: '最大资源', url: 'https://api.zuidapi.com/api.php/provide/vod/', note: '12.1万部' },
-  { name: '极速资源', url: 'https://jszyapi.com/api.php/provide/vod/', note: '10.7万部' },
-  { name: '魔都资源', url: 'https://www.mdzyapi.com/api.php/provide/vod/', note: '8.6万部' },
-  { name: '火狐资源', url: 'https://hhzyapi.com/api.php/provide/vod', note: '聚合站' },
-  { name: '光速资源', url: 'https://api.guangsuapi.com/api.php/provide/vod/', note: '新接入 · 含体育赛事' },
+/** 预设采集站：note=实测片库量（2026-12-04），feature=站点特色 */
+const COLLECTOR_PRESETS: { name: string; url: string; note: string; feature: string }[] = [
+  { name: '非凡影视（默认）', url: 'http://ffzy5.tv/api.php/provide/vod/', note: '9.9万部', feature: '老牌综合站，电影电视剧、欧美日韩剧收录较全，条目多带简介' },
+  { name: '360资源', url: 'https://360zy.com/api.php/provide/vod/', note: '7.6万部', feature: '老牌综合站，接口稳定，响应快' },
+  { name: '无尽资源', url: 'https://api.wujinapi.me/api.php/provide/vod/', note: '12.7万部', feature: '片库量大，含常规影视与体育赛事' },
+  { name: '最大资源', url: 'https://api.zuidapi.com/api.php/provide/vod/', note: '12.7万部', feature: '片库最大，国产剧与动作片收录多' },
+  { name: '极速资源', url: 'https://jszyapi.com/api.php/provide/vod/', note: '11.8万部', feature: '动漫、短剧栏目收录较多，更新快' },
+  { name: '魔都资源', url: 'https://www.mdzyapi.com/api.php/provide/vod/', note: '9.3万部', feature: '动漫分区最全（国产/日韩/欧美/港台），也有电影电视剧' },
+  { name: '火狐资源', url: 'https://hhzyapi.com/api.php/provide/vod', note: '11.9万部', feature: '聚合站，欧美剧日韩剧与体育赛事（足球、CBA）都多' },
+  { name: '光速资源', url: 'https://api.guangsuapi.com/api.php/provide/vod/', note: '12万部', feature: '综合站，额外收录较多体育赛事直播与录像' },
 ];
 
 // 播放线路：线路①用当前采集站直播（最快），线路②-⑩为 9 个预设采集站（多源兜底）
@@ -202,6 +283,7 @@ function CustomVideoPlayer({
   const hlsRef = useRef<any>(null);
   const progressRef = useRef<HTMLDivElement>(null);
   const hideControlsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stallTimerRef = useRef<number | null>(null);
 
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -225,6 +307,15 @@ function CustomVideoPlayer({
     setCurrentTime(0);
     setDuration(0);
     setBuffered(0);
+
+    // 超时兜底：有些 m3u8 请求既不返回也不报 fatal error，
+    // 只靠 waiting/playing 事件会让转圈圈永远不消失。12 秒后主动停转并提示换源。
+    if (stallTimerRef.current) clearTimeout(stallTimerRef.current);
+    stallTimerRef.current = window.setTimeout(() => {
+      stallTimerRef.current = null;
+      setLoading(false);
+      toast.warning('视频加载较慢或该线路无响应，建议切换播放线路');
+    }, 12000);
 
     // 清理旧 hls
     if (hlsRef.current) {
@@ -281,6 +372,7 @@ function CustomVideoPlayer({
 
     return () => {
       cancelled = true;
+      if (stallTimerRef.current) { clearTimeout(stallTimerRef.current); stallTimerRef.current = null; }
       if (hlsRef.current) {
         hlsRef.current.destroy();
         hlsRef.current = null;
@@ -309,8 +401,8 @@ function CustomVideoPlayer({
       setMuted(video.muted);
     };
     const onWait = () => setLoading(true);
-    const onPlaying = () => setLoading(false);
-    const onCanPlay = () => setLoading(false);
+    const onPlaying = () => { setLoading(false); if (stallTimerRef.current) { clearTimeout(stallTimerRef.current); stallTimerRef.current = null; } };
+    const onCanPlay = () => { setLoading(false); if (stallTimerRef.current) { clearTimeout(stallTimerRef.current); stallTimerRef.current = null; } };
     const onEnded = () => {
       if (onNextEpisode) onNextEpisode();
     };
@@ -625,6 +717,10 @@ export default function MoviePage() {
   const [loading, setLoading] = useState(false);
   const [searchKeyword, setSearchKeyword] = useState('');
   const [searchInput, setSearchInput] = useState('');
+  // 影片筛选（对当前页数据前端处理）
+  const [sortKey, setSortKey] = useState<SortKey>('default');
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
+  const [yearFilter, setYearFilter] = useState<YearFilter>('all');
 
   // 播放弹窗
   const [detail, setDetail] = useState<VodDetail | null>(null);
@@ -778,6 +874,30 @@ export default function MoviePage() {
   useEffect(() => {
     fetchCategories();
   }, [fetchCategories]);
+
+  /** 弹窗打开时锁住页面滚动，避免内层滚到底后带动外部（滚动穿透） */
+  useEffect(() => {
+    const anyDialog = Boolean(detail) || showSettings || showDisclaimer || showUpdateLog;
+    if (!anyDialog || typeof document === 'undefined') return;
+    const body = document.body;
+    const prevOverflow = body.style.overflow;
+    const prevPos = body.style.position;
+    const scrollY = window.scrollY;
+    body.style.overflow = 'hidden';
+    // iOS Safari 需要 position:fixed 才真正锁住；同时抵消位移避免跳顶
+    body.style.position = 'fixed';
+    body.style.top = `-${scrollY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    return () => {
+      body.style.overflow = prevOverflow;
+      body.style.position = prevPos;
+      body.style.top = '';
+      body.style.left = '';
+      body.style.right = '';
+      window.scrollTo(0, scrollY);
+    };
+  }, [detail, showSettings, showDisclaimer, showUpdateLog]);
 
   // 极简模式偏好：只在客户端读取，避免 SSR / hydration 文本不一致
   useEffect(() => {
@@ -994,6 +1114,19 @@ export default function MoviePage() {
     }, 300);
   };
 
+  // 筛选 + 排序：对当前页数据生效，不改变分页请求
+  const filteredMovies = useMemo(() => {
+    const list = movies.filter((v) => matchType(v, typeFilter) && matchYear(v, yearFilter));
+    if (sortKey === 'score') {
+      list.sort((a, b) => (parseFloat(String(b.vod_score ?? 0)) || 0) - (parseFloat(String(a.vod_score ?? 0)) || 0));
+    } else if (sortKey === 'year') {
+      list.sort((a, b) => String(b.vod_year ?? '').localeCompare(String(a.vod_year ?? '')));
+    } else if (sortKey === 'name') {
+      list.sort((a, b) => a.vod_name.localeCompare(b.vod_name, 'zh-CN'));
+    }
+    return list;
+  }, [movies, sortKey, typeFilter, yearFilter]);
+
   // ============ 渲染 ============
   return (
     <div className="movie-site relative min-h-screen overflow-hidden">
@@ -1088,6 +1221,25 @@ export default function MoviePage() {
           ))}
         </div>
 
+        {/* 筛选栏：排序 / 类型 / 年份（对当前页数据生效） */}
+        {!loading && movies.length > 0 && (
+          <div className="movie-filter mb-4 flex flex-wrap items-center gap-2 rounded-xl px-3 py-2.5">
+            <i className="fa-solid fa-sliders text-sky-400 text-xs mr-0.5" aria-hidden="true" />
+            <FilterSelect label="排序方式" value={sortKey} options={SORT_LABELS} onChange={setSortKey} />
+            <FilterSelect label="类型筛选" value={typeFilter} options={TYPE_LABELS} onChange={setTypeFilter} />
+            <FilterSelect label="年份筛选" value={yearFilter} options={YEAR_LABELS} onChange={setYearFilter} />
+            {(sortKey !== 'default' || typeFilter !== 'all' || yearFilter !== 'all') && (
+              <button
+                onClick={() => { setSortKey('default'); setTypeFilter('all'); setYearFilter('all'); }}
+                className="movie-filter-reset"
+              >
+                <i className="fa-solid fa-rotate-left text-[10px]" /> 重置
+              </button>
+            )}
+            <span className="ml-auto text-[10px] text-slate-500">对当前页生效</span>
+          </div>
+        )}
+
         {/* 当前状态提示 */}
         {searchKeyword && (
           <div className="mb-4 text-white/60 text-sm">
@@ -1111,7 +1263,7 @@ export default function MoviePage() {
             <div className="w-10 h-10 border-2 border-white/30 border-t-amber-500 rounded-full animate-spin"></div>
             <p className="text-white/60 text-sm">加载中...</p>
           </div>
-        ) : movies.length === 0 ? (
+        ) : filteredMovies.length === 0 ? (
           <div className="movie-empty mx-auto max-w-xl rounded-2xl px-6 py-12 text-center">
             <div className="movie-empty-icon mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl">
               <i className={`fa-solid ${searchKeyword ? 'fa-magnifying-glass' : activeCategory > 0 ? 'fa-folder-open' : 'fa-satellite-dish'} text-xl`} />
@@ -1157,7 +1309,7 @@ export default function MoviePage() {
         ) : (
           <>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-              {movies.map((movie, idx) => (
+              {filteredMovies.map((movie, idx) => (
                 <motion.div
                   key={movie.vod_id}
                   initial={{ opacity: 0, y: 20 }}
@@ -1556,6 +1708,7 @@ export default function MoviePage() {
                       <button
                         key={preset.url}
                         onClick={() => setCollectorInput(preset.url)}
+                        title={preset.url}
                         className={`set-node flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left transition-all ${isActive ? 'is-active' : ''}`}
                       >
                         <span className={`set-dot flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg ${lat?.ok ? 'is-ok' : lat ? 'is-bad' : ''}`}>
@@ -1566,7 +1719,7 @@ export default function MoviePage() {
                             <span className="text-sm font-medium text-slate-100">{preset.name}</span>
                             {isActive && <span className="set-tag">当前</span>}
                           </span>
-                          <span className="mt-0.5 block truncate font-mono text-[10px] text-slate-500">{preset.url}</span>
+                          <span className="mt-0.5 block truncate text-[11px] text-slate-400">{preset.feature}</span>
                         </span>
                         <span className="flex flex-shrink-0 flex-col items-end gap-0.5">
                           <span className={`set-lat ${lat ? (lat.ok ? 'is-ok' : 'is-bad') : ''}`}>
