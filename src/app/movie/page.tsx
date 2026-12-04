@@ -52,6 +52,7 @@ interface PlayLine {
 interface LineLatency {
   ms: number;
   ok: boolean;
+  error?: string;
 }
 
 // ============ 常量 ============
@@ -695,11 +696,8 @@ export default function MoviePage() {
         // 只做违法内容过滤；隐藏分类（密码入口）已整体下线，合法分类直接展示
         const normal: Category[] = data.class.filter((c: Category) => !isBlocked(c.type_name));
         setCategories(normal);
-        // 默认选中"电影"分类，避免首页推荐乱七八糟的内容
-        const movieCat = normal.find((c: Category) => c.type_name === '电影');
-        if (movieCat) {
-          setActiveCategory(movieCat.type_id);
-        }
+        // 全部采集站统一默认「首页推荐」（activeCategory=0），不再自动跳到电影分类
+        setActiveCategory(0);
       }
     } catch (err) {
       console.error('获取分类失败:', err);
@@ -790,7 +788,7 @@ export default function MoviePage() {
       try {
         const res = await fetch(`/api/movie/ping?collector=${encodeURIComponent(p.url)}`, { cache: 'no-store' });
         const data = await res.json();
-        return [p.url, { ms: Number(data.ms) || 0, ok: Boolean(data.ok) } as LineLatency];
+        return [p.url, { ms: Number(data.ms) || 0, ok: Boolean(data.ok), error: data.error } as LineLatency];
       } catch {
         return [p.url, { ms: 0, ok: false } as LineLatency];
       }
@@ -1110,10 +1108,47 @@ export default function MoviePage() {
             <p className="text-white/60 text-sm">加载中...</p>
           </div>
         ) : movies.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-3">
-            <i className="fa-solid fa-film text-5xl text-white/20"></i>
-            <p className="text-white/60">暂无影片数据</p>
-            <p className="text-white/40 text-xs">请检查采集站地址是否可用（右上角设置）</p>
+          <div className="movie-empty mx-auto max-w-xl rounded-2xl px-6 py-12 text-center">
+            <div className="movie-empty-icon mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl">
+              <i className={`fa-solid ${searchKeyword ? 'fa-magnifying-glass' : activeCategory > 0 ? 'fa-folder-open' : 'fa-satellite-dish'} text-xl`} />
+            </div>
+            {searchKeyword ? (
+              <>
+                <p className="text-base font-semibold text-slate-200">没有搜到「{searchKeyword}」</p>
+                <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                  这个采集站可能没有这部影片，换个关键词，或到设置里换一个采集站再搜。
+                </p>
+                <button onClick={() => { setSearchKeyword(''); setSearchInput(''); }} className="movie-empty-cta mt-5 rounded-lg px-4 py-2 text-sm">
+                  清除搜索，回到首页推荐
+                </button>
+              </>
+            ) : activeCategory > 0 ? (
+              <>
+                <p className="text-base font-semibold text-slate-200">这个分类暂时没有内容</p>
+                <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                  <strong className="text-slate-300">多半是这个分类本身没东西，不是采集站不能用。</strong>
+                  同一个站的其他分类或搜索通常还有片——试试切换分类，或直接搜索片名。
+                </p>
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                  <button onClick={() => setActiveCategory(0)} className="movie-empty-cta rounded-lg px-4 py-2 text-sm">
+                    回到首页推荐
+                  </button>
+                  <button onClick={() => document.querySelector<HTMLInputElement>('input[placeholder="搜索电影、电视剧..."]')?.focus()} className="movie-empty-ghost rounded-lg px-4 py-2 text-sm">
+                    搜索影片
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-base font-semibold text-slate-200">这个采集站暂时没有返回内容</p>
+                <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                  可能是站点临时维护或接口受限，并不代表本站不可用。可以先在设置里看每个节点的实时延迟，挑一个能用的站。
+                </p>
+                <button onClick={() => setShowSettings(true)} className="movie-empty-cta mt-5 rounded-lg px-4 py-2 text-sm">
+                  打开设置，换个采集站
+                </button>
+              </>
+            )}
           </div>
         ) : (
           <>
@@ -1533,7 +1568,7 @@ export default function MoviePage() {
                           <span className={`set-lat ${lat ? (lat.ok ? 'is-ok' : 'is-bad') : ''}`}>
                             {presetLoading && !lat ? '测速中…' : lat ? (lat.ok ? `${lat.ms} ms` : '不可用') : '未测速'}
                           </span>
-                          <span className="text-[10px] text-slate-500">{preset.note}</span>
+                          <span className="text-[10px] text-slate-500">{lat && !lat.ok && lat.error ? lat.error : preset.note}</span>
                         </span>
                       </button>
                     );

@@ -1830,3 +1830,32 @@ button, a, input, textarea, select {
 @media (max-width: 640px) {
   .set-window header, .set-body, .set-window footer { padding-left: 20px; padding-right: 20px; }
 }
+
+/* ===== 影视资源 · 空状态（分类空 / 搜索空 / 站点空） ===== */
+.movie-empty {
+  background: rgba(148,163,184,.06);
+  border: 1px solid rgba(148,163,184,.16);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+.movie-empty-icon {
+  color: #7dd3fc;
+  background: linear-gradient(145deg, rgba(56,189,248,.16), rgba(167,139,250,.1));
+  border: 1px solid rgba(125,211,252,.3);
+}
+.movie-empty-cta {
+  color: #0b1120; font-weight: 600; cursor: pointer;
+  background: linear-gradient(135deg, #7dd3fc, #c4b5fd);
+  border: 1px solid rgba(255,255,255,.5);
+  box-shadow: 0 8px 22px -10px rgba(125,211,252,.6);
+  transition: transform .2s, filter .2s;
+}
+.movie-empty-cta:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.movie-empty-ghost {
+  color: #cbd5e1; cursor: pointer;
+  background: rgba(148,163,184,.1); border: 1px solid rgba(148,163,184,.25);
+  transition: background .2s, color .2s;
+}
+.movie-empty-ghost:hover { background: rgba(148,163,184,.18); color: #f1f5f9; }
+@media (prefers-reduced-motion: reduce) {
+  .movie-empty-cta { transition: none; }
+}
