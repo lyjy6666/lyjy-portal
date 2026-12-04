@@ -1761,10 +1761,12 @@ export default function MoviePage() {
                 </p>
                 <div className="set-tip mt-3 rounded-lg px-3 py-2.5 text-[11px] leading-relaxed">
                   <i className="fa-solid fa-circle-info text-sky-400 mr-1.5" />
-                  <strong className="text-slate-200">站主实测：</strong>
-                  <span className="text-slate-400">360 资源与魔都资源的视频下载最快；其他站要么很慢，要么一直转圈。不过这两家播放时</span>
-                  <strong className="text-amber-300">带广告</strong>
-                  <span className="text-slate-400">，自行权衡。播放页地址已由服务端自动解析为真实视频流，无需手动处理。</span>
+                  <strong className="text-slate-200">站主实测（按播放线路编号）：</strong>
+                  <span className="text-slate-400">① 当前站、② 非凡、③ 360、⑦ 魔都这四个都很快；其中</span>
+                  <strong className="text-amber-300">③ 360 和 ⑦ 魔都基本都带广告</strong>
+                  <span className="text-slate-400">，</span>
+                  <strong className="text-emerald-300">① 当前站和 ② 非凡基本没广告</strong>
+                  <span className="text-slate-400">；其余节点比较慢。播放页已由服务端自动解析为真实视频流。</span>
                 </div>
               </header>
 
