@@ -284,6 +284,7 @@ function CustomVideoPlayer({
   const progressRef = useRef<HTMLDivElement>(null);
   const hideControlsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stallTimerRef = useRef<number | null>(null);
+  const proxyFallbackRef = useRef(false);
 
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -297,6 +298,8 @@ function CustomVideoPlayer({
   const [loading, setLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [useProxy, setUseProxy] = useState(true); // 服务端代理加速，失败自动回退
+  const [quality, setQuality] = useState<'auto' | 'low'>('auto'); // 手动强制流畅
 
   // 加载视频源
   useEffect(() => {
@@ -304,6 +307,7 @@ function CustomVideoPlayer({
     if (!video || !src) return;
 
     setLoading(true);
+    proxyFallbackRef.current = false;
     setCurrentTime(0);
     setDuration(0);
     setBuffered(0);
@@ -323,7 +327,10 @@ function CustomVideoPlayer({
       hlsRef.current = null;
     }
 
-    const url = src;
+    // 服务端代理：带正确 Referer 绕防盗链，显著改善第三方 CDN 的首帧时间。
+    // 代理失败时 hls.js 会报 fatal network error，此时自动回退到直连。
+    const proxiedSrc = `/api/movie/stream?url=${encodeURIComponent(src)}`;
+    const url = useProxy ? proxiedSrc : src;
 
     // 采集站的 m3u8 常不带扩展名（如 https://v.xxx.com/share/abc），
     // 不能只靠 .m3u8 后缀判断；只把明确的直链媒体格式交给 <video> 原生播放。
@@ -374,13 +381,24 @@ function CustomVideoPlayer({
         hlsRef.current = hls;
         hls.loadSource(url);
         hls.attachMedia(video);
-        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        hls.on(Hls.Events.MANIFEST_PARSED, (_: any, data: any) => {
+          // 流畅模式：直接锁最低档，先播起来再说（综艺等高码率片源尤其有效）
+          if (quality === 'low' && data?.levels?.length > 1) {
+            hls.currentLevel = 0;
+          }
           video.play().catch(() => {});
         });
         hls.on(Hls.Events.ERROR, (_: any, data: any) => {
           if (!data.fatal) return; // 非致命错误（个别分片超时）hls.js 会自己重试，不打扰用户
           // 网络类错误先让 hls.js 降级/恢复；恢复不了再提示换线路
           if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+            // 代理模式失败且没回退过 → 直连重试一次
+            if (useProxy && !proxyFallbackRef.current) {
+              proxyFallbackRef.current = true;
+              setUseProxy(false);
+              toast.info('加速线路未接通，已切换到直连');
+              return;
+            }
             hls.startLoad();
             toast.warning('网络波动，正在自动重试…');
           } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
@@ -403,7 +421,7 @@ function CustomVideoPlayer({
         hlsRef.current = null;
       }
     };
-  }, [src]);
+  }, [src, useProxy, quality]);
 
   // 视频事件监听
   useEffect(() => {
@@ -673,6 +691,18 @@ function CustomVideoPlayer({
 
           {/* 右侧 */}
           <div className="ml-auto flex items-center gap-3">
+            {/* 画质模式：流畅优先 / 自动 */}
+            <button
+              onClick={() => setQuality((q) => q === 'auto' ? 'low' : 'auto')}
+              className={`text-[11px] px-2 py-0.5 rounded border transition-colors ${
+                quality === 'low'
+                  ? 'border-sky-400/60 text-sky-300 bg-sky-400/10'
+                  : 'border-white/20 text-white/60 hover:text-white'
+              }`}
+              title={quality === 'low' ? '当前：流畅优先（低画质，加载更快）' : '当前：自动画质（按网速选档）'}
+            >
+              {quality === 'low' ? '流畅' : '自动'}
+            </button>
             {/* 倍速 */}
             <div className="relative">
               <button
