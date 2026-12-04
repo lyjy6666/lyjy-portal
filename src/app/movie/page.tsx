@@ -72,6 +72,7 @@ const COLLECTOR_PRESETS: { name: string; url: string; note: string }[] = [
   { name: '最大资源', url: 'https://api.zuidapi.com/api.php/provide/vod/', note: '12.1万部' },
   { name: '极速资源', url: 'https://jszyapi.com/api.php/provide/vod/', note: '10.7万部' },
   { name: '魔都资源', url: 'https://www.mdzyapi.com/api.php/provide/vod/', note: '8.6万部' },
+  { name: '火狐资源', url: 'https://hhzyapi.com/api.php/provide/vod', note: '新接入 · 聚合站' },
 ];
 
 // 播放线路：线路①用当前采集站直播（最快），线路②-⑩为 9 个预设采集站（多源兜底）
@@ -85,6 +86,7 @@ const PLAY_LINES: PlayLine[] = [
   { id: 'zuida', name: '⑤ 最大资源', type: 'collector', collectorUrl: 'https://api.zuidapi.com/api.php/provide/vod/' },
   { id: 'jisu', name: '⑥ 极速资源', type: 'collector', collectorUrl: 'https://jszyapi.com/api.php/provide/vod/' },
   { id: 'modu', name: '⑦ 魔都资源', type: 'collector', collectorUrl: 'https://www.mdzyapi.com/api.php/provide/vod/' },
+  { id: 'huohu', name: '⑧ 火狐资源', type: 'collector', collectorUrl: 'https://hhzyapi.com/api.php/provide/vod' },
 ];
 
 // 免责声明文本
