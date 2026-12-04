@@ -652,6 +652,9 @@ export default function MoviePage() {
 
   // 免责声明弹窗（每个会话首次进入显示一次）
   const [showDisclaimer, setShowDisclaimer] = useState(false);
+  const [readToEnd, setReadToEnd] = useState(false);   // 是否滚到条款底部
+  const [confirmStage, setConfirmStage] = useState(false); // 是否已点「我已阅读并理解」
+  const [agreed, setAgreed] = useState(false);         // 是否勾选同意
 
   // ============ 极简模式 & 线路测速 ============
   const toggleMinimalMode = () => {
@@ -794,6 +797,9 @@ export default function MoviePage() {
     if (typeof window === 'undefined') return;
     if (!sessionStorage.getItem(SESSION_KEY)) {
       setShowDisclaimer(true);
+      setReadToEnd(false);
+      setConfirmStage(false);
+      setAgreed(false);
     }
   }, []);
 
@@ -1620,7 +1626,6 @@ export default function MoviePage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setShowDisclaimer(false)}
           >
             <motion.div
               className="ds-window relative w-full max-w-2xl overflow-hidden rounded-2xl"
@@ -1636,13 +1641,6 @@ export default function MoviePage() {
               {/* 顶部一道光带 */}
               <div className="ds-rule" aria-hidden="true" />
 
-              <button
-                onClick={() => setShowDisclaimer(false)}
-                className="ds-close absolute right-5 top-5 z-10 flex h-8 w-8 items-center justify-center rounded-full transition-colors"
-                aria-label="关闭"
-              >
-                <i className="fa-solid fa-xmark text-sm" />
-              </button>
 
               {/* 头部 */}
               <header className="ds-head px-8 pb-6 pt-8">
@@ -1661,7 +1659,13 @@ export default function MoviePage() {
               </header>
 
               {/* 条款正文：长内容，独立滚动 */}
-              <div className="ds-body px-8">
+              <div
+                className="ds-body px-8"
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 24) setReadToEnd(true);
+                }}
+              >
                 <section className="ds-clause">
                   <span className="ds-num">01</span>
                   <div>
@@ -1706,22 +1710,41 @@ export default function MoviePage() {
                 </section>
               </div>
 
-              {/* 底部 */}
+              {/* 底部：先滚到底解锁 → 点「我已阅读并理解」→ 勾选同意 → 进入 */}
               <footer className="ds-foot px-8 py-6">
-                <p className="ds-contact">
-                  疑问与反馈：
-                  <a href="mailto:lyjy0505@qq.com" className="ds-mail">lyjy0505@qq.com</a>
-                </p>
-                <button
-                  onClick={() => {
-                    sessionStorage.setItem('movie_disclaimer_shown', '1');
-                    setShowDisclaimer(false);
-                  }}
-                  className="ds-accept"
-                >
-                  我已阅读并理解
-                  <i className="fa-solid fa-arrow-right text-xs" />
-                </button>
+                {!confirmStage ? (
+                  <>
+                    <p className={`ds-contact${readToEnd ? ' ds-ready' : ''}`}>
+                      {readToEnd ? '已读完全部条款，请确认' : '请向下滚动阅读全部条款后解锁'}
+                    </p>
+                    <button
+                      disabled={!readToEnd}
+                      onClick={() => setConfirmStage(true)}
+                      className="ds-accept"
+                    >
+                      我已阅读并理解
+                      <i className="fa-solid fa-arrow-right text-xs" />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <label className="ds-agree">
+                      <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+                      <span>我已阅读并同意以上全部条款</span>
+                    </label>
+                    <button
+                      disabled={!agreed}
+                      onClick={() => {
+                        sessionStorage.setItem('movie_disclaimer_shown', '1');
+                        setShowDisclaimer(false);
+                      }}
+                      className="ds-accept"
+                    >
+                      同意并进入
+                      <i className="fa-solid fa-arrow-right text-xs" />
+                    </button>
+                  </>
+                )}
               </footer>
             </motion.div>
           </motion.div>
