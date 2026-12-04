@@ -161,19 +161,18 @@ const COLLECTOR_PRESETS: {
   { name: '光速资源', url: 'https://api.guangsuapi.com/api.php/provide/vod/', note: '12万部', feature: '综合站，额外收录较多体育赛事直播与录像', speed: 'slow', ads: 'unknown' },
 ];
 
-// 播放线路：线路①用当前采集站直播（最快），线路②-⑩为 9 个预设采集站（多源兜底）
-// 切到采集站线路时，会用当前影片名去该站现搜，取 m3u8 播放
-// 一个站没片或失效，切另一个站即可，大幅提升可播率
+// 播放线路：全部为预设采集站，切到某线路时用影片名去该站现搜取 m3u8。
+// 一个站没片或失效，切另一个站即可，大幅提升可播率。
+// 线路编号与设置里的节点编号一一对应（①非凡 ②360 ③无尽 …）。
 const PLAY_LINES: PlayLine[] = [
-  { id: 'lzm3u8', name: '① 当前站', type: 'hls' },
-  { id: 'feifan', name: '② 非凡影视', type: 'collector', collectorUrl: 'http://ffzy5.tv/api.php/provide/vod/' },
-  { id: 'zy360', name: '③ 360资源', type: 'collector', collectorUrl: 'https://360zy.com/api.php/provide/vod/' },
-  { id: 'wujin', name: '④ 无尽资源', type: 'collector', collectorUrl: 'https://api.wujinapi.me/api.php/provide/vod/' },
-  { id: 'zuida', name: '⑤ 最大资源', type: 'collector', collectorUrl: 'https://api.zuidapi.com/api.php/provide/vod/' },
-  { id: 'jisu', name: '⑥ 极速资源', type: 'collector', collectorUrl: 'https://jszyapi.com/api.php/provide/vod/' },
-  { id: 'modu', name: '⑦ 魔都资源', type: 'collector', collectorUrl: 'https://www.mdzyapi.com/api.php/provide/vod/' },
-  { id: 'huohu', name: '⑧ 火狐资源', type: 'collector', collectorUrl: 'https://hhzyapi.com/api.php/provide/vod' },
-  { id: 'guangsu', name: '⑨ 光速资源', type: 'collector', collectorUrl: 'https://api.guangsuapi.com/api.php/provide/vod/' },
+  { id: 'feifan', name: '① 非凡影视', type: 'collector', collectorUrl: 'http://ffzy5.tv/api.php/provide/vod/' },
+  { id: 'zy360', name: '② 360资源', type: 'collector', collectorUrl: 'https://360zy.com/api.php/provide/vod/' },
+  { id: 'wujin', name: '③ 无尽资源', type: 'collector', collectorUrl: 'https://api.wujinapi.me/api.php/provide/vod/' },
+  { id: 'zuida', name: '④ 最大资源', type: 'collector', collectorUrl: 'https://api.zuidapi.com/api.php/provide/vod/' },
+  { id: 'jisu', name: '⑤ 极速资源', type: 'collector', collectorUrl: 'https://jszyapi.com/api.php/provide/vod/' },
+  { id: 'modu', name: '⑥ 魔都资源', type: 'collector', collectorUrl: 'https://www.mdzyapi.com/api.php/provide/vod/' },
+  { id: 'huohu', name: '⑦ 火狐资源', type: 'collector', collectorUrl: 'https://hhzyapi.com/api.php/provide/vod' },
+  { id: 'guangsu', name: '⑧ 光速资源', type: 'collector', collectorUrl: 'https://api.guangsuapi.com/api.php/provide/vod/' },
 ];
 
 // 免责声明文本
@@ -1012,11 +1011,11 @@ export default function MoviePage() {
     if (detail) void measureLines();
   }, [detail?.vod_id, measureLines]);
 
-  // 进入影视站弹出免责声明（每个会话首次进入弹一次）
+  // 进入影视站弹出免责声明：同意过一次就记住（localStorage），不再每次弹
   useEffect(() => {
-    const SESSION_KEY = 'movie_disclaimer_shown';
+    const KEY = 'movie_disclaimer_agreed';
     if (typeof window === 'undefined') return;
-    if (!sessionStorage.getItem(SESSION_KEY)) {
+    if (!localStorage.getItem(KEY)) {
       setShowDisclaimer(true);
       setReadToEnd(false);
       setAgreed(false);
@@ -1028,21 +1027,12 @@ export default function MoviePage() {
   }, [fetchMovies]);
 
   // ============ 派生数据：解析播放源 ============
-  // 采集站返回的 vod_play_from / vod_play_url 按 $$$ 分隔多个源
-  // 需求：移除"量子"源，接入 LZM3U8 源
-  // 注意：采集站返回的源名是拼音 "liangzi" 而非中文"量子"，需同时匹配
+  // 采集站返回的 vod_play_from / vod_play_url 按 $$$ 分隔多个源。
+  // removed：量子/LZM3U8 专属线路已下线，这里只取第一个有内容的源作为兜底。
   const parseEpisodes = (d: any): Episode[] => {
     if (!d) return [];
-    // 显式转字符串：d 是采集站原始 JSON，不能让 split 结果退化成 any
-    const playFromArr: string[] = String(d.vod_play_from || '').split('$$$');
     const playUrlArr: string[] = String(d.vod_play_url || '').split('$$$');
-    // 优先选 lzm3u8 源；找不到再取第一个非量子源
-    let validIdx = playFromArr.findIndex((name) => name.toLowerCase().includes('lzm3u8'));
-    if (validIdx === -1) {
-      validIdx = playFromArr.findIndex(
-        (name) => !name.includes('量子') && !name.toLowerCase().includes('liangzi')
-      );
-    }
+    const validIdx = playUrlArr.findIndex((u) => u && u.includes('$'));
     if (validIdx === -1 || !playUrlArr[validIdx]) return [];
     return playUrlArr[validIdx].split('#').map((item) => {
       const [name, url] = item.split('$');
@@ -1765,9 +1755,9 @@ export default function MoviePage() {
                 </p>
                 <div className="set-legend mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg px-3 py-2 text-[11px]">
                   <span className="text-slate-300"><i className="fa-solid fa-circle-info text-sky-400 mr-1.5" />站主实测：</span>
-                  <span className="flex items-center gap-1"><span className="set-badge is-fast">快</span><span className="text-slate-400">① ② ③ ⑦</span></span>
-                  <span className="flex items-center gap-1"><span className="set-badge is-ad">有广告</span><span className="text-slate-400">③ ⑦</span></span>
-                  <span className="flex items-center gap-1"><span className="set-badge is-clean">无广告</span><span className="text-slate-400">① ②</span></span>
+                  <span className="flex items-center gap-1"><span className="set-badge is-fast">快</span><span className="text-slate-400">① ② ⑥</span></span>
+                  <span className="flex items-center gap-1"><span className="set-badge is-ad">有广告</span><span className="text-slate-400">② ⑥</span></span>
+                  <span className="flex items-center gap-1"><span className="set-badge is-clean">无广告</span><span className="text-slate-400">①</span></span>
                   <span className="text-slate-500">其余较慢 · 播放页已自动解析</span>
                 </div>
               </header>
@@ -2020,7 +2010,7 @@ export default function MoviePage() {
                 <button
                   disabled={!readToEnd || !agreed}
                   onClick={() => {
-                    sessionStorage.setItem('movie_disclaimer_shown', '1');
+                    localStorage.setItem('movie_disclaimer_agreed', '1');
                     setShowDisclaimer(false);
                   }}
                   className="ds-accept"
