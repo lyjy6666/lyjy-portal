@@ -44,10 +44,20 @@ export const HOMEWORK_PRO_HIGHLIGHT_TITLE: Record<string, string> = {
 
 export const HOMEWORK_PRO_RELEASES: Release[] = [
   {
+    version: 'Pro V0.4',
+    date: '2026.12.05',
+    tag: '体验更新',
+    latest: true,
+    items: [
+      '离线改动同步可见：顶栏显示待同步条数，可手动重试；同步失败会明确提示，不再静默堆积',
+      '长清单渐进渲染：每个分组先显示 50 条，需要时再展开，筛选排序更流畅',
+      '导入更聪明：粘贴文本自动识别日期、优先级与预计时长，导入即设好截止时间',
+    ],
+  },
+  {
     version: 'Pro V0.3',
     date: '2026.11.15',
     tag: '体验更新',
-    latest: true,
     items: [
       '新增第 ② 套视觉主题「黑白科技」：黑白基底 + 科技蓝点缀，克制极简',
       '下线「侧栏 · 工作台」布局，统一为「速览 · 双栏」',
