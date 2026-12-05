@@ -25,15 +25,15 @@ export const BASE_DAILY_BUDGET: Record<ModelKey, number> = {
   B: 30_000,
 };
 
-/** 当前生效的每日额度 = 基础 ×3（用量狂欢活动）；活动结束由站主手动调回基础值 */
+/** 当前生效的每日额度 = 基础 ×5（用量狂欢活动，延长至 12.31）；活动结束由站主手动调回基础值 */
 export const DAILY_BUDGET: Record<ModelKey, number> = {
-  A: BASE_DAILY_BUDGET.A * 3, // 30,000
-  B: BASE_DAILY_BUDGET.B * 3, // 90,000
+  A: BASE_DAILY_BUDGET.A * 5, // 50,000
+  B: BASE_DAILY_BUDGET.B * 5, // 150,000
 };
 
 /** 试行期活动文案：只做展示，不感知日期，站主到时候会通知调回 */
-export const USAGE_PROMO = 'Pro 版刚发布，用量狂欢，翻三倍，持续到 12.18';
-export const USAGE_PROMO_DETAIL = '基础每日 1 万 / 3 万 tokens，活动期翻三倍为 3 万 / 9 万。';
+export const USAGE_PROMO = 'Pro 版刚发布，用量狂欢，翻五倍，持续到 12.31';
+export const USAGE_PROMO_DETAIL = '基础每日 1 万 / 3 万 tokens，活动期翻五倍为 5 万 / 15 万。';
 
 export type AiUsage = {
   /** YYYY-MM-DD，跨天自动归零 */

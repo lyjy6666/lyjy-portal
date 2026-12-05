@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Sparkles, ArrowRight, Camera, Gauge, CalendarRange, PenLine, MessagesSquare } from 'lucide-react';
 import { useSkin } from '../../skins/skin';
 
@@ -43,6 +43,10 @@ const FEATURES = [
 export function IntroSplash() {
   const { motion } = useSkin();
   const [mounted, setMounted] = useState(false);
+  /** 三个阶段的定时器统一收口，任何关闭路径都要清空，否则残留定时器会把已关掉的弹窗又设回 out */
+  const timersRef = useRef<number[]>([]);
+  /** 一旦用户关闭，整个组件生命周期内不再重启定时器 */
+  const finishedRef = useRef(false);
   const [phase, setPhase] = useState<Phase>('wave');
   /** AI 按钮的真实矩形：光波的起始形状与它完全一致（胶囊） */
   const [box, setBox] = useState({ x: 30, y: 18, w: 70, h: 24 });
@@ -58,14 +62,16 @@ export function IntroSplash() {
   }, [mounted, phase]);
 
   useEffect(() => {
+    // 已经关掉就不要因为 motion 变化重跑 effect 又把弹窗拉起来
+    if (finishedRef.current) return;
     // 用户点过「以后都跳过介绍」后，之后每次进站都不再播放
     try {
-      if (localStorage.getItem(SKIP_INTRO_KEY) === '1') { setPhase('done'); return; }
+      if (localStorage.getItem(SKIP_INTRO_KEY) === '1') { finishedRef.current = true; setPhase('done'); return; }
     } catch { /* 隐私模式下 localStorage 不可用，照常播放 */ }
 
     // motion 会在挂载后由 media query 同步；为 false 时必须显式收尾，
     // 否则会留下一个没有计时器、光波也不会动的死层
-    if (!motion) { setPhase('done'); return; }
+    if (!motion) { finishedRef.current = true; setPhase('done'); return; }
 
     const el = document.querySelector<HTMLElement>('.hw-ai-mark');
     const rect = el?.getBoundingClientRect();
@@ -75,18 +81,31 @@ export function IntroSplash() {
     setOrigin({ x: b.left + b.width / 2, y: b.top + b.height / 2 });
     setMounted(true);
 
-    const t1 = window.setTimeout(() => setPhase('show'), WAVE_MS);
-    const t2 = window.setTimeout(() => setPhase('out'), WAVE_MS + INTRO_MS);
-    const t3 = window.setTimeout(() => setPhase('done'), WAVE_MS + INTRO_MS + OUT_MS);
-    return () => { window.clearTimeout(t1); window.clearTimeout(t2); window.clearTimeout(t3); };
+    timersRef.current = [
+      window.setTimeout(() => setPhase('show'), WAVE_MS),
+      window.setTimeout(() => setPhase('out'), WAVE_MS + INTRO_MS),
+      window.setTimeout(() => setPhase('done'), WAVE_MS + INTRO_MS + OUT_MS),
+    ];
+    return () => {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+    };
   }, [motion]);
+
+  /** 清掉所有阶段定时器。关闭/跳过时必须调用，否则 t2/t3 会在几秒后把 phase 从 done 改回 out，造成「关掉又闪一下」 */
+  const clearTimers = () => {
+    finishedRef.current = true;
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  };
 
   if (!mounted || phase === 'done') return null;
 
-  const skip = () => setPhase('done');
+  const skip = () => { clearTimers(); setPhase('done'); };
   /** 「以后都跳过介绍」：写入本地标记，之后每次进站都不再播放 */
   const skipForever = () => {
     try { localStorage.setItem(SKIP_INTRO_KEY, '1'); } catch { /* 隐私模式忽略 */ }
+    clearTimers();
     setPhase('done');
   };
 
