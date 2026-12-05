@@ -152,6 +152,10 @@ type ProContextValue = {
   loading: boolean;
   error: string | null;
   offline: boolean;
+  /** 离线队列里还没同步成功的改动条数 */
+  pendingCount: number;
+  /** 手动重试同步（网络恢复但自动同步失败时可用） */
+  retryPending: () => Promise<void>;
   refresh: () => Promise<void>;
 
   addTask: (text: string, dueDate: string | null, meta?: Partial<ProMeta>) => Promise<boolean>;
@@ -202,6 +206,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserInfo | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
 
   const [layout, setLayoutState] = useState<LayoutId>('B');
   const [focusTaskId, setFocusTaskId] = useState<number | null>(null);
@@ -348,6 +353,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
     const list = readScoped<SyncOp[]>(uidOf(userRef.current), KEYS.outbox, []);
     list.push({ ...op, id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, createdAt: Date.now(), retries: 0 });
     writeScoped(uidOf(userRef.current), KEYS.outbox, list);
+    setPendingCount(list.length);
     toast.info('当前离线，改动已暂存，联网后自动同步');
   }, []);
 
@@ -386,13 +392,32 @@ export function ProProvider({ children }: { children: ReactNode }) {
       }
     }
     writeScoped(id, KEYS.outbox, rest);
+    setPendingCount(rest.length);
     await refresh();
     if (rest.length < ops.length) toast.success(`已同步 ${ops.length - rest.length} 条离线改动`);
+    // 重试多次仍失败：明确告知，不再静默堆积
+    if (rest.length > 0 && rest.some((op) => op.retries >= 3)) {
+      toast.warning(`还有 ${rest.length} 条改动没同步成功，可在顶部点击重试`);
+    }
   }, [refresh]);
 
   useEffect(() => {
     if (!offline && user?.token) void flushOutbox();
   }, [offline, user?.token, flushOutbox]);
+
+  // 初始化未同步数量，并跟随其它标签页的写入同步
+  useEffect(() => {
+    const sync = () => setPendingCount(readScoped<SyncOp[]>(uidOf(userRef.current), KEYS.outbox, []).length);
+    sync();
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+
+  const retryPending = useCallback(async () => {
+    if (offline) { toast.warning('当前离线，联网后再试'); return; }
+    if (!userRef.current?.token) { toast.warning('请先登录后再同步'); return; }
+    await flushOutbox();
+  }, [offline, flushOutbox]);
 
   // --- 通用回滚辅助 ---
   const rollback = useCallback((snapshot: ProTask[], err: unknown) => {
@@ -633,18 +658,50 @@ export function ProProvider({ children }: { children: ReactNode }) {
   const importText = useCallback(async (text: string, dueDate: string | null = null): Promise<boolean> => {
     const parsed = parseImportText(text);
     if (parsed.error || !parsed.lines.length) { toast.error(parsed.error ?? '没有可导入的作业'); return false; }
+    // 逐条创建，把文本里识别出的日期/优先级/预计时长一起写进去；
+    // 整批失败时回退到原来的 importLines（只写纯文本），保证导入不会完全不可用。
+    const items = parsed.items.map((it) => ({
+      text: it.text,
+      dueDate: it.dueDate ?? dueDate,
+      meta: makeMeta({
+        ...(it.priority ? { priority: it.priority } : {}),
+        ...(it.estimateMin ? { estimateMin: it.estimateMin } : {}),
+      }),
+    }));
+    const result = await runBatch(
+      items,
+      (it) => tasksApi.create(it.text, it.dueDate),
+      6,
+    );
+    if (result.ok.length) {
+      const created: ProTask[] = [];
+      for (const entry of result.ok) {
+        const patch = entry.item.meta;
+        for (const raw of entry.result) {
+          const task = { ...normalizeBaseTask(raw), meta: { ...makeMeta(), ...patch } } as ProTask;
+          created.push(task);
+          // create 接口只接文本与日期，优先级/预计时长用 meta 接口补写
+          if (patch.priority || patch.estimateMin) void patchMeta(task.id, patch);
+        }
+      }
+      dispatch({ type: 'setAll', tasks: [...created, ...stateRef.current.tasks] });
+    }
+    if (result.failed.length === 0) {
+      const withDate = items.filter((i) => i.dueDate).length;
+      toast.success(`已导入 ${items.length} 条作业${withDate ? `，识别到 ${withDate} 个截止日期` : ''}`);
+      return true;
+    }
     try {
-      const created = await tasksApi.importLines(parsed.lines, dueDate);
-      const tasks = created.map((raw) => ({ ...normalizeBaseTask(raw), meta: makeMeta() } as ProTask));
+      const fallback = await tasksApi.importLines(parsed.lines, dueDate);
+      const tasks = fallback.map((raw) => ({ ...normalizeBaseTask(raw), meta: makeMeta() } as ProTask));
       dispatch({ type: 'setAll', tasks: [...tasks, ...stateRef.current.tasks] });
-      toast.success(`已导入 ${tasks.length} 条作业`);
+      toast.success(`已按纯文本导入 ${tasks.length} 条作业`);
       return true;
     } catch (err) {
-      // 返回 false：调用方保留粘贴的原文，用户可以重试，不会白输一遍
       toast.error(err instanceof ApiError ? err.message : '导入失败');
       return false;
     }
-  }, []);
+  }, [patchMeta]);
 
   const importPlan = useCallback(async (
     items: { text: string; dueDate: string | null }[],
@@ -741,7 +798,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
 
   const value: ProContextValue = {
     user, authReady, login, register, logout,
-    tasks: state.tasks, loading: state.loading, error: state.error, offline, refresh,
+    tasks: state.tasks, loading: state.loading, error: state.error, offline, pendingCount, retryPending, refresh,
     addTask, patchTask, patchMeta, removeTask, toggleDone, togglePin,
     batchDelete, batchPin, batchReschedule, importText, importPlan,
     layout, setLayout, focusTaskId, setFocusTaskId,

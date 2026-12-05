@@ -195,3 +195,22 @@
   --hw-subject-4: #7c93b8; --hw-subject-5: #9aa8bd; --hw-subject-6: #5b87c5;
   --hw-subject-7: #8b9dc9; --hw-subject-8: #6f8bb0;
 }
+
+/* 离线待同步角标 */
+.hw-pending {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  padding: 5px 10px; border-radius: 999px; cursor: pointer;
+  color: var(--primary); border: 1px solid var(--primary);
+  background: var(--accent); font-size: 12px;
+  transition: filter .2s;
+}
+.hw-pending:hover { filter: brightness(.95); }
+
+/* 列表渐进渲染：展开更多 */
+.hw-loadmore {
+  display: block; width: 100%; cursor: pointer; padding: 10px;
+  color: var(--muted-foreground); font-size: 12px; text-align: center;
+  border-top: 1px solid var(--hw-rule);
+  transition: color .2s, background .2s;
+}
+.hw-loadmore:hover { color: var(--foreground); background: var(--accent); }

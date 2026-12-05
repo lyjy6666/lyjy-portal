@@ -18,9 +18,9 @@ const tasks: ProTask[] = [
 
 describe('parseImportText', () => {
   it('按行切分、去空行、统一 CRLF', () => {
-    expect(parseImportText('语文背诵\r\n\n  数学试卷  \r\n英语听力')).toEqual({
-      lines: ['语文背诵', '数学试卷', '英语听力'],
-    });
+    expect(parseImportText('语文背诵\r\n\n  数学试卷  \r\n英语听力').lines).toEqual([
+      '语文背诵', '数学试卷', '英语听力',
+    ]);
   });
 
   it('空内容 / 超长内容明确报错', () => {
@@ -31,6 +31,31 @@ describe('parseImportText', () => {
   it('超过 200 行截断，避免一次灌爆清单', () => {
     const text = Array.from({ length: 250 }, (_, i) => `作业${i}`).join('\n');
     expect(parseImportText(text).lines).toHaveLength(200);
+  });
+
+  it('识别日期、优先级与预计时长，并从正文里去掉这些标记', () => {
+    const now = new Date(2026, 10, 6, 12, 0); // 2026-11-06 周五
+    const { items } = parseImportText(
+      '明天交数学试卷 预计 30 分钟\n12-20 英语听力考试（重要）\n[x] 周五背诵古诗\n不急的阅读作业',
+      5000,
+      now,
+    );
+    expect(items[0].dueDate).toBe('2026-11-07');
+    expect(items[0].estimateMin).toBe(30);
+    expect(items[0].text).toBe('交数学试卷');
+    expect(items[1].dueDate).toBe('2026-12-20');
+    expect(items[1].priority).toBe('high');
+    expect(items[1].text).toBe('英语听力考试');
+    expect(items[2].dueDate).toBe('2026-11-13');
+    expect(items[3].priority).toBe('low');
+    expect(items[3].text).toBe('阅读作业');
+  });
+
+  it('认不出的日期返回 null，作业名保持原样', () => {
+    const { items } = parseImportText('随便写点什么\n2026-02-30 不可能的日期');
+    expect(items[0].dueDate).toBeNull();
+    expect(items[0].text).toBe('随便写点什么');
+    expect(items[1].text).toContain('不可能的日期');
   });
 });
 

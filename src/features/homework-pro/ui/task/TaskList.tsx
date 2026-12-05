@@ -7,10 +7,17 @@ import { GroupHeader, EmptyState, Skeleton } from '../common/bits';
 import { readDragTaskId } from '../common/interaction';
 import { TaskRow } from './TaskRow';
 
+/** 单个分组默认渲染条数：上百条时避免一次挂载上千行 DOM 导致筛选/排序掉帧 */
+const PAGE_SIZE = 50;
+
 export function TaskList() {
   const { groups, loading, tasks, filtered, patchMeta, filter, setFilter, settings } = usePro();
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [showCompleted, setShowCompleted] = useState(true);
+  /** 已点「展开全部」的分组（含 completed 伪分组）；不常驻的组保持折叠 */
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+
+  const expand = (id: string) => setExpanded((prev) => new Set(prev).add(id));
 
   const toggle = (id: string) => {
     const next = new Set(collapsed);
@@ -80,7 +87,14 @@ export function TaskList() {
                   onDrop(group.id, raw ? Number(raw) : null, e);
                 }}
               >
-                {group.tasks.map((task) => <TaskRow key={task.id} task={task} />)}
+                {(expanded.has(group.id) ? group.tasks : group.tasks.slice(0, PAGE_SIZE)).map((task) => (
+                  <TaskRow key={task.id} task={task} />
+                ))}
+                {!expanded.has(group.id) && group.tasks.length > PAGE_SIZE && (
+                  <button type="button" className="hw-loadmore" onClick={() => expand(group.id)}>
+                    还有 {group.tasks.length - PAGE_SIZE} 条 · 展开全部
+                  </button>
+                )}
               </div>
             )}
           </section>
@@ -111,7 +125,14 @@ export function TaskList() {
               {filter.status === 'completed' ? '显示全部' : '只看已完成'}
             </button>
           </div>
-          {showCompleted && completed.map((task) => <TaskRow key={task.id} task={task} />)}
+          {showCompleted && (expanded.has('completed') ? completed : completed.slice(0, PAGE_SIZE)).map((task) => (
+            <TaskRow key={task.id} task={task} />
+          ))}
+          {showCompleted && !expanded.has('completed') && completed.length > PAGE_SIZE && (
+            <button type="button" className="hw-loadmore" onClick={() => expand('completed')}>
+              还有 {completed.length - PAGE_SIZE} 条 · 展开全部
+            </button>
+          )}
         </section>
       )}
 

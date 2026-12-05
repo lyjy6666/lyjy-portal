@@ -328,12 +328,24 @@ export function TopBar({
   minimal?: boolean;
   showBrand?: boolean;
 }) {
-  const { openDialog, offline, user } = usePro();
+  const { openDialog, offline, pendingCount, retryPending, user } = usePro();
   return (
     <header className="hw-topbar">
       {showBrand && <Brand compact />}
       <div className="min-w-0 flex-1"><SearchBox searchRef={searchRef} /></div>
       {offline && <span className="hw-chip hw-overdue hidden sm:inline-flex">离线</span>}
+      {pendingCount > 0 && (
+        <button
+          type="button"
+          className="hw-chip hw-pending"
+          title={`有 ${pendingCount} 条改动等待同步，点击重试`}
+          onClick={() => void retryPending()}
+        >
+          <i className="fa-solid fa-rotate-right" />
+          <span className="hidden sm:inline">{pendingCount} 条待同步</span>
+          <span className="sm:hidden">{pendingCount}</span>
+        </button>
+      )}
       <button type="button" className="hw-btn shrink-0" data-variant="primary"
         onClick={() => openDialog('capture')} title="拍照 / 说一句话 / AI 解析记作业">
         <Plus size={16} /> <span className="hidden sm:inline">记作业</span>
