@@ -95,11 +95,11 @@ export const HOMEWORK_PRO_RELEASES: Release[] = [
 
 /** 下一版预告：与已发布版本分开渲染，明确是计划中的内容 */
 export const HOMEWORK_PRO_PREVIEW = {
-  version: 'Pro V0.4',
-  title: '更多 AI 功能',
+  version: 'Pro V0.5',
+  title: 'AI 问答与导入体验继续打磨',
   items: [
-    'AI 问答持续增强：更多题型与学科适配',
-    '更多 AI 功能持续接入',
+    'AI 问答支持更多题型与学科适配',
+    '批量导入继续增强：识别更多日期格式与复杂作业描述',
   ],
   note: '以上为计划内容，具体功能以上线版本为准。',
 } as const;

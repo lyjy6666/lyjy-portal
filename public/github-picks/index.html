@@ -653,6 +653,26 @@ const PROJECTS = [
     highlights:["完全离线转录，语音数据不出本机，隐私优先","按住说话 / 点击切换两种模式，快捷键可自定义","Whisper 多规格模型（GPU 加速）或 Parakeet V3（CPU 友好、自动识别语言）","开源 MIT，跨平台，支持在任意输入框直接粘贴"],
     readme:["从 Release 页下载安装包，macOS 可用 Homebrew、Windows 可用 winget。","首次启动需授予麦克风与辅助功能权限。","在设置中配置习惯的快捷键后即可使用。","转录基于本地模型，VAD 用 Silero 过滤静音。"],
     install:"winget install cjpais.Handy（Windows）/ brew install --cask handy（macOS）"
+  },
+  {
+    id:"freebie-radar", category:"devtools", owner:"ZiChuanLan", name:"freebie-radar", repo:"freebie-radar", featured:true, addedAt:"2026-12-05",
+    lang:"TypeScript", license:"MIT", stars:3801, homepage:"https://github.com/ZiChuanLan/freebie-radar",
+    tags:["信息聚合","自动化","AI"],
+    summary:"自托管的白嫖与资讯雷达：上百个源定时采集，AI 二审过滤假福利，按频道推送。",
+    intro:"freebie-radar 把散落在上百个站点、RSS 与 Telegram 频道里的免费福利、好价、开源项目与资讯聚合到一处，再用规则初筛加 AI 语义定级，把「真福利」和付费推广、抽奖、引流内容分开。\n\n它默认是一个自托管工作台：Docker 一条命令跑起来，结果在本地 Web 界面分频道呈现，也可以推送到 Telegram。每条内容带内容形态、垂直领域、获取方式三组独立标签，噪音因此变成有标注的信息。",
+    highlights:["100+ 内置源，支持自定义 RSS 与本地回环采集器","规则初筛 + AI 二审：把抽奖/试用/推广与可直接领取的真福利隔开","内容形态、领域、获取方式三个正交标签，频道自由切","Docker Compose 开箱即用，数据存本地 SQLite，MIT 协议"],
+    readme:["git clone 后 docker compose up -d --build，默认监听 8788 端口。","管理区的策略配置支持热修改，无需重启服务。","可选配置 Telegram 推送与 FlareSolverr 应对 Cloudflare 站点。","源码运行需要 Node.js 22.5+ 与 pnpm 10。"],
+    install:"git clone https://github.com/ZiChuanLan/freebie-radar.git\ncd freebie-radar && docker compose up -d --build"
+  },
+  {
+    id:"argus", category:"desktop", owner:"Ray-lea", name:"Argus", repo:"Argus", featured:true, addedAt:"2026-12-05",
+    lang:"Rust", license:"AGPL-3.0", stars:4503, homepage:"https://github.com/Ray-lea/Argus",
+    tags:["系统工具","任务管理器","Rust"],
+    summary:"用 Rust 与 GPUI 重写的现代 Windows 任务管理器，界面精致、性能轻量。",
+    intro:"Argus 是一个用 Rust 和 GPUI Kit 从零构建的 Windows 任务管理器。它瞄准的是系统自带任务管理器那套陈旧的界面与交互：用更现代的排版、更清晰的信息层级和更流畅的响应，重新做一遍进程监控这件事。\n\n项目 2026 年 10 月开源，短时间内收获数千 Star，是 Rust 桌面生态里少见的「实用型」作品——不是演示 Demo，而是真能替代日常工具的应用。",
+    highlights:["Rust + GPUI Kit 构建，原生性能与精致界面兼得","针对 Windows 的现代任务管理器体验，信息层级更清晰","开源 AGPL-3.0，可自行构建与二次开发","活跃维护，社区反馈响应快"],
+    readme:["前往仓库 Release 页下载 Windows 安装包。","源码构建需要 Rust 工具链，克隆后 cargo build --release。","目前面向 Windows 平台，其他系统可关注仓库进展。","遇到问题可在 Issues 反馈，作者与社区活跃。"],
+    install:"前往 https://github.com/Ray-lea/Argus/releases 下载最新版"
   }
 ];
 
