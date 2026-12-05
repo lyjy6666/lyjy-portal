@@ -79,7 +79,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-/** 存信：同一个用户名重复提交就是覆盖（未到期前可以改） */
+/** 存信：一个用户名只能封存一封信，已经用过的名字直接拒绝（409） */
 export async function POST(request: NextRequest) {
   let body: unknown;
   try {

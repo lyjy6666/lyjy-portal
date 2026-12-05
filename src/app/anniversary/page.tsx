@@ -1,24 +1,26 @@
 import type { Metadata } from 'next';
-import StarLog from '@/components/anniversary/StarLog';
+import AnniversaryStory from '@/components/anniversary/Story';
 import Preparation from '@/components/anniversary/Preparation';
+import { ARCHIVE, ANNIVERSARY_DAY, isAnniversaryOpen } from '@/data/anniversary';
+import { formatDate } from '@/data/anniversaryDates';
 
-/** 线上默认关闭：只有显式设置 NEXT_PUBLIC_ANNIVERSARY_OPEN=1 才展示完整内容 */
-const opened = process.env.NEXT_PUBLIC_ANNIVERSARY_OPEN === '1';
+/** 开没开放按服务器时间逐个请求判断，这一页不预先生成 */
+export const dynamic = 'force-dynamic';
 
-/** 关闭时连标题一起换，避免占位页露出「星图 / 时光机」的字样 */
+/** 关闭时连标题一起换，避免占位页露出「星轨 / 时光机」的字样 */
 export function generateMetadata(): Metadata {
-  if (!opened) {
+  if (!isAnniversaryOpen()) {
     return {
       title: '500 · 纪念日筹备中',
-      description: '此处正在筹备 500 天纪念日，2026.12.18 见。',
+      description: `此处正在筹备 500 天纪念日，${formatDate(ANNIVERSARY_DAY)} 见。`,
     };
   }
   return {
-    title: '500 · 星图',
-    description: '把 500 天压成一条轨道：36 个存档、4 条产品线、1 次合并、23 个入口。真实数据，不是模拟统计。',
+    title: '500 · 星轨',
+    description: `把 500 天画成一条线：${ARCHIVE.snapshots} 个存档、${ARCHIVE.lines} 条产品线、1 次合并、${ARCHIVE.services} 个入口。全部来自真实存档。`,
   };
 }
 
 export default function AnniversaryRoute() {
-  return opened ? <StarLog /> : <Preparation />;
+  return isAnniversaryOpen() ? <AnniversaryStory /> : <Preparation />;
 }

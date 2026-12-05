@@ -1,4 +1,6 @@
-export const ANNIVERSARY_DAY = '2026-12-18';
+import { ANNIVERSARY_DAY, formatDate } from '@/data/anniversaryDates';
+
+export { ANNIVERSARY_DAY };
 
 export type AnniversaryPhase = {
   /** 距纪念日的天数，负数表示已过去 */
@@ -12,12 +14,13 @@ export type AnniversaryPhase = {
 };
 
 /**
- * 相对 500 天（2026-12-18）的三阶段口径，首页胶囊与纪念日页共用。
- * 用上海时区按天比较，避免服务端 / 客户端时区差异导致 hydration 不一致。
+ * 相对 500 天的三阶段口径，首页胶囊、当天弹窗与筹备页共用。
+ * 按上海时区比较，避免服务端 / 客户端时区差异导致 hydration 不一致。
+ * 日期只在 data/anniversaryDates.ts 定义一次；传入 now 就按那个时刻算（筹备页用的是服务器时间）。
  */
-export function getAnniversaryPhase(): AnniversaryPhase | null {
+export function getAnniversaryPhase(now: number = Date.now()): AnniversaryPhase | null {
   try {
-    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
+    const today = new Date(now).toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
     const target = new Date(`${ANNIVERSARY_DAY}T00:00:00+08:00`).getTime();
     const current = new Date(`${today}T00:00:00+08:00`).getTime();
     const days = Math.round((target - current) / 86_400_000);
@@ -29,7 +32,7 @@ export function getAnniversaryPhase(): AnniversaryPhase | null {
         value: String(days),
         tail: '天',
         title: '距离 500 天纪念日还有：',
-        text: '把本机时间对准下面的北京时间，误差都在 5 分钟内即可。',
+        text: `${formatDate(ANNIVERSARY_DAY)} 零点开放。`,
       };
     }
     if (days === 0) {
@@ -39,7 +42,7 @@ export function getAnniversaryPhase(): AnniversaryPhase | null {
         value: '今天',
         tail: '',
         title: '500 天纪念日 · 今天：',
-        text: '就是今天。确认本机时间无误后，往下看这一路留下的东西。',
+        text: '就是今天。',
       };
     }
     return {
@@ -47,8 +50,8 @@ export function getAnniversaryPhase(): AnniversaryPhase | null {
       lead: '已陪伴',
       value: String(500 - days),
       tail: '天',
-        title: '500 天纪念日已过去：',
-        text: '纪念日正式开放，往下的星图、时光机和时间胶囊都可以慢慢看了。',
+      title: '500 天纪念日已过去：',
+      text: '',
     };
   } catch {
     return null;

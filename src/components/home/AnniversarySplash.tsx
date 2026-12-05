@@ -1,22 +1,67 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-const KEY = 'lyjy_500_20261218_seen';
+import '@fontsource-variable/noto-serif-sc';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { CURRENT_VERSION } from '@/components/home/VersionDialog';
+import { ARCHIVE, PORTAL_VERSIONS, SITE_START } from '@/data/anniversary';
+import { ANNIVERSARY_DAY } from '@/data/anniversaryDates';
+import { formatDate } from '@/data/anniversaryDates';
+import { anniversaryFontVars } from '@/components/anniversary/fonts';
+import shellStyles from '@/components/anniversary/Shell.module.css';
+import ui from '@/components/anniversary/ui.module.css';
+import styles from './AnniversarySplash.module.css';
+
+/** 看过一次就不再自动弹出；键名里带着日期，换日子自然失效 */
+const KEY = `lyjy_500_${ANNIVERSARY_DAY.replaceAll('-', '')}_seen`;
+
+/** 纪念日当天在首页弹出一次的全屏邀请，沿用纪念日页面的视觉 */
 export default function AnniversarySplash() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
-    if (today !== '2026-12-18') return;
-    try { if (localStorage.getItem(KEY)) return; } catch { /* 无存储时本次仍可看 */ }
+    if (today !== ANNIVERSARY_DAY) return;
+    try {
+      if (localStorage.getItem(KEY)) return;
+    } catch {
+      /* 无存储时本次仍可看 */
+    }
     // 手机说明先显示，避免两个全屏层互相争抢。
     const timer = window.setTimeout(() => setOpen(true), 1800);
     return () => window.clearTimeout(timer);
   }, []);
-  const close = () => { setOpen(false); try { localStorage.setItem(KEY, '1'); } catch { /* 仍允许关闭 */ } };
-  return <Dialog open={open} onOpenChange={value => { if (!value) close(); }}><DialogContent className="bg-stone-900 text-stone-100 border-stone-600 sm:max-w-xl">
-    <span className="text-8xl font-serif text-amber-200" aria-hidden="true">500.</span>
-    <DialogTitle>500 天，回去看一眼。</DialogTitle><DialogDescription className="text-stone-300">从 2025.08.04 的第一张主页，到今天的 V7.0。十三台旧机器都还能启动，六代线上门户也都还在。</DialogDescription>
-    <Link href="/anniversary" onClick={close} className="border border-amber-200 px-5 py-3 text-center text-amber-100">进入 500 天星图</Link><button type="button" onClick={close}>这次先跳过</button>
-  </DialogContent></Dialog>;
+  const close = () => {
+    setOpen(false);
+    try {
+      localStorage.setItem(KEY, '1');
+    } catch {
+      /* 仍允许关闭 */
+    }
+  };
+  return (
+    <Dialog open={open} onOpenChange={(value) => { if (!value) close(); }}>
+      <DialogContent className={`${anniversaryFontVars} ${shellStyles.shell} ${styles.dialog}`}>
+        <p className={styles.kicker}>
+          <span aria-hidden="true">500</span> 天 · {formatDate(ANNIVERSARY_DAY)}
+        </p>
+        <span className={styles.num} aria-hidden="true">
+          500
+        </span>
+        <DialogTitle className={styles.title}>500 天，回去看一眼。</DialogTitle>
+        <DialogDescription className={styles.desc}>
+          从 {formatDate(SITE_START)} 的第一张主页，到今天的 {CURRENT_VERSION}。{ARCHIVE.playable} 台旧机器都还能启动，
+          另有 {PORTAL_VERSIONS.length} 个线上版本留了截图。
+        </DialogDescription>
+        <div className={styles.actions}>
+          <Link href="/anniversary" onClick={close} className={`${ui.btn} ${ui.gold}`}>
+            进入 500 天星轨
+            <span className={ui.arrow} aria-hidden="true">→</span>
+          </Link>
+          <button type="button" onClick={close} className={styles.skip}>
+            这次先跳过
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
 }

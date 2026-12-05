@@ -1,0 +1,308 @@
+/* ===== 底部居中的控制条 ===== */
+
+.dock {
+  position: fixed;
+  left: 50%;
+  bottom: max(20px, calc(env(safe-area-inset-bottom) + 14px));
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  /* 按内容定宽：靠 left: 50% 定位的元素，浏览器默认只给它右半边的宽度，窄屏上文字会被挤成两行 */
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  min-height: 48px;
+  padding: 0 7px;
+  translate: -50% 0;
+  border: 1px solid var(--an-line-strong);
+  border-radius: 9999px;
+  background: rgb(6 10 18 / 84%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 7%),
+    0 20px 54px -20px rgb(0 0 0 / 95%);
+  backdrop-filter: blur(14px);
+}
+
+/* 还没播：一枚播放键 */
+.start {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 20px 0 7px;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  color: var(--an-ink);
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.25s ease;
+}
+
+.start:hover {
+  background: rgb(255 255 255 / 6%);
+}
+
+.start b {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.meta {
+  color: var(--an-ink-3);
+  font: 500 12px/1 var(--an-mono);
+  letter-spacing: 0.06em;
+}
+
+.badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fde68a, #fbbf24 60%, #f59e0b);
+  color: #1c1303;
+  box-shadow: 0 6px 18px -6px rgb(251 191 36 / 70%);
+}
+
+/* 一圈慢慢散开的光，提醒这里可以点 */
+.badge::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 1px solid rgb(252 211 77 / 70%);
+  border-radius: 50%;
+  animation: halo 2.8s ease-out infinite;
+  pointer-events: none;
+}
+
+.badge svg,
+.ctaIcon svg {
+  margin-left: 1px;
+}
+
+@keyframes halo {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  70%,
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+/* 播放中：十格进度 */
+.bar {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 12px;
+  padding: 0 8px 0 12px;
+}
+
+/* 很窄的屏幕放不下十格：格子可以缩，别的都不能 */
+.segs {
+  display: flex;
+  min-width: 0;
+  gap: 4px;
+}
+
+.seg {
+  position: relative;
+  width: clamp(14px, 2.4vw, 28px);
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  cursor: pointer;
+}
+
+.seg::before {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--an-line-strong);
+  transform: translateY(-50%);
+  transition: background 0.25s ease;
+}
+
+.seg:hover::before {
+  background: rgb(182 194 213 / 58%);
+}
+
+.segFill {
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--an-gold);
+  box-shadow: 0 0 8px rgb(252 211 77 / 50%);
+  transform-origin: left center;
+}
+
+/* 播过的格子压暗一点，正在播的这格最亮 */
+.segDone .segFill {
+  opacity: 0.5;
+  box-shadow: none;
+}
+
+.toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--an-line-strong);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 4%);
+  color: var(--an-ink);
+  cursor: pointer;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.toggle:hover {
+  border-color: rgb(182 194 213 / 52%);
+  background: rgb(255 255 255 / 10%);
+}
+
+.stepName {
+  min-width: 2.8em;
+  color: var(--an-ink-2);
+  font: 500 12px/1 var(--an-mono);
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+}
+
+.restart {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  color: var(--an-ink-3);
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.restart:hover {
+  color: var(--an-ink);
+  background: rgb(255 255 255 / 6%);
+}
+
+.start:focus-visible,
+.toggle:focus-visible,
+.restart:focus-visible {
+  outline: 2px solid var(--an-gold);
+  outline-offset: 3px;
+}
+
+.seg:focus-visible {
+  outline: 2px solid var(--an-gold);
+  outline-offset: 1px;
+}
+
+/* ===== 封面上的播放键 ===== */
+
+.cta {
+  gap: 10px;
+  height: 52px;
+  padding: 0 24px 0 8px;
+  border-color: rgb(252 211 77 / 38%);
+  background: rgb(252 211 77 / 6%);
+  font-size: 15px;
+  letter-spacing: 0.1em;
+}
+
+.cta:hover {
+  border-color: rgb(252 211 77 / 66%);
+  background: rgb(252 211 77 / 11%);
+  box-shadow: 0 16px 44px -18px rgb(251 191 36 / 55%);
+}
+
+.ctaIcon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fde68a, #fbbf24 60%, #f59e0b);
+  color: #1c1303;
+  box-shadow: 0 6px 18px -6px rgb(251 191 36 / 70%);
+}
+
+/* 倒计时：贴着播放键外面的一圈，十秒里从一整圈走没 */
+.ctaRing {
+  position: absolute;
+  inset: -5px;
+  overflow: visible;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.ctaRingLine {
+  fill: none;
+  stroke: var(--an-gold);
+  stroke-width: 2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 5px rgb(252 211 77 / 70%));
+}
+
+.ctaMeta {
+  color: var(--an-ink-3);
+  font: 500 12px/1 var(--an-mono);
+  letter-spacing: 0.06em;
+}
+
+/* ===== 窄屏 ===== */
+
+@media (max-width: 1023px) {
+  /* 右下角有日期读数，控制条往上放 */
+  .dock {
+    bottom: max(58px, calc(env(safe-area-inset-bottom) + 52px));
+  }
+}
+
+@media (max-width: 639px) {
+  .bar {
+    gap: 8px;
+    padding: 0 6px 0 9px;
+  }
+
+  .segs {
+    gap: 3px;
+  }
+
+  .seg {
+    width: 13px;
+  }
+
+  .stepName {
+    letter-spacing: 0.08em;
+  }
+
+  .start {
+    padding-right: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge::before {
+    animation: none;
+  }
+}
