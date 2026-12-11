@@ -1,10 +1,24 @@
 import { NextRequest } from 'next/server';
 import { CS_AGENTS, getAgent, suggestAgent, type CsAgent } from '@/data/csAgents';
 
-const API_KEY = 'sk-5sA83DFAASHDScmmvQuFxawtCkesKcQomSZlmCgxNloVuIVS';
-const BASE_URL = 'https://apihub.agnes-ai.com/v1';
-// 模型名可用环境变量覆盖，避免服务商升级模型时还要改代码
-const MODEL = process.env.AGNES_MODEL || 'agnes-3.0-flash';
+/** 客服模型降级链：Agnes 连不上就退到智谱 GLM 4.7 Flash，再不行退到 GLM-4。 */
+type ModelSpec = { id: string; model: string; baseUrl: string; apiKey: string; retries: number };
+const AGNES_KEY = 'sk-5sA83DFAASHDScmmvQuFxawtCkesKcQomSZlmCgxNloVuIVS';
+const AGNES_BASE = 'https://apihub.agnes-ai.com/v1';
+const ZHIPU_BASE = 'https://open.bigmodel.cn/api/paas/v4';
+// 兼容几种常见的智谱 key 变量名，避免线上漏配某一个就跳过整条降级链
+const ZHIPU_KEY =
+  process.env.ZHIPU_API_KEY ||
+  process.env.ZHIPU_VISION_API_KEY ||
+  process.env.GLM_API_KEY ||
+  '';
+
+const MODEL_CHAIN: ModelSpec[] = [
+  { id: 'agnes', model: process.env.AGNES_MODEL || 'agnes-3.0-flash', baseUrl: AGNES_BASE, apiKey: AGNES_KEY, retries: 2 },
+  // 没配 ZHIPU_API_KEY 时这两档会自动跳过（见下方 filter），不会白等超时
+  { id: 'glm47', model: process.env.CS_GLM_PRIMARY || 'glm-4.7-flash', baseUrl: ZHIPU_BASE, apiKey: ZHIPU_KEY, retries: 1 },
+  { id: 'glm4', model: process.env.CS_GLM_FALLBACK || 'glm-4-flash', baseUrl: ZHIPU_BASE, apiKey: ZHIPU_KEY, retries: 1 },
+];
 /**
  * 单次回复的最大 token 数。
  * 原来写死 1024，中文大概 3000 字符就被硬截断（上游返回 finish_reason=length）。
@@ -206,30 +220,40 @@ export async function POST(request: NextRequest) {
     ];
 
   let response: Response | null = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      response = await fetch(`${BASE_URL}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${API_KEY}`,
-        },
-        body: JSON.stringify({
-          model: MODEL,
-          messages: fullMessages,
-          temperature: 0.3,
-          max_tokens: MAX_TOKENS,
-          stream: true,
-        }),
-      });
-      if (response.ok) break;
-      const errorText = await response.text();
-      console.error(`Agnes API error (attempt ${attempt + 1}):`, response.status, errorText);
-    } catch (err) {
-      // 连接超时 / 网络抖动也计为一次失败，退避后重试
-      console.error(`Agnes fetch failed (attempt ${attempt + 1}):`, (err as Error)?.message);
+  let usedModel = '';
+  // 跨供应商降级：agnes → GLM 4.7 Flash → GLM-4。每档失败就切下一档，而不是死磕同一个。
+  const chain = MODEL_CHAIN.filter((m) => m.id === 'agnes' || m.apiKey);
+  if (!ZHIPU_KEY) console.warn('CS fallback: ZHIPU key not configured, GLM tiers will be skipped');
+  outer: for (const spec of chain) {
+    for (let attempt = 0; attempt <= spec.retries; attempt++) {
+      try {
+        const res = await fetch(`${spec.baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${spec.apiKey}`,
+          },
+          body: JSON.stringify({
+            model: spec.model,
+            messages: fullMessages,
+            temperature: 0.3,
+            max_tokens: MAX_TOKENS,
+            stream: true,
+          }),
+        });
+        if (res.ok) {
+          response = res;
+          usedModel = spec.id;
+          break outer;
+        }
+        const errorText = await res.text();
+        console.error(`CS model ${spec.id} error (attempt ${attempt + 1}):`, res.status, errorText.slice(0, 200));
+      } catch (err) {
+        console.error(`CS model ${spec.id} fetch failed (attempt ${attempt + 1}):`, (err as Error)?.message);
+      }
+      if (attempt < spec.retries) await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
     }
-    if (attempt < 2) await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+    console.warn(`CS model ${spec.id} unavailable, falling back`);
   }
 
   if (!response || !response.ok) {
@@ -365,6 +389,7 @@ export async function POST(request: NextRequest) {
         'Cache-Control': 'no-cache',
         'Connection': 'keep-alive',
         'X-Cs-Agent': agent.id,
+        'X-Cs-Model': usedModel,
         ...(isDev ? { 'X-Cs-Dev': '1' } : {}),
         // 反馈场景 → 前端高亮「留言反馈」按钮
         ...(isFeedback ? { 'X-Cs-Feedback': '1' } : {}),
