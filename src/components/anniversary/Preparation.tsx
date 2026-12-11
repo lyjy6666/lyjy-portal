@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
-import { ANNIVERSARY_DAY } from '@/data/anniversary';
+import { ANNIVERSARY_OPEN_AT } from '@/data/anniversary';
 import { getAnniversaryPhase, type AnniversaryPhase } from '@/components/home/anniversaryPhase';
 import { Content, default as Shell } from './Shell';
 import Sky from './Sky';
@@ -12,8 +12,8 @@ import { DeviceNotice } from './DeviceNotice';
 import ui from './ui.module.css';
 import styles from './Preparation.module.css';
 
-/** 纪念日零点（北京时间） */
-const TARGET = new Date(`${ANNIVERSARY_DAY}T00:00:00+08:00`).getTime();
+/** 纪念日开放时刻：12-18 20:00（北京时间） */
+const TARGET = new Date(ANNIVERSARY_OPEN_AT).getTime();
 const HOUR = 3_600_000;
 const MINUTE = 60_000;
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -26,7 +26,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
  */
 export default function Preparation() {
   const [phase, setPhase] = useState<AnniversaryPhase | null>(null);
-  /** 离零点还有多少毫秒 */
+  /** 离开放时刻还有多少毫秒 */
   const [left, setLeft] = useState(0);
 
   useEffect(() => {
@@ -34,7 +34,6 @@ export default function Preparation() {
     let base: number | null = null;
     /** 拿到 base 时秒表的读数 */
     let start = 0;
-    let refreshed = false;
 
     const tick = () => {
       if (base === null) return;
@@ -42,11 +41,7 @@ export default function Preparation() {
       const remain = TARGET - now;
       setPhase(getAnniversaryPhase(now));
       setLeft(Math.max(0, remain));
-      // 倒数到零点：整页刷新一次，开关要是已经打开，回来的就是完整的纪念日
-      if (remain <= 0 && !refreshed) {
-        refreshed = true;
-        window.setTimeout(() => window.location.reload(), 1200);
-      }
+      // 到点不自动刷新：开放与否只由显式开关决定，站主到时候推新版本控制
     };
 
     const timer = window.setInterval(tick, 1000);

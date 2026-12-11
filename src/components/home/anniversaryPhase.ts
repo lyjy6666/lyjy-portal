@@ -1,4 +1,4 @@
-import { ANNIVERSARY_DAY, formatDate } from '@/data/anniversaryDates';
+import { ANNIVERSARY_DAY, ANNIVERSARY_OPEN_AT, formatDate } from '@/data/anniversaryDates';
 
 export { ANNIVERSARY_DAY };
 
@@ -21,7 +21,7 @@ export type AnniversaryPhase = {
 export function getAnniversaryPhase(now: number = Date.now()): AnniversaryPhase | null {
   try {
     const today = new Date(now).toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
-    const target = new Date(`${ANNIVERSARY_DAY}T00:00:00+08:00`).getTime();
+    const target = new Date(ANNIVERSARY_OPEN_AT).getTime();
     const current = new Date(`${today}T00:00:00+08:00`).getTime();
     const days = Math.round((target - current) / 86_400_000);
 
@@ -32,7 +32,7 @@ export function getAnniversaryPhase(now: number = Date.now()): AnniversaryPhase 
         value: String(days),
         tail: '天',
         title: '距离 500 天纪念日还有：',
-        text: `${formatDate(ANNIVERSARY_DAY)} 零点开放。`,
+        text: `${formatDate(ANNIVERSARY_DAY)} 20:00 开放。`,
       };
     }
     if (days === 0) {
@@ -42,7 +42,7 @@ export function getAnniversaryPhase(now: number = Date.now()): AnniversaryPhase 
         value: '今天',
         tail: '',
         title: '500 天纪念日 · 今天：',
-        text: '就是今天。',
+        text: '就是今天，20:00 开放。',
       };
     }
     return {

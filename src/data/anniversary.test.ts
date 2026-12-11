@@ -18,6 +18,7 @@ import {
 } from './anniversary';
 import {
   ANNIVERSARY_DAY,
+  ANNIVERSARY_OPEN_AT,
   CAPSULE_UNLOCK_DAY,
   MERGE_DAY,
   SITE_START,
@@ -109,13 +110,15 @@ describe('500 天纪念日 · 数据层', () => {
     expect(dayOffset(CAPSULE_UNLOCK_DAY)).toBe(730);
   });
 
-  it('开放规则：上海时间到了纪念日零点才算开放，早一秒都不算', () => {
-    // 2026-12-18 00:00:00（东八区）= 2026-12-17 16:00:00 UTC
-    const midnight = Date.UTC(2026, 11, 17, 16, 0, 0);
+  it('开放时刻：12-18 20:00（北京时间）才到，零点不算', () => {
+    // 2026-12-18 20:00:00（东八区）= 2026-12-18 12:00:00 UTC
+    const openAt = new Date(ANNIVERSARY_OPEN_AT).getTime();
+    expect(openAt).toBe(Date.UTC(2026, 11, 18, 12, 0, 0));
+    const midnight = Date.UTC(2026, 11, 17, 16, 0, 0); // 12-18 00:00
     expect(shanghaiDate(midnight)).toBe(ANNIVERSARY_DAY);
-    expect(hasAnniversaryStarted(midnight - 1000)).toBe(false);
-    expect(hasAnniversaryStarted(midnight)).toBe(true);
-    expect(hasAnniversaryStarted(midnight + 86_400_000)).toBe(true);
+    expect(hasAnniversaryStarted(openAt - 1000)).toBe(false);
+    expect(hasAnniversaryStarted(openAt)).toBe(true);
+    expect(hasAnniversaryStarted(openAt + 86_400_000)).toBe(true);
   });
 
   it('线上版本的截图都在，更新记录都落在纪念日之前', () => {

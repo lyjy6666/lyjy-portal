@@ -5,7 +5,7 @@ import '@fontsource-variable/noto-serif-sc';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { CURRENT_VERSION } from '@/components/home/VersionDialog';
 import { ARCHIVE, PORTAL_VERSIONS, SITE_START } from '@/data/anniversary';
-import { ANNIVERSARY_DAY } from '@/data/anniversaryDates';
+import { ANNIVERSARY_DAY, ANNIVERSARY_OPEN_AT } from '@/data/anniversaryDates';
 import { formatDate } from '@/data/anniversaryDates';
 import { anniversaryFontVars } from '@/components/anniversary/fonts';
 import shellStyles from '@/components/anniversary/Shell.module.css';
@@ -21,6 +21,8 @@ export default function AnniversarySplash() {
   useEffect(() => {
     const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
     if (today !== ANNIVERSARY_DAY) return;
+    // 20:00 开放之前不弹，免得引导用户进去看到筹备页
+    if (Date.now() < new Date(ANNIVERSARY_OPEN_AT).getTime()) return;
     try {
       if (localStorage.getItem(KEY)) return;
     } catch {

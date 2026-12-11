@@ -9,26 +9,25 @@
 import { flattenServices } from './services';
 import {
   ANNIVERSARY_DAY,
+  ANNIVERSARY_OPEN_AT,
   CAPSULE_UNLOCK_DAY,
   MERGE_DAY,
   SITE_START,
   dayOffset,
-  hasAnniversaryStarted,
 } from './anniversaryDates';
 
-export { ANNIVERSARY_DAY, CAPSULE_UNLOCK_DAY, MERGE_DAY, SITE_START };
+export { ANNIVERSARY_DAY, ANNIVERSARY_OPEN_AT, CAPSULE_UNLOCK_DAY, MERGE_DAY, SITE_START };
 
 /**
- * 总闸。线上可以提前设成 1：到了纪念日零点（按服务器时间），页面自己开放；之前只显示筹备页。
+ * 总闸。只有显式设成 1 才开放——到点不会自动开放，由站主到时候推新版本控制。
  * 不设或设成 0，永远只显示筹备页。
- * NEXT_PUBLIC_ANNIVERSARY_PREVIEW=1 只给本地看完整页面用：跳过日期检查（总闸仍要是 1）。
+ * 开放时刻（12-18 20:00）只用于倒计时展示，见 ANNIVERSARY_OPEN_AT。
  */
 export const ANNIVERSARY_OPEN = process.env.NEXT_PUBLIC_ANNIVERSARY_OPEN === '1';
-const ANNIVERSARY_PREVIEW = process.env.NEXT_PUBLIC_ANNIVERSARY_PREVIEW === '1';
 
-/** 这个请求该不该拿到完整的纪念日：总闸开着，并且纪念日零点已到（本地预览除外）。在服务器上按请求算 */
-export function isAnniversaryOpen(now: number = Date.now()): boolean {
-  return ANNIVERSARY_OPEN && (ANNIVERSARY_PREVIEW || hasAnniversaryStarted(now));
+/** 该不该拿到完整纪念日：只看总闸。在服务器上按请求算 */
+export function isAnniversaryOpen(): boolean {
+  return ANNIVERSARY_OPEN;
 }
 
 /** 纪念日各页面共用的背景音乐：进星轨那一刻放起，跨页面不断，顶栏可以静音 */

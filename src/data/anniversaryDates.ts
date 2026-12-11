@@ -7,8 +7,10 @@
 
 /** 建站第一天 */
 export const SITE_START = '2025-08-04';
-/** 500 天纪念日 */
+/** 500 天纪念日（日期，用于展示） */
 export const ANNIVERSARY_DAY = '2026-12-18';
+/** 500 天纪念日开放时刻：2026-12-18 20:00（北京时间）。倒计时按这一刻走 */
+export const ANNIVERSARY_OPEN_AT = '2026-12-18T20:00:00+08:00';
 /** 多站合并为统一门户（V4.0） */
 export const MERGE_DAY = '2026-06-29';
 /** 时间胶囊开封日：建站两周年 */
@@ -35,11 +37,12 @@ export function shanghaiDate(now: number = Date.now()): string {
 }
 
 /**
- * 纪念日零点（北京时间）到了没有。
+ * 纪念日的开放时刻（12-18 20:00，北京时间）到了没有。
  * 只拿服务器的时间来算：访客把自己设备的时间往前拨，不会提前进得来。
+ * 注意：这个函数只服务于倒计时口径；页面是否开放见 anniversary.ts 的 isAnniversaryOpen（只看显式开关）。
  */
 export function hasAnniversaryStarted(now: number = Date.now()): boolean {
-  return shanghaiDate(now) >= ANNIVERSARY_DAY;
+  return now >= new Date(ANNIVERSARY_OPEN_AT).getTime();
 }
 
 const CN_DIGITS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
