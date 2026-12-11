@@ -1,0 +1,170 @@
+/* ===== 宽屏：右侧竖向进度轨 ===== */
+
+.rail {
+  position: fixed;
+  top: 50%;
+  right: clamp(12px, 2.2vw, 32px);
+  z-index: 30;
+  width: 22px;
+  height: min(52vh, 460px);
+  transform: translateY(-50%);
+}
+
+.track {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--an-line);
+  transform: translateX(-50%);
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, var(--an-tint), var(--an-gold));
+  transform-origin: top;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--an-tint) 60%, transparent);
+}
+
+.dot {
+  position: absolute;
+  left: 50%;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+
+.dot i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--an-ink-3);
+  transition:
+    background 0.3s ease,
+    box-shadow 0.3s ease,
+    transform 0.3s ease;
+}
+
+.dotOn i {
+  background: var(--an-gold);
+  box-shadow: 0 0 10px rgb(252 211 77 / 70%);
+  transform: scale(1.2);
+}
+
+.dot:hover i {
+  background: var(--an-ink);
+}
+
+.dot:focus-visible {
+  outline: none;
+}
+
+.dot:focus-visible i {
+  box-shadow: 0 0 0 3px rgb(252 211 77 / 45%);
+}
+
+.tip {
+  position: absolute;
+  right: 22px;
+  top: 50%;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--an-line);
+  background: rgb(6 10 18 / 92%);
+  color: var(--an-ink-2);
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(4px, -50%);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.dot:hover .tip,
+.dot:focus-visible .tip {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+.head {
+  position: absolute;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--an-gold);
+  box-shadow:
+    0 0 0 4px rgb(252 211 77 / 18%),
+    0 0 16px rgb(252 211 77 / 70%);
+  transform: translate(-50%, -50%);
+}
+
+.readout {
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  color: var(--an-ink-2);
+  font: 500 11px/1 var(--an-mono);
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+/* ===== 窄屏：顶部进度线 + 右下角日期 ===== */
+
+.topline,
+.chip {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .rail {
+    display: none;
+  }
+
+  .topline {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 50;
+    display: block;
+    height: 2px;
+    background: rgb(255 255 255 / 6%);
+    pointer-events: none;
+  }
+
+  .topline span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--an-tint), var(--an-gold));
+    transform-origin: left;
+  }
+
+  .chip {
+    position: fixed;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 30;
+    display: block;
+    padding: 6px 11px;
+    border-radius: 9999px;
+    border: 1px solid var(--an-line);
+    background: rgb(6 10 18 / 78%);
+    backdrop-filter: blur(10px);
+    color: var(--an-ink-2);
+    font: 500 11px/1 var(--an-mono);
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+}

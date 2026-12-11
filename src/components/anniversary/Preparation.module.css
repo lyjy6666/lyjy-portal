@@ -1,0 +1,125 @@
+/* ===== 筹备页：一张居中的卡片 ===== */
+
+.page {
+  display: grid;
+  justify-items: center;
+  padding: clamp(4rem, 11vh, 7rem) 0 3.5rem;
+}
+
+.card {
+  display: grid;
+  width: min(100%, 46rem);
+  gap: 1.1rem;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border: 1px solid var(--an-line);
+  border-radius: 26px;
+  background: var(--an-panel);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 40px 90px -40px rgb(0 0 0 / 90%);
+  text-align: center;
+  backdrop-filter: blur(16px);
+}
+
+.title {
+  margin: 0.7rem 0 0;
+  font-family: var(--an-serif);
+  font-weight: 600;
+  font-size: clamp(1.35rem, 2.4vw, 1.8rem);
+  line-height: 1.4;
+}
+
+.countdown {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.25em;
+  margin-top: 0.4rem;
+}
+
+.countNumber {
+  font: 500 clamp(5.5rem, 15vw, 9rem) / 0.9 var(--an-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #fff 18%, rgb(252 211 77 / 72%) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.countUnit {
+  font-family: var(--an-serif);
+  font-size: clamp(1.5rem, 3.4vw, 2.4rem);
+  font-weight: 600;
+  color: var(--an-ink-2);
+}
+
+/* 零点前还差几小时几分几秒：每秒走一格 */
+.clock {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.3em;
+  margin: 0.9rem 0 0;
+  font-family: var(--an-mono);
+  font-size: clamp(1.05rem, 2.6vw, 1.45rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.clock b {
+  color: var(--an-ink);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.clock i {
+  margin-right: 0.35em;
+  color: var(--an-ink-3);
+  font-size: 0.68em;
+  font-style: normal;
+  letter-spacing: 0.12em;
+}
+
+.progress {
+  position: relative;
+  height: 2px;
+  margin: 1.3rem auto 0.2rem;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--an-line);
+}
+
+.progress span {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(252 211 77 / 30%) 0%, var(--an-gold) 100%);
+  transform: scaleX(var(--p, 0));
+  transform-origin: left center;
+  transition: transform 0.8s var(--an-ease);
+}
+
+.text {
+  margin: 0;
+  color: var(--an-ink-2);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.back {
+  margin-top: 0.4rem;
+  color: var(--an-ink-3);
+  font-size: 14px;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.back:hover {
+  color: var(--an-ink);
+}
+
+@media (max-width: 639px) {
+  .page {
+    padding-top: 84px;
+  }
+}

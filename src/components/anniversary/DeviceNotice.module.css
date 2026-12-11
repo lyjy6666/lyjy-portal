@@ -1,0 +1,132 @@
+/* ===== 设备放不下完整画面时的引导 ===== */
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 12px 14px 16px;
+  border: 1px solid rgb(252 211 77 / 26%);
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgb(252 211 77 / 8%) 0%, rgb(252 211 77 / 2.5%) 100%);
+  color: var(--an-ink-2);
+  text-align: left;
+}
+
+.icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: var(--an-gold);
+}
+
+.body {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-width: 0;
+}
+
+.title {
+  color: var(--an-ink);
+  font-family: var(--an-serif);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 6px 0 0;
+}
+
+.url {
+  color: var(--an-ink-3);
+  font: 500 12.5px/1.5 var(--an-mono);
+  letter-spacing: 0.04em;
+  /* 地址不从中间折断，放不下就让按钮换行 */
+  white-space: nowrap;
+}
+
+.copy {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid rgb(252 211 77 / 40%);
+  border-radius: 9999px;
+  background: rgb(252 211 77 / 8%);
+  color: var(--an-gold);
+  font-family: inherit;
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.copy:hover {
+  border-color: rgb(252 211 77 / 66%);
+  background: rgb(252 211 77 / 14%);
+}
+
+.close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -2px -2px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--an-ink-3);
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.close:hover {
+  color: var(--an-ink);
+  background: rgb(255 255 255 / 6%);
+}
+
+.copy:focus-visible,
+.close:focus-visible {
+  outline: 2px solid var(--an-gold);
+  outline-offset: 2px;
+}
+
+/* 单行版：封面那种没地方的地方用 */
+
+.compact {
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  gap: 9px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 9999px;
+}
+
+.compact .icon {
+  width: 16px;
+  height: 16px;
+  margin-top: 0;
+}
+
+.compact .text {
+  font-size: 12.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
