@@ -162,37 +162,37 @@
   position: relative;
   z-index: 1;
   flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 420px;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 48px;
-  padding: 0 6vw;
+  justify-content: center;
+  gap: 28px;
+  padding: 24px 6vw;
   min-height: 0;
-  overflow-y: auto;
 }
 
-.pickCopy { max-width: 460px; }
+.pickCopy { text-align: center; }
 
 .eyebrow {
-  margin: 0 0 16px;
+  margin: 0 0 12px;
   font: 500 11px/1 var(--mono);
   letter-spacing: 0.3em;
   color: var(--accent);
 }
 
 .pickTitle {
-  margin: 0 0 18px;
-  font-size: clamp(30px, 3.4vw, 46px);
+  margin: 0 0 12px;
+  font-size: clamp(24px, 2.6vw, 34px);
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1.14;
+  line-height: 1.2;
   color: #fff;
 }
 
 .pickLead {
-  margin: 0 0 26px;
-  font-size: 15px;
-  line-height: 1.78;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
   color: var(--ink-2);
 }
 
@@ -223,9 +223,8 @@
 /* 星环：与首页银河圆环同一套语言 */
 .ringWrap {
   position: relative;
-  width: 420px;
-  height: 420px;
-  margin: 0 auto;
+  width: min(74vh, 560px);
+  height: min(74vh, 560px);
   flex-shrink: 0;
 }
 .ringSvg {
@@ -243,21 +242,38 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 108px;
-  height: 108px;
+  width: 46%;
+  height: 46%;
   transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
+  padding: 12px;
   border: 1px solid var(--accent-line);
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.22), rgba(8, 14, 24, 0.9));
-  box-shadow: 0 0 60px -12px rgba(56, 189, 248, 0.5);
+  background: radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.2), rgba(8, 14, 24, 0.92));
+  box-shadow: 0 0 70px -14px rgba(56, 189, 248, 0.5);
+  text-align: center;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
 }
-.core b { font: 600 13px/1 var(--sans); color: #fff; }
-.core span { font: 500 10px/1 var(--mono); color: var(--ink-3); letter-spacing: 0.16em; }
+.coreActive {
+  border-color: rgba(56, 189, 248, 0.6);
+  box-shadow: 0 0 80px -10px rgba(56, 189, 248, 0.7);
+}
+.core b { font: 600 15px/1.25 var(--sans); color: #fff; }
+.core span { font: 500 10.5px/1 var(--mono); color: var(--ink-3); letter-spacing: 0.16em; }
+.core em {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 90%;
+  font: 400 12px/1.55 var(--sans);
+  color: var(--ink-2);
+  font-style: normal;
+}
 
 .node {
   position: absolute;
@@ -285,15 +301,8 @@
   box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.14), 0 14px 34px -12px rgba(56, 189, 248, 0.6);
 }
 
-.nodeLabel {
-  position: absolute;
-  transform: translate(-50%, 42px);
-  white-space: nowrap;
-  font-size: 11.5px;
-  color: var(--ink-3);
-  pointer-events: none;
-}
-.nodeLabelOn { color: var(--accent); }
+/* 节点名称默认不显示：像首页一样，悬停或选中时才在中心面板里出现 */
+.nodeLabel { display: none; }
 
 /* ══════════════ 对话态 ══════════════ */
 .talk {
@@ -651,20 +660,11 @@
 .capNote { margin: 12px 0 0; font-size: 11.5px; color: var(--ink-4); text-align: center; }
 
 /* ── 响应式 ── */
-@media (max-width: 1080px) {
-  .pick {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-    padding: 28px 5vw;
-    align-items: start;
-  }
-  .ringWrap { width: 320px; height: 320px; }
-}
 @media (max-width: 640px) {
-  .ringWrap { width: 268px; height: 268px; }
+  .ringWrap { width: min(86vw, 360px); height: min(86vw, 360px); }
   .node { width: 50px; height: 50px; margin: -25px 0 0 -25px; font-size: 16px; }
-  .nodeLabel { transform: translate(-50%, 34px); font-size: 10.5px; }
-  .core { width: 88px; height: 88px; }
+  .core b { font-size: 13px; }
+  .core em { font-size: 11px; -webkit-line-clamp: 2; }
   .chat { padding: 20px 16px; }
   .foot { padding: 12px 16px 18px; }
   .talkHead { padding: 13px 16px; }

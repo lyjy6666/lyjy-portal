@@ -42,12 +42,18 @@ interface Message {
   truncated?: boolean;
 }
 
-/** 星环上一个节点的位置：第 i 个专员均分圆周，从正上方开始顺时针 */
+/**
+ * 星环上一个节点的位置：第 i 个专员均分圆周，从正上方开始顺时针。
+ * 返回 viewBox 坐标系里的坐标；节点用百分比挂到容器上，容器缩放时跟着 SVG 一起走。
+ */
 function nodePos(index: number, total: number) {
   const angle = ((-90 + (index * 360) / total) * Math.PI) / 180;
   return {
     x: RING_C + RING_R * Math.cos(angle),
     y: RING_C + RING_R * Math.sin(angle),
+    // 百分比：相对 .ringWrap 的宽高
+    left: `${((RING_C + RING_R * Math.cos(angle)) / RING_SIZE) * 100}%`,
+    top: `${((RING_C + RING_R * Math.sin(angle)) / RING_SIZE) * 100}%`,
   };
 }
 
@@ -243,6 +249,8 @@ export default function CustomerServicePage() {
   const [agentId, setAgentId] = useState<CsAgentId>(DEFAULT_AGENT_ID);
   /** 是否已经选定专员：没选就显示星环选择态 */
   const [picked, setPicked] = useState(false);
+  /** 悬停中的专员：像首页圆环一样，名称与简介只在悬停时出现在中心 */
+  const [hovered, setHovered] = useState<CsAgentId | null>(null);
   const agent = getAgent(agentId);
 
   const [messages, setMessages] = useState<Message[]>([]);
@@ -546,6 +554,9 @@ export default function CustomerServicePage() {
 
   const remaining = estimatedRemaining();
   const remainingMsgs = Math.max(0, FREE_MESSAGES - userMsgCount);
+  /** 只有悬停（或键盘聚焦）时才显示专员信息，默认中心只写「客服」 */
+  const activeId = hovered;
+  const activeAgent = hovered ? getAgent(hovered) : null;
 
   return (
     <div className={styles.page}>
@@ -577,30 +588,8 @@ export default function CustomerServicePage() {
         <section className={styles.pick}>
           <div className={styles.pickCopy}>
             <p className={styles.eyebrow}>CUSTOMER SERVICE</p>
-            <h1 className={styles.pickTitle}>
-              先选一位专员，
-              <br />
-              再开始提问。
-            </h1>
-            <p className={styles.pickLead}>
-              每位专员只精通自己的子站。选错了也没关系，回答里会提示转给更合适的那位。
-            </p>
-            <div className={styles.pickList}>
-              {CS_AGENTS.map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  className={`${styles.pickItem} ${a.id === agentId ? styles.pickItemOn : ''}`}
-                  onClick={() => chooseAgent(a.id)}
-                >
-                  <span className={`${styles.ico} ${a.id === agentId ? styles.icoOn : ''}`}>
-                    <i className={`fa-solid ${a.icon}`} />
-                  </span>
-                  <b>{a.name}</b>
-                  <span>{a.shortName}</span>
-                </button>
-              ))}
-            </div>
+            <h1 className={styles.pickTitle}>选一位专员，开始提问</h1>
+            <p className={styles.pickLead}>把鼠标移到圆环上看看谁负责什么，点一下就进去。</p>
           </div>
 
           <div className={styles.ringWrap}>
@@ -613,33 +602,39 @@ export default function CustomerServicePage() {
               })}
             </svg>
 
-            <div className={styles.core}>
-              <b>客服</b>
-              <span>{CS_AGENTS.length} 位专员</span>
+            {/* 中心面板：默认只说「客服」，悬停/选中时换成那位专员的名字与简介 */}
+            <div className={`${styles.core} ${activeAgent ? styles.coreActive : ''}`}>
+              {activeAgent ? (
+                <>
+                  <b>{activeAgent.name}</b>
+                  <em>{activeAgent.desc}</em>
+                </>
+              ) : (
+                <>
+                  <b>客服</b>
+                  <span>{CS_AGENTS.length} 位专员</span>
+                </>
+              )}
             </div>
 
             {CS_AGENTS.map((a, i) => {
               const p = nodePos(i, CS_AGENTS.length);
-              const on = a.id === agentId;
+              const on = a.id === activeId;
               return (
-                <div key={a.id}>
-                  <button
-                    type="button"
-                    className={`${styles.node} ${on ? styles.nodeOn : ''}`}
-                    style={{ left: p.x, top: p.y }}
-                    onClick={() => chooseAgent(a.id)}
-                    aria-label={a.name}
-                    title={`${a.name} · ${a.desc}`}
-                  >
-                    <i className={`fa-solid ${a.icon}`} />
-                  </button>
-                  <span
-                    className={`${styles.nodeLabel} ${on ? styles.nodeLabelOn : ''}`}
-                    style={{ left: p.x, top: p.y }}
-                  >
-                    {a.shortName}
-                  </span>
-                </div>
+                <button
+                  key={a.id}
+                  type="button"
+                  className={`${styles.node} ${on ? styles.nodeOn : ''}`}
+                  style={{ left: p.left, top: p.top }}
+                  onClick={() => chooseAgent(a.id)}
+                  onMouseEnter={() => setHovered(a.id)}
+                  onMouseLeave={() => setHovered(null)}
+                  onFocus={() => setHovered(a.id)}
+                  onBlur={() => setHovered(null)}
+                  aria-label={`${a.name}：${a.desc}`}
+                >
+                  <i className={`fa-solid ${a.icon}`} />
+                </button>
               );
             })}
           </div>
