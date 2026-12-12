@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { MusicToggle } from './Music';
+import VideoTeaser from './VideoTeaser';
 import styles from './TopBar.module.css';
 
 /**
@@ -51,6 +52,7 @@ export default function TopBar({
             {link.label}
           </Link>
         ))}
+        <VideoTeaser />
         <MusicToggle />
       </span>
     </header>
