@@ -19,7 +19,7 @@ import TopBar from './TopBar';
 import ProgressRail, { type Check } from './ProgressRail';
 import { Lines, Rise } from './Reveal';
 import OrbitScene from './OrbitScene';
-import { AutoPlayDock, PlayCta, useAutoPlay, useIdleCountdown, type IdleCountdown } from './AutoPlay';
+import { AutoPlayDock, PlayCta, useAutoPlay } from './AutoPlay';
 import { DeviceNotice } from './DeviceNotice';
 import { useMusic } from './Music';
 import ui from './ui.module.css';
@@ -49,19 +49,11 @@ export default function AnniversaryStory() {
   );
   const autoPlay = useAutoPlay(orbitRef, tailRefs);
   const music = useMusic();
-  // useAutoPlay 每次渲染返回新对象：用 ref 拿最新函数，保持 playWithMusic 身份稳定，
-  // 否则 useIdleCountdown 的 effect 会因为 onFire 变化而反复重置，10 秒倒计时永远走不完。
-  const playRef = useRef(autoPlay.play);
-  playRef.current = autoPlay.play;
-  const musicPlayRef = useRef(music.play);
-  musicPlayRef.current = music.play;
-  /** 播放星轨时把背景音乐一并启动；音乐是否出声仍由开关和用户手势决定 */
+  /** 点「自动播放」时一并开音乐（用户手势，浏览器允许出声） */
   const playWithMusic = useCallback(() => {
-    musicPlayRef.current();
-    playRef.current();
-  }, []);
-  // 进页面后一直没动：封面上倒数十秒，到点自己开始放
-  const idle = useIdleCountdown(autoPlay.playable, playWithMusic);
+    music.play();
+    autoPlay.play();
+  }, [music, autoPlay]);
 
   // 星轨之外的段落：谁的顶端越过了视口中线，就用谁的颜色
   useEffect(() => {
@@ -129,7 +121,7 @@ export default function AnniversaryStory() {
       <ProgressRail checks={checks} />
       <AutoPlayDock ctrl={autoPlay} />
       <Content as="main">
-        <Hero onPlay={playWithMusic} seconds={autoPlay.seconds} playable={autoPlay.playable} count={idle} />
+        <Hero onPlay={playWithMusic} seconds={autoPlay.seconds} playable={autoPlay.playable} />
         <OrbitScene sectionRef={orbitRef} onTint={setTint} />
         <Recent ref={recentRef} />
         <CapsuleBridge ref={capsuleRef} />
@@ -147,13 +139,10 @@ function Hero({
   onPlay,
   seconds,
   playable,
-  count,
 }: {
   onPlay: () => void;
   seconds: number;
   playable: boolean;
-  /** 进页面后的倒计时（没在倒的时候是 null） */
-  count: IdleCountdown | null;
 }) {
   const services = useMemo(() => flattenServices(), []);
 
@@ -211,11 +200,11 @@ function Hero({
         <DeviceNotice compact className={styles.heroNotice} />
       </div>
 
-      {/* 推荐的看法：不点的话倒数十秒也会自己开始；点了立刻开始 */}
+      {/* 推荐点一下自动播放：点的时候开音乐，画面和声音一起走 */}
       {playable ? (
         <div className={styles.heroCue}>
-          <PlayCta onClick={onPlay} seconds={seconds} count={count} />
-          <span className={styles.heroHint}>{count ? '动一下就不自动播了' : '或者自己往下翻'}</span>
+          <PlayCta onClick={onPlay} seconds={seconds} />
+          <span className={styles.heroHint}>或者自己往下翻</span>
         </div>
       ) : null}
     </section>

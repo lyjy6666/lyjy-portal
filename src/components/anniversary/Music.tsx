@@ -111,13 +111,8 @@ export function AnniversaryMusic({ opened, children }: { opened: boolean; childr
         await audio.play();
       } catch (err) {
         if (isErr(err, 'NotAllowedError')) {
-          // 浏览器不许没被点过的页面出声。退一步：静音先播起来（这个浏览器允许），
-          // 等自动播放触发或用户第一次交互时再取消静音淡入——这样倒计时自动开始时音乐能跟上。
+          // 浏览器不许没被点过的页面出声：标记为等待，靠真实用户手势（点页面/点自动播放）唤醒
           setStatus('waiting');
-          audio.muted = true;
-          try {
-            await audio.play();
-          } catch { /* 连静音都不让，就彻底等手势 */ }
           if (wakeRef.current) {
             for (const g of GESTURES) window.removeEventListener(g, wakeRef.current);
           }
@@ -213,8 +208,6 @@ export function AnniversaryMusic({ opened, children }: { opened: boolean; childr
     const onPlay = () => setStatus('on');
     // 淡入要等真正出声的那一刻（playing）：play 事件比出声早得多，缓冲那几秒音量早就到位了
     const onPlaying = () => {
-      // 静音解锁态：等自动播放触发 play() 或用户交互时再出声，这里先不淡入
-      if (audio.muted) return;
       fade(audio, VOLUME, firstSound ? FADE_IN_FIRST : FADE_IN);
       firstSound = false;
       channel?.postMessage('play');
@@ -255,24 +248,24 @@ export function AnniversaryMusic({ opened, children }: { opened: boolean; childr
   }, [fade, opened, setStatus, start]);
 
   /** 显式启动：自动播放开始时使用。尊重用户「亲手关过」的选择，也尊重正在让路的状态 */
+  /**
+   * 显式开声：点「自动播放」时调用。
+   * 这是明确的用户手势，所以即使之前手动关过音乐也强制打开并清掉静音记忆，
+   * 保证「点了自动播放就有歌」。
+   */
   const play = useCallback(() => {
     const audio = audioRef.current;
-    if (!audio || !wantedRef.current || duckedRef.current) return;
-    // 静音解锁态：取消静音，从这里淡入——自动播放触发时音乐就跟着起来
-    if (audio.muted) {
-      audio.muted = false;
-      // 已经解锁出声了，撤掉等手势的监听，免得用户一点击又重入 start 把状态搞乱
-      if (wakeRef.current) {
-        for (const g of GESTURES) window.removeEventListener(g, wakeRef.current);
-        wakeRef.current = null;
-      }
-      setStatus('on');
-      fade(audio, VOLUME, FADE_IN);
-      return;
+    if (!audio || duckedRef.current) return;
+    // 之前关过也强制开：这是用户主动要「看+听」
+    if (!wantedRef.current) unmute();
+    if (audio.muted) audio.muted = false;
+    if (wakeRef.current) {
+      for (const g of GESTURES) window.removeEventListener(g, wakeRef.current);
+      wakeRef.current = null;
     }
-    if (!audio.paused && statusRef.current === 'on') return;
-    void start(audio);
-  }, [fade, setStatus, start]);
+    if (audio.paused) void start(audio);
+    else if (statusRef.current !== 'on') setStatus('on');
+  }, [setStatus, start, unmute]);
 
   const api = useMemo(() => ({ status, toggle, duck, play, active: opened }), [status, toggle, duck, play, opened]);
 
