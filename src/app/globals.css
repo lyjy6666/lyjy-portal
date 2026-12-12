@@ -1941,3 +1941,20 @@ button, a, input, textarea, select {
 .his-row:hover { background: rgba(148,163,184,.12); border-color: rgba(125,211,252,.4); }
 .his-del { color: #64748b; background: rgba(148,163,184,.08); border: 1px solid rgba(148,163,184,.16); transition: color .2s, background .2s; }
 .his-del:hover { color: #fca5a5; background: rgba(248,113,113,.12); }
+
+/* 旧版列表布局：左侧装饰字符缓慢漂浮（原来只设了 delay/duration，没有动画，是一堆静止乱码） */
+@keyframes portal-deco-float {
+  0%   { opacity: 0; transform: translateY(20px); }
+  15%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-40px); }
+}
+.portal-deco-char {
+  animation-name: portal-deco-float;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-deco-char { animation: none; opacity: .35; }
+}

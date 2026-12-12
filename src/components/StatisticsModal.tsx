@@ -34,7 +34,7 @@ const SERVICES: ServiceMeta[] = [
   { key: 'homeworkSystem',  name: '作业管理系统（含 Pro）', short: '作业', category: 'tools', color: '#34d399', glow: 'rgba(52,211,153,0.55)' },
   { key: 'pomodoro',        name: '番茄钟',         short: '番茄钟',   category: 'tools',         color: '#fb923c', glow: 'rgba(251,146,60,0.55)' },
   { key: 'tts',             name: '语音朗读',       short: '朗读',     category: 'tools',         color: '#f472b6', glow: 'rgba(244,114,182,0.55)' },
-  { key: 'movie',           name: '影视资源',       short: '影视',     category: 'entertainment', color: '#f87171', glow: 'rgba(248,113,113,0.55)' },
+  { key: 'movie',           name: '免费影视资源',   short: '影视',     category: 'entertainment', color: '#f87171', glow: 'rgba(248,113,113,0.55)' },
   { key: 'video',           name: '视频播放器',     short: '视频',     category: 'entertainment', color: '#fbbf24', glow: 'rgba(251,191,36,0.55)' },
   { key: 'fruitGame',       name: '水果游戏',       short: '水果',     category: 'fun',           color: '#fb923c', glow: 'rgba(251,146,60,0.55)' },
   { key: 'monopoly',        name: '大富翁计分器',   short: '大富翁',   category: 'fun',           color: '#facc15', glow: 'rgba(250,204,21,0.55)' },

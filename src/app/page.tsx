@@ -122,9 +122,12 @@ export default function PortalHome() {
     setLayoutMode(mode);
     setForceRing(mode === 'ring');
     localStorage.setItem('portalLayout', mode);
-    // 手机/矮屏不弹切换提示：sonner 的顶部 toast 会挡住圆环和标题
+    // 切换提示改到左下角：顶部中央的 toast 会压住列表/圆环的大标题，
+    // 右上角又是天气卡，只有左下角是空的。手机/矮屏仍不弹，免得挡住内容。
     if (!window.matchMedia('(max-width: 767px), (max-height: 559px)').matches) {
-      toast(mode === 'list' ? '已切换到旧版列表布局，可在右下角切回' : '已切换到圆环布局，可在右下角切回');
+      toast(mode === 'list' ? '已切换到旧版列表布局，可在右下角切回' : '已切换到圆环布局，可在右下角切回', {
+        position: 'bottom-left',
+      });
     }
   };
 

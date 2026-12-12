@@ -100,12 +100,12 @@ export const serviceCategories: ServiceCategory[] = [
       // 刻意不设 sunset：V7.0 预告承诺「新旧两版并存，请放心使用」
       oldNote: '两版并存 · 数据互通',
     },
-    { id: 'pomodoro', name: '番茄钟 · LYJY 自习室', icon: 'fa-book-open-reader', color: 'orange', url: '/pomodoro', desc: '全新重构：专注计时、今日计划、白噪音与记录', badge: 'V2.0' },
+    { id: 'pomodoro', name: '番茄钟·自习室', icon: 'fa-book-open-reader', color: 'orange', url: '/pomodoro', desc: '全新重构：专注计时、今日计划、白噪音与记录', badge: 'V2.0' },
     { id: 'tts', name: '语音朗读', icon: 'fa-microphone-lines', color: 'pink', url: '/tts', desc: 'TTS 语音合成' },
     { id: 'github-picks', name: 'GitHub Picks', icon: 'fa-star', color: 'blue', url: '/github-picks/index.html', desc: '站主亲手挑选的开源项目精选', badge: '新增' },
   ] },
   { id: 'entertainment', name: '娱乐休闲', icon: 'fa-play', color: 'red', services: [
-    { id: 'movie', name: '影视资源', icon: 'fa-clapperboard', color: 'red', url: '/movie', desc: '免费在线观影，多线路播放', badge: 'Beta' },
+    { id: 'movie', name: '免费影视资源', icon: 'fa-clapperboard', color: 'red', url: '/movie', desc: '免费在线观影，多线路播放', badge: 'Beta' },
     { id: 'radio', name: '城市深夜电台 · 声音星系', shortName: '深夜电台', icon: 'fa-tower-cell', color: 'indigo', url: '#', desc: '城市深夜电台 · 声音星系，正在筹备中', badge: '施工中', soon: true },
     { id: 'video', name: '视频播放器', icon: 'fa-photo-film', color: 'orange', url: '#', desc: '该项目已下架', badge: '已下架', soon: true, unavailable: '视频播放器已下架' },
   ] },

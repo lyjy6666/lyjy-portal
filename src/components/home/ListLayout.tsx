@@ -176,7 +176,8 @@ export default function ListLayout({ dynamicNumber, onOpenStats, onOpenVersion, 
       <motion.div className="absolute -left-20 top-1/3 hidden lg:block" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8, duration: 1 }}>
         <div className="w-32 h-64 bg-gradient-to-b from-blue-500/10 to-transparent overflow-hidden">
           {decorationChars.map((char, i) => (
-            <div key={i} className="text-xs text-blue-400/30 font-mono" style={{ animationDelay: decorationStyles[i]?.delay, animationDuration: decorationStyles[i]?.duration, transform: decorationStyles[i]?.transform }}>
+            <div key={i} className="portal-deco-char text-xs text-blue-400/30 font-mono whitespace-nowrap"
+              style={{ animationDelay: decorationStyles[i]?.delay, animationDuration: decorationStyles[i]?.duration, transform: decorationStyles[i]?.transform }}>
               {char}
             </div>
           ))}

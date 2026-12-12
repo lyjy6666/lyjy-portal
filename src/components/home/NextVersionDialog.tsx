@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Bell, CalendarHeart, ChevronDown, Newspaper, Rocket, Sparkles, TriangleAlert } from 'lucide-react';
+import { Bell, Music2, Newspaper, Rocket, Sparkles } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 /**
  * 更新预告：V7.0 已正式上线，这一页只讲「下一代（版本号未定）」。
- * 两个方向：500 天纪念日、AI 资讯。
+ * 两个方向：AI 资讯、免费音乐。
  */
 
 /** AI 资讯方向的同义 / 邻近表述，让板块意图更具体 */
@@ -31,7 +31,6 @@ export default function NextVersionDialog({
 }) {
   // 催更状态：idle 未点 / sending 发送中 / sent 已催更 / error 失败可重试
   const [nudge, setNudge] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
-  const [noticeOpen, setNoticeOpen] = useState(false);
 
   // 每次打开弹窗时读取本地「已催更」记录（每个浏览器只能点一次）
   useEffect(() => {
@@ -78,29 +77,6 @@ export default function NextVersionDialog({
         {/* 顶部高光条 */}
         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-400/60 to-transparent" />
 
-        {/* 暂缓更新通知 */}
-        <div className="cs-reveal cs-reveal-1 rounded-xl border border-rose-400/40 bg-rose-500/10 p-3">
-          <button
-            type="button"
-            onClick={() => setNoticeOpen((v) => !v)}
-            aria-expanded={noticeOpen}
-            className="flex w-full items-center gap-2 text-left"
-          >
-            <TriangleAlert size={15} className="shrink-0 text-rose-300" />
-            <span className="text-xs font-semibold text-rose-100">暂缓更新通知</span>
-            <span className="ml-auto flex shrink-0 items-center gap-0.5 text-[11px] text-rose-200/80">
-              查看详情
-              <ChevronDown size={13} className={`transition-transform ${noticeOpen ? 'rotate-180' : ''}`} />
-            </span>
-          </button>
-          {noticeOpen && (
-            <p className="mt-2 border-t border-rose-400/20 pt-2 text-[11px] leading-relaxed text-rose-100/80">
-              作者近期参加科创社团比赛，周末主要投入比赛，本站更新节奏会放慢。
-              500 天纪念日仍会按时上线，AI 那边不一定，要看比赛结束后的安排。
-            </p>
-          )}
-        </div>
-
         <DialogHeader className="cs-reveal cs-reveal-1">
           <DialogTitle className="flex items-center gap-2 text-lg font-semibold">
             <Rocket size={17} className="text-sky-400" />
@@ -113,29 +89,7 @@ export default function NextVersionDialog({
         </p>
 
         <div className="cs-reveal cs-reveal-2 space-y-3 py-1">
-          {/* 方向一：500 天纪念日 */}
-          <div className="relative overflow-hidden rounded-2xl border border-amber-400/35 bg-gradient-to-br from-amber-500/20 via-amber-500/[0.08] to-transparent p-5">
-            <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-amber-400/20 blur-2xl" />
-            <div className="relative flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-lg shadow-amber-500/40">
-                <CalendarHeart size={24} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[15px] font-bold text-white">网站成立 500 天</span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-amber-600">
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                    12 月 18 日
-                  </span>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-200">
-                  2026 年 12 月 18 日是网站成立 500 天，届时将会有特殊回忆展示，一起回顾这一路走来的点点滴滴。
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* 方向二：AI 资讯 */}
+          {/* 方向一：AI 资讯 */}
           <div className="relative overflow-hidden rounded-2xl border border-sky-400/35 bg-gradient-to-br from-sky-500/20 via-sky-500/[0.08] to-transparent p-5">
             <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-sky-400/20 blur-2xl" />
             <div className="relative flex items-start gap-4">
@@ -158,6 +112,37 @@ export default function NextVersionDialog({
                   {AI_SYNONYMS.map((word) => (
                     <span key={word}
                       className="rounded-full border border-sky-400/25 bg-sky-500/10 px-2 py-0.5 text-[10px] text-sky-200/85">
+                      {word}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 方向二：免费音乐 */}
+          <div className="relative overflow-hidden rounded-2xl border border-emerald-400/35 bg-gradient-to-br from-emerald-500/20 via-emerald-500/[0.08] to-transparent p-5">
+            <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-emerald-400/20 blur-2xl" />
+            <div className="relative flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 text-white shadow-lg shadow-emerald-500/40">
+                <Music2 size={24} />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[15px] font-bold text-white">免费音乐</span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                    计划中
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-200">
+                  运用 musicfree 等一系列插件实现免费听歌。聚合多个开源音源插件，
+                  搜歌、收藏、建歌单都在本站完成，不用在几个音乐 App 之间来回切。
+                </p>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {['免费听歌', '开源音源插件', '歌单收藏', '在线播放'].map((word) => (
+                    <span key={word}
+                      className="rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] text-emerald-200/85">
                       {word}
                     </span>
                   ))}

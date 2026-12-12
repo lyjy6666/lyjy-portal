@@ -162,7 +162,7 @@ export function StudyRoom() {
             </div>
             <div>
               <h1 className={styles.brandTitle}>
-                LYJY 自习室
+                番茄钟·自习室
                 <span className={styles.versionChip}>V2.0 · 全新重构</span>
               </h1>
               <p className={styles.brandSub}>番茄钟全新重构 · 安静一点，专注久一点</p>
