@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Toaster } from 'sonner';
+import AnniversarySplash from '@/components/home/AnniversarySplash';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -43,6 +44,8 @@ export default function RootLayout({
       </head>
       <body className="antialiased">
         {children}
+        {/* 500 天全屏提醒：挂在根布局，进任何页面都会弹 */}
+        <AnniversarySplash />
         <Toaster position="top-center" richColors closeButton />
       </body>
     </html>

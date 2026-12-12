@@ -15,25 +15,36 @@ import styles from './AnniversarySplash.module.css';
 /** 看过一次就不再自动弹出；键名里带着日期，换日子自然失效 */
 const KEY = `lyjy_500_${ANNIVERSARY_DAY.replaceAll('-', '')}_seen`;
 
+/**
+ * 模拟模式：把今天当成 500 天（12-18 20:00 之后）。
+ * 本地/预览环境设 NEXT_PUBLIC_ANNIVERSARY_SIMULATE=1 即可每次进站都弹，
+ * 不走日期与 localStorage 判断——用来预演当天全站弹窗的效果。
+ */
+const SIMULATE = process.env.NEXT_PUBLIC_ANNIVERSARY_SIMULATE === '1';
+
 /** 纪念日当天在首页弹出一次的全屏邀请，沿用纪念日页面的视觉 */
 export default function AnniversarySplash() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
-    if (today !== ANNIVERSARY_DAY) return;
-    // 20:00 开放之前不弹，免得引导用户进去看到筹备页
-    if (Date.now() < new Date(ANNIVERSARY_OPEN_AT).getTime()) return;
-    try {
-      if (localStorage.getItem(KEY)) return;
-    } catch {
-      /* 无存储时本次仍可看 */
+    // 模拟模式：每次进页面都弹，不看日期、不看「看过一次」
+    if (!SIMULATE) {
+      const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
+      if (today !== ANNIVERSARY_DAY) return;
+      // 20:00 开放之前不弹，免得引导用户进去看到筹备页
+      if (Date.now() < new Date(ANNIVERSARY_OPEN_AT).getTime()) return;
+      try {
+        if (localStorage.getItem(KEY)) return;
+      } catch {
+        /* 无存储时本次仍可看 */
+      }
     }
-    // 手机说明先显示，避免两个全屏层互相争抢。
-    const timer = window.setTimeout(() => setOpen(true), 1800);
+    // 手机说明先显示，避免两个全屏层互相争抢。模拟模式下得快一点，方便反复看。
+    const timer = window.setTimeout(() => setOpen(true), SIMULATE ? 400 : 1800);
     return () => window.clearTimeout(timer);
   }, []);
   const close = () => {
     setOpen(false);
+    if (SIMULATE) return; // 模拟模式下不记住，下次进站照常弹
     try {
       localStorage.setItem(KEY, '1');
     } catch {

@@ -1,6 +1,8 @@
 /* 纪念日当天首页的邀请弹窗。外层同时带着纪念日的外壳样式（配色、字体变量），这里只做覆盖 */
 
 .dialog[role='dialog'] {
+  /* 站内不少浮层是 z-60/80/90，全站提醒必须盖过它们 */
+  z-index: 100;
   position: fixed;
   gap: 0.9rem;
   min-height: 0;
@@ -90,4 +92,11 @@
   outline: 2px solid var(--an-gold);
   outline-offset: 4px;
   border-radius: 4px;
+}
+
+
+/* sonner 的 toast 容器 z-index 是 999999999，天气卡之类会浮到提醒上方。
+   提醒打开期间把它藏掉，关闭后自动恢复。 */
+body:has(.dialog[role='dialog']) [data-sonner-toaster] {
+  display: none !important;
 }
