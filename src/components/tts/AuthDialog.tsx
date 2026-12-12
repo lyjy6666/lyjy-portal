@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Loader2, User, Lock, UserPlus, LogIn } from 'lucide-react';
+import { X, Loader2, User, Lock, UserPlus, LogIn, Mail, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,10 +23,14 @@ export default function AuthDialog({
   title = '登录后即可使用',
   subtitle = '所有功能需要登录后才能使用',
 }: AuthDialogProps) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register' | 'bind'>('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [email, setEmail] = useState('');
+  const [mailCode, setMailCode] = useState('');
+  const [codeWait, setCodeWait] = useState(0);
+  const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,9 +41,44 @@ export default function AuthDialog({
       setUsername('');
       setPassword('');
       setConfirmPassword('');
+      setEmail('');
+      setMailCode('');
       setMode('login');
     }
   }, [isOpen]);
+
+  const sendCode = async () => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('请填写有效的邮箱地址');
+      return;
+    }
+    setError(null);
+    setSending(true);
+    try {
+      const res = await fetch('/api/email-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'send',
+          purpose: mode === 'bind' ? 'bind' : 'register',
+          email: email.trim().toLowerCase(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || '验证码发送失败');
+      setCodeWait(60);
+      const timer = window.setInterval(() => {
+        setCodeWait((n) => {
+          if (n <= 1) { window.clearInterval(timer); return 0; }
+          return n - 1;
+        });
+      }, 1000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '验证码发送失败');
+    } finally {
+      setSending(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,11 +86,33 @@ export default function AuthDialog({
     setLoading(true);
 
     try {
+      // 老账号绑定邮箱走独立接口
+      if (mode === 'bind') {
+        const res = await fetch('/api/user/bind-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: username.trim(),
+            password,
+            email: email.trim().toLowerCase(),
+            code: mailCode.trim(),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || '绑定失败');
+        setError(null);
+        setMode('login');
+        setMailCode('');
+        // 绑定成功后提示用邮箱登录，不自动登录（避免前端没有新的 user 态）
+        window.alert('邮箱绑定成功，以后可以用邮箱登录了');
+        return;
+      }
+
       const endpoint = mode === 'login' ? '/api/tts/auth/login' : '/api/tts/auth/register';
       const body =
         mode === 'login'
           ? { username, password }
-          : { username, password, confirmPassword };
+          : { username, password, confirmPassword, email: email.trim().toLowerCase(), code: mailCode.trim() };
 
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -137,6 +198,18 @@ export default function AuthDialog({
                   <UserPlus className="w-4 h-4" />
                   注册
                 </button>
+                <button
+                  onClick={() => { setMode('bind'); setError(null); }}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium transition-all ${
+                    mode === 'bind'
+                      ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-md'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                  title="老账号绑定邮箱"
+                >
+                  <Mail className="w-4 h-4" />
+                  绑邮箱
+                </button>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -147,7 +220,7 @@ export default function AuthDialog({
                     <Input
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
-                      placeholder="3-20 个字符"
+                      placeholder="用户名或邮箱"
                       autoComplete="username"
                       className="pl-10 bg-white/5 border-white/15 text-white placeholder:text-slate-500 focus:border-purple-500"
                     />
@@ -186,6 +259,53 @@ export default function AuthDialog({
                   </div>
                 )}
 
+                {mode !== 'login' && (
+                  <>
+                    <div className="space-y-1.5">
+                      <Label className="text-slate-300 text-sm">邮箱</Label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                        <Input
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="name@example.com"
+                          autoComplete="email"
+                          className="pl-10 bg-white/5 border-white/15 text-white placeholder:text-slate-500 focus:border-purple-500"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-slate-300 text-sm">验证码</Label>
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <ShieldCheck className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                          <Input
+                            value={mailCode}
+                            onChange={(e) => setMailCode(e.target.value)}
+                            placeholder="6 位数字"
+                            maxLength={6}
+                            inputMode="numeric"
+                            className="pl-10 bg-white/5 border-white/15 text-white placeholder:text-slate-500 focus:border-purple-500"
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={sendCode}
+                          disabled={sending || codeWait > 0}
+                          className="shrink-0 border-purple-500/40 text-purple-200 hover:bg-purple-500/15"
+                        >
+                          {codeWait > 0 ? `${codeWait}s` : sending ? '发送中' : '发验证码'}
+                        </Button>
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        {mode === 'bind' ? '输入老账号的用户名和密码，验证邮箱后即可绑定。' : '注册必须用邮箱验证，一个邮箱只能注册一个账号。'}
+                      </p>
+                    </div>
+                  </>
+                )}
+
                 {error && (
                   <div className="p-2.5 bg-red-500/15 border border-red-500/30 rounded-lg">
                     <p className="text-red-300 text-xs text-center">{error}</p>
@@ -207,6 +327,11 @@ export default function AuthDialog({
                       <LogIn className="w-4 h-4 mr-2" />
                       立即登录
                     </>
+                  ) : mode === 'bind' ? (
+                    <>
+                      <Mail className="w-4 h-4 mr-2" />
+                      绑定邮箱
+                    </>
                   ) : (
                     <>
                       <UserPlus className="w-4 h-4 mr-2" />
@@ -217,7 +342,7 @@ export default function AuthDialog({
               </form>
 
               <p className="text-center text-[11px] text-slate-500">
-                {mode === 'login' ? '没有账号？点击上方"注册"' : '已有账号？点击上方"登录"'}
+                {mode === 'login' ? '可以用用户名或邮箱登录 · 老账号请点「绑邮箱」' : mode === 'bind' ? '绑定后用邮箱登录，原用户名和密码不变' : '已有账号？点击上方"登录"'}
               </p>
             </div>
           </motion.div>

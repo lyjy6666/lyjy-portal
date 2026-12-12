@@ -199,8 +199,12 @@ export default function HomeworkPage() {
   };
 
   const [showAuthDialog, setShowAuthDialog] = useState(false);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authMailCode, setAuthMailCode] = useState('');
+  const [authCodeWait, setAuthCodeWait] = useState(0);
+  const [authSending, setAuthSending] = useState(false);
   const [showAIGrader, setShowAIGrader] = useState(false);
-  const [authTab, setAuthTab] = useState<'login' | 'register'>('login');
+  const [authTab, setAuthTab] = useState<'login' | 'register' | 'bind'>('login');
   const [authUsername, setAuthUsername] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
@@ -417,6 +421,73 @@ export default function HomeworkPage() {
     }
   };
 
+  const sendAuthCode = async () => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authEmail.trim())) {
+      setAuthError('请填写有效的邮箱地址');
+      return;
+    }
+    setAuthSending(true);
+    setAuthError('');
+    try {
+      const res = await fetch('/api/email-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'send',
+          purpose: authTab === 'bind' ? 'bind' : 'register',
+          email: authEmail.trim().toLowerCase(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || '验证码发送失败');
+      setAuthCodeWait(60);
+      const timer = window.setInterval(() => {
+        setAuthCodeWait((n) => {
+          if (n <= 1) { window.clearInterval(timer); return 0; }
+          return n - 1;
+        });
+      }, 1000);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : '验证码发送失败');
+    } finally {
+      setAuthSending(false);
+    }
+  };
+
+  const handleBindEmail = async () => {
+    if (!authUsername.trim() || !authPassword.trim()) {
+      setAuthError('请输入用户名和密码');
+      return;
+    }
+    if (!/^\d{6}$/.test(authMailCode.trim())) {
+      setAuthError('请输入 6 位数字验证码');
+      return;
+    }
+    setAuthLoading(true);
+    setAuthError('');
+    try {
+      const res = await fetch('/api/user/bind-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: authUsername.trim(),
+          password: authPassword,
+          email: authEmail.trim().toLowerCase(),
+          code: authMailCode.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || '绑定失败');
+      setAuthError('');
+      setAuthTab('login');
+      window.alert('邮箱绑定成功，以后可以用邮箱登录了');
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : '绑定失败');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
   const handleRegister = async () => {
     if (!authUsername.trim() || !authPassword.trim()) {
       setAuthError('请输入用户名和密码');
@@ -430,7 +501,12 @@ export default function HomeworkPage() {
       const response = await fetch('/api/homework/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: authUsername, password: authPassword }),
+        body: JSON.stringify({
+        username: authUsername,
+        password: authPassword,
+        email: authEmail.trim().toLowerCase(),
+        code: authMailCode.trim(),
+      }),
       });
 
       const data = await response.json();
@@ -2661,7 +2737,7 @@ export default function HomeworkPage() {
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-2xl font-bold text-white flex items-center gap-2">
                   <Sparkles className="w-6 h-6 text-blue-400" />
-                  {authTab === 'login' ? '欢迎回来' : '创建账户'}
+                  {authTab === 'login' ? '欢迎回来' : authTab === 'bind' ? '绑定邮箱' : '创建账户'}
                 </h3>
                 {currentUser && (
                   <button
@@ -2707,6 +2783,19 @@ export default function HomeworkPage() {
                 >
                   注册
                 </button>
+                <button
+                  onClick={() => {
+                    setAuthTab('bind');
+                    setAuthError('');
+                  }}
+                  className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                    authTab === 'bind'
+                      ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  绑邮箱
+                </button>
               </div>
 
               {/* 错误提示 */}
@@ -2725,7 +2814,7 @@ export default function HomeworkPage() {
                     value={authUsername}
                     onChange={(e) => setAuthUsername(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && (authTab === 'login' ? handleLogin() : handleRegister())}
-                    placeholder="请输入用户名"
+                    placeholder="用户名或邮箱"
                     className="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-400/50 focus:border-transparent transition-all"
                   />
                 </div>
@@ -2740,20 +2829,59 @@ export default function HomeworkPage() {
                     className="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-400/50 focus:border-transparent transition-all"
                   />
                 </div>
+
+                {authTab !== 'login' && (
+                  <>
+                    <div>
+                      <label className="block text-sm text-slate-300 mb-2 font-medium">邮箱</label>
+                      <input
+                        type="email"
+                        value={authEmail}
+                        onChange={(e) => setAuthEmail(e.target.value)}
+                        placeholder="name@example.com"
+                        className="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-400/50 focus:border-transparent transition-all"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm text-slate-300 mb-2 font-medium">验证码</label>
+                      <div className="flex gap-2">
+                        <input
+                          value={authMailCode}
+                          onChange={(e) => setAuthMailCode(e.target.value)}
+                          placeholder="6 位数字"
+                          maxLength={6}
+                          inputMode="numeric"
+                          className="flex-1 min-w-0 bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-400/50 focus:border-transparent transition-all"
+                        />
+                        <button
+                          type="button"
+                          onClick={sendAuthCode}
+                          disabled={authSending || authCodeWait > 0}
+                          className="shrink-0 px-4 rounded-xl border border-blue-500/40 text-blue-300 hover:bg-blue-500/15 disabled:opacity-50"
+                        >
+                          {authCodeWait > 0 ? `${authCodeWait}s` : authSending ? '发送中' : '发验证码'}
+                        </button>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-1.5">
+                        {authTab === 'bind' ? '输入老账号的用户名和密码，验证邮箱后即可绑定。' : '注册必须用邮箱验证，一个邮箱只能注册一个账号。'}
+                      </p>
+                    </div>
+                  </>
+                )}
               </div>
 
               <button
-                onClick={authTab === 'login' ? handleLogin : handleRegister}
+                onClick={authTab === 'login' ? handleLogin : authTab === 'bind' ? handleBindEmail : handleRegister}
                 disabled={authLoading || !authUsername.trim() || !authPassword.trim()}
                 className="w-full mt-6 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold py-3.5 px-6 rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-blue-500/25 enabled:hover:scale-[1.02]"
               >
                 {authLoading ? (
                   <>
                     <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>{authTab === 'login' ? '登录中...' : '注册中...'}</span>
+                    <span>{authTab === 'login' ? '登录中...' : authTab === 'bind' ? '绑定中...' : '注册中...'}</span>
                   </>
                 ) : (
-                  <span>{authTab === 'login' ? '登录' : '注册'}</span>
+                  <span>{authTab === 'login' ? '登录' : authTab === 'bind' ? '绑定邮箱' : '注册'}</span>
                 )}
               </button>
 

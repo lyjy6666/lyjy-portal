@@ -26,6 +26,9 @@ const VERIFIED_KEY = 'cs_verified';
 /** 免验证能问几句，之后要过一次滑块 */
 const FREE_MESSAGES = 3;
 
+/** 500 天纪念暗号：用户发出后在对话流里显示领奖卡 */
+const REWARD_CODE = '500天纪念奖励';
+
 /** 星环几何：轨道半径与画布中心（viewBox 420×420） */
 const RING_SIZE = 420;
 const RING_C = RING_SIZE / 2;
@@ -270,6 +273,17 @@ export default function CustomerServicePage() {
   const [fbError, setFbError] = useState('');
   const [fbHighlight, setFbHighlight] = useState(false);
   const fbHpRef = useRef<HTMLInputElement>(null);
+
+  // 500 天纪念奖励
+  const [showReward, setShowReward] = useState(false);
+  const [rewardEmail, setRewardEmail] = useState('');
+  const [rewardCode, setRewardCode] = useState('');
+  const [rewardSending, setRewardSending] = useState(false);
+  const [rewardClaiming, setRewardClaiming] = useState(false);
+  const [rewardError, setRewardError] = useState('');
+  const [rewardOk, setRewardOk] = useState(false);
+  const [rewardSent, setRewardSent] = useState(false);
+  const [rewardCooldown, setRewardCooldown] = useState(0);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -552,6 +566,82 @@ export default function CustomerServicePage() {
     }
   };
 
+  /** 500 天奖励：发验证码 */
+  const sendRewardCode = async () => {
+    const email = rewardEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setRewardError('请填写有效的邮箱地址');
+      return;
+    }
+    setRewardSending(true);
+    setRewardError('');
+    try {
+      const res = await fetch('/api/email-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'send', purpose: 'reward', email }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setRewardError(data.error || '验证码发送失败');
+        return;
+      }
+      setRewardSent(true);
+      setRewardCooldown(60);
+      const timer = window.setInterval(() => {
+        setRewardCooldown((n) => {
+          if (n <= 1) { window.clearInterval(timer); return 0; }
+          return n - 1;
+        });
+      }, 1000);
+    } catch {
+      setRewardError('网络异常，请稍后重试');
+    } finally {
+      setRewardSending(false);
+    }
+  };
+
+  /** 500 天奖励：校验并开通 */
+  const claimReward = async () => {
+    const email = rewardEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setRewardError('请填写有效的邮箱地址');
+      return;
+    }
+    if (!/^\d{6}$/.test(rewardCode.trim())) {
+      setRewardError('请输入 6 位数字验证码');
+      return;
+    }
+    setRewardClaiming(true);
+    setRewardError('');
+    try {
+      const res = await fetch('/api/reward500', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'claim', email, code: rewardCode.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setRewardError(data.error || '领取失败');
+        return;
+      }
+      setRewardOk(true);
+      setMessages((prev) => [
+        ...prev,
+        { role: 'assistant', agentId, content: `已为 ${email} 开通 LYJY 全站永久会员，有效期至 2099 年。欢迎一起走过下一个 500 天。` },
+      ]);
+    } catch {
+      setRewardError('网络异常，请稍后重试');
+    } finally {
+      setRewardClaiming(false);
+    }
+  };
+
+  const closeReward = () => {
+    setShowReward(false);
+    setRewardError('');
+  };
+
   const remaining = estimatedRemaining();
   const remainingMsgs = Math.max(0, FREE_MESSAGES - userMsgCount);
   /** 只有悬停（或键盘聚焦）时才显示专员信息，默认中心只写「客服」 */
@@ -671,6 +761,7 @@ export default function CustomerServicePage() {
                 const msgAgent: CsAgent | null = msg.role === 'assistant' ? getAgent(msg.agentId) : null;
                 const suggestAgent = msg.suggest ? getAgent(msg.suggest) : null;
                 const mine = msg.role === 'user';
+                const hasReward = mine && msg.content.includes(REWARD_CODE);
 
                 return (
                   <div key={i} className={`${styles.row} ${mine ? styles.rowMe : ''}`}>
@@ -695,6 +786,17 @@ export default function CustomerServicePage() {
                             <i className="fa-solid fa-arrow-right-long" /> 转给{suggestAgent.name}
                           </button>
                         </div>
+                      ) : null}
+
+                      {hasReward ? (
+                        <button type="button" className={styles.rewardCard} onClick={() => setShowReward(true)}>
+                          <span className={styles.ico}><i className="fa-solid fa-gift" /></span>
+                          <span>
+                            <b>500 天纪念奖励 · 全站永久会员</b>
+                            <small>点这里填写邮箱，领取 LYJY 所有站的永久会员</small>
+                          </span>
+                          <span aria-hidden="true">→</span>
+                        </button>
                       ) : null}
                     </div>
                   </div>
@@ -788,6 +890,77 @@ export default function CustomerServicePage() {
           onClose={() => setShowFeedback(false)}
           hpRef={fbHpRef}
         />
+      ) : null}
+
+      {showReward ? (
+        <div className={styles.mask} role="dialog" aria-modal="true" aria-label="500 天纪念奖励">
+          <div className={styles.modal}>
+            <div className={styles.modalHead}>
+              <h3>500 天纪念奖励</h3>
+              <button type="button" className={styles.modalClose} onClick={closeReward} aria-label="关闭">
+                <i className="fa-solid fa-xmark" />
+              </button>
+            </div>
+
+            {rewardOk ? (
+              <div className={styles.rewardOk}>
+                <i className="fa-solid fa-circle-check" />
+                <b>永久会员已开通</b>
+                <span>这个邮箱在 LYJY 所有站都是永久会员了。</span>
+                <button type="button" className={styles.btnPrimary} style={{ marginTop: 18 }} onClick={closeReward}>
+                  知道了
+                </button>
+              </div>
+            ) : (
+              <>
+                <p className={styles.modalLead}>填邮箱收验证码，验证通过就开通 LYJY 全站永久会员。一个邮箱只能领一次。</p>
+
+                <label className={styles.field}>
+                  <span>邮箱</span>
+                  <input
+                    type="email"
+                    value={rewardEmail}
+                    onChange={(e) => setRewardEmail(e.target.value)}
+                    placeholder="name@example.com"
+                  />
+                </label>
+
+                <label className={styles.field}>
+                  <span>验证码</span>
+                  <div className={styles.rewardGrid}>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={rewardCode}
+                      onChange={(e) => setRewardCode(e.target.value)}
+                      placeholder="6 位数字"
+                    />
+                    <button
+                      type="button"
+                      className={styles.codeBtn}
+                      onClick={() => void sendRewardCode()}
+                      disabled={rewardSending || rewardCooldown > 0}
+                    >
+                      {rewardCooldown > 0 ? `${rewardCooldown}s` : rewardSending ? '发送中…' : rewardSent ? '重发' : '发验证码'}
+                    </button>
+                  </div>
+                </label>
+
+                {rewardError ? <p className={styles.error}>{rewardError}</p> : null}
+
+                <button
+                  type="button"
+                  className={styles.btnPrimary}
+                  onClick={() => void claimReward()}
+                  disabled={rewardClaiming}
+                >
+                  {rewardClaiming ? '开通中…' : '领取永久会员'}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
       ) : null}
     </div>
   );

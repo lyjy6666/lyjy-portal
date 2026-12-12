@@ -7,11 +7,14 @@ import {
   clearFailures,
   hashPassword,
 } from '../security';
+import { verifyCode } from '@/app/api/email-code/route';
 
 interface RegisterRequest {
   username: string;
   password: string;
   confirmPassword: string;
+  email: string;
+  code: string;
 }
 
 // 注册
@@ -27,14 +30,18 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { username, password, confirmPassword } = body as RegisterRequest;
+    const { username, password, confirmPassword, email, code } = body as RegisterRequest;
 
-    if (!username || !password || !confirmPassword) {
+    if (!username || !password || !confirmPassword || !email || !code) {
       recordFailure(ip);
       return NextResponse.json(
-        { success: false, message: '请填写所有字段' },
+        { success: false, message: '请填写所有字段，包括邮箱和验证码' },
         { status: 400 }
       );
+    }
+    const normalizedEmail = String(email).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return NextResponse.json({ success: false, message: '请填写有效的邮箱地址' }, { status: 400 });
     }
 
     if (username.length < 3 || username.length > 20) {
@@ -61,9 +68,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 检查用户名是否已存在
+    // 邮箱验证码
+    const verified = await verifyCode(normalizedEmail, 'register', String(code).trim());
+    if (!verified.ok) {
+      return NextResponse.json({ success: false, message: verified.error }, { status: 400 });
+    }
+
+    // 检查用户名或邮箱是否已存在
     const existing = await sql`
-      SELECT id FROM users WHERE username = ${username}
+      SELECT id FROM users WHERE username = ${username} OR email = ${normalizedEmail}
     `;
 
     if (existing.length > 0) {
@@ -76,9 +89,9 @@ export async function POST(request: NextRequest) {
 
     // 创建用户：密码以加盐 SHA-256 存储，绝不落明文
     const rows = await sql`
-      INSERT INTO users (username, password)
-      VALUES (${username}, ${hashPassword(password)})
-      RETURNING id, username
+      INSERT INTO users (username, password, email)
+      VALUES (${username}, ${hashPassword(password)}, ${normalizedEmail})
+      RETURNING id, username, email
     `;
 
     clearFailures(ip);
@@ -91,6 +104,7 @@ export async function POST(request: NextRequest) {
       user: {
         id: newUser.id,
         username: newUser.username,
+        email: newUser.email,
         isVip: false,
         vipExpiresAt: null,
         trialUsed: false,

@@ -11,9 +11,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '请输入用户名和密码' }, { status: 400 });
     }
 
-    const users = await sql`
-      SELECT id, username, password FROM users WHERE username = ${username}
-    `;
+    // 全站邮箱登录：输入像邮箱就按 email 查，否则按用户名查（老账号继续可用）
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username);
+    const users = isEmail
+      ? await sql`SELECT id, username, password FROM users WHERE email = ${username.toLowerCase()}`
+      : await sql`SELECT id, username, password FROM users WHERE username = ${username}`;
 
     if (users.length === 0) {
       return NextResponse.json({ error: '用户不存在' }, { status: 401 });

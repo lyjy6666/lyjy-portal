@@ -72,7 +72,38 @@ export async function initDb() {
       ) THEN
         ALTER TABLE users ADD COLUMN vip_expires_at TIMESTAMPTZ;
       END IF;
+      -- 全站邮箱登录：老账号可以为空，之后凭用户名+密码+邮箱验证码绑定
+      IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'users' AND column_name = 'email'
+      ) THEN
+        ALTER TABLE users ADD COLUMN email TEXT UNIQUE;
+      END IF;
     END $$;
+  `;
+
+  // 全站邮箱验证码：注册 / 老账号绑定邮箱 / 500 天奖励共用
+  await sql`
+    CREATE TABLE IF NOT EXISTS email_codes (
+      email TEXT NOT NULL,
+      purpose TEXT NOT NULL,
+      code TEXT NOT NULL,
+      sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      used_at TIMESTAMPTZ,
+      PRIMARY KEY (email, purpose)
+    )
+  `;
+
+  // 500 天纪念奖励：邮箱验证码 + 永久会员标记。
+  // 独立于 users 表，避免给现有账号体系加必填字段；领取成功后会同步写一个 users 记录。
+  await sql`
+    CREATE TABLE IF NOT EXISTS reward_500_members (
+      email TEXT PRIMARY KEY,
+      code TEXT NOT NULL,
+      code_sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      claimed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
   `;
 
   console.log('Database tables initialized');

@@ -16,7 +16,11 @@ export function BasicDialogs() {
   } = usePro();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register' | 'bind'>('login');
+  const [email, setEmail] = useState('');
+  const [mailCode, setMailCode] = useState('');
+  const [codeSending, setCodeSending] = useState(false);
+  const [codeWait, setCodeWait] = useState(0);
   // 注册时顺便建档：年级 + 薄弱项，注册完立刻写进本地画像，AI 马上能用
   const [regGrade, setRegGrade] = useState('');
   const [regWeak, setRegWeak] = useState<string[]>([]);
@@ -41,6 +45,63 @@ export function BasicDialogs() {
     } catch {
       setImportError('文件读取失败，请改用 .txt / .md / .docx');
       setFileText('');
+    }
+  };
+
+  const sendMailCode = async (purpose: 'register' | 'bind') => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      toast.error('请填写有效的邮箱地址');
+      return;
+    }
+    setCodeSending(true);
+    try {
+      const res = await fetch('/api/email-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'send', purpose, email: email.trim().toLowerCase() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || '验证码发送失败');
+      toast.success('验证码已发送，10 分钟内有效');
+      setCodeWait(60);
+      const timer = window.setInterval(() => {
+        setCodeWait((n) => {
+          if (n <= 1) { window.clearInterval(timer); return 0; }
+          return n - 1;
+        });
+      }, 1000);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '验证码发送失败');
+    } finally {
+      setCodeSending(false);
+    }
+  };
+
+  /** 老用户绑定邮箱：用户名 + 密码 + 邮箱 + 验证码 */
+  const bindEmail = async () => {
+    if (!username.trim() || !password) { toast.error('请填写用户名和密码'); return false; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { toast.error('请填写有效的邮箱地址'); return false; }
+    if (!/^\d{6}$/.test(mailCode.trim())) { toast.error('请输入 6 位数字验证码'); return false; }
+    try {
+      const res = await fetch('/api/user/bind-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: username.trim(),
+          password,
+          email: email.trim().toLowerCase(),
+          code: mailCode.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || '绑定失败');
+      toast.success('邮箱绑定成功，以后可以用邮箱登录了');
+      setPassword('');
+      setMailCode('');
+      return true;
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '绑定失败');
+      return false;
     }
   };
 
@@ -83,7 +144,10 @@ export function BasicDialogs() {
               toast.error('先选一下年级，AI 才能按年级推测用时');
               return;
             }
-            const ok = mode === 'login' ? await login(username, password) : await register(username, password);
+            let ok = false;
+            if (mode === 'login') ok = await login(username, password);
+            else if (mode === 'bind') ok = await bindEmail();
+            else ok = await register(username, password, email.trim().toLowerCase(), mailCode.trim());
             if (!ok) return;
             if (mode === 'register') {
               setSettings({ ...settings, grade: regGrade, weakSubjects: regWeak });
@@ -93,8 +157,42 @@ export function BasicDialogs() {
             closeDialog();
           }}
         >
-          <input className="hw-input" placeholder="用户名" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
+          <input className="hw-input" placeholder="用户名或邮箱" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
           <input className="hw-input" type="password" placeholder="密码" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+
+          {mode !== 'login' ? (
+            <div className="space-y-2">
+              <input
+                className="hw-input"
+                type="email"
+                placeholder="邮箱（注册必填 / 绑定用）"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+              />
+              <div className="flex gap-2">
+                <input
+                  className="hw-input flex-1"
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="6 位验证码"
+                  value={mailCode}
+                  onChange={(e) => setMailCode(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="hw-btn shrink-0"
+                  onClick={() => void sendMailCode(mode === 'bind' ? 'bind' : 'register')}
+                  disabled={codeSending || codeWait > 0}
+                >
+                  {codeWait > 0 ? `${codeWait}s` : codeSending ? '发送中' : '发验证码'}
+                </button>
+              </div>
+              <p className="hw-label">
+                {mode === 'bind' ? '老账号绑定邮箱后，以后可以直接用邮箱登录。' : '注册必须用邮箱验证，一个邮箱只能注册一个账号。'}
+              </p>
+            </div>
+          ) : null}
 
           {mode === 'register' && (
             <div className="hw-panel space-y-2 p-3">
@@ -108,11 +206,20 @@ export function BasicDialogs() {
           <div className="flex flex-wrap gap-2">
             <button type="submit" className="hw-btn" data-variant="primary">
               {mode === 'login' ? <LogIn size={14} /> : <UserPlus size={14} />}
-              {mode === 'login' ? '登录' : '注册'}
+              {mode === 'login' ? '登录' : mode === 'bind' ? '绑定邮箱' : '注册'}
             </button>
-            <button type="button" className="hw-btn" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
-              切换到{mode === 'login' ? '注册' : '登录'}
+            <button
+              type="button"
+              className="hw-btn"
+              onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setMailCode(''); }}
+            >
+              {mode === 'login' ? '注册' : '返回登录'}
             </button>
+            {mode !== 'bind' ? (
+              <button type="button" className="hw-chip" onClick={() => setMode('bind')}>
+                老账号绑定邮箱
+              </button>
+            ) : null}
             <a href="/homework" className="hw-chip ml-auto">去用原版</a>
           </div>
           <p className="hw-label">数据仍存在原来的云端库里，登录后新旧两版都能看到同一批作业。</p>

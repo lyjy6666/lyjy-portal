@@ -145,7 +145,7 @@ type ProContextValue = {
   user: UserInfo | null;
   authReady: boolean;
   login: (u: string, p: string) => Promise<boolean>;
-  register: (u: string, p: string) => Promise<boolean>;
+  register: (u: string, p: string, email: string, code: string) => Promise<boolean>;
   logout: () => void;
 
   tasks: ProTask[];
@@ -749,8 +749,8 @@ export function ProProvider({ children }: { children: ReactNode }) {
     catch (err) { toast.error(err instanceof ApiError ? err.message : '登录失败'); return false; }
   }, [applyUser]);
 
-  const register = useCallback(async (u: string, p: string) => {
-    try { applyUser(await authApi.register(u, p)); toast.success('注册成功'); return true; }
+  const register = useCallback(async (u: string, p: string, email: string, code: string) => {
+    try { applyUser(await authApi.register(u, p, email, code)); toast.success('注册成功'); return true; }
     catch (err) { toast.error(err instanceof ApiError ? err.message : '注册失败'); return false; }
   }, [applyUser]);
 
