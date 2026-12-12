@@ -13,6 +13,7 @@ import { useAlertSeen } from './useAlertSeen';
 import { markAlertSeen } from '@/lib/portalAlert';
 import { CURRENT_VERSION } from '@/components/home/VersionDialog';
 import AnniversaryCountdown from './AnniversaryCountdown';
+import AuthEntry from './AuthEntry';
 
 import MoeIcpBadge from '../../components/MoeIcpBadge';
 
@@ -160,6 +161,8 @@ export default function ListLayout({ dynamicNumber, onOpenStats, onOpenVersion, 
     <div className="relative flex flex-col items-center justify-center min-h-screen px-3 py-10 pb-16 z-10 sm:px-4 sm:py-12 [@media(max-height:559px)]:py-4!">
       <motion.div className="portal-top-badge hidden sm:flex [@media(max-height:559px)]:hidden! absolute top-8 right-8 bg-black/40 backdrop-blur-md px-4 py-2 rounded-lg border border-blue-500/50 text-blue-400 items-center gap-2" custom={1} initial="hidden" animate="visible" variants={fadeInUpVariant}>
         <span className="text-sm">系统运行中: {dynamicNumber}</span>
+        <span aria-hidden="true" style={{ width: 12 }} />
+        <AuthEntry />
       </motion.div>
 
       <motion.div className="mb-12 text-center [@media(max-height:559px)]:mb-3!" custom={0} initial="hidden" animate="visible" variants={fadeInUpVariant}>
@@ -228,6 +231,10 @@ export default function ListLayout({ dynamicNumber, onOpenStats, onOpenVersion, 
             </button>
             <MoeIcpBadge separator />
           </p>
+        </div>
+        {/* 手机端右上角徽标是 hidden sm:flex，登录入口在这里补一份 */}
+        <div className="sm:hidden mt-4 flex justify-center">
+          <AuthEntry />
         </div>
       </footer>
 

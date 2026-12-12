@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { motion } from 'framer-motion';
+import AuthEntry from './AuthEntry';
 import { ChartLine, Headset, History, LayoutGrid, Sparkles } from 'lucide-react';
 import { servicesFor, type ServiceItem } from '@/data/services';
 import GalaxyRing from './GalaxyRing';
@@ -126,6 +127,8 @@ export default function RingLayout({
       <div className="portal-hud portal-hud--top">
         <span className="portal-hud-dot" />
         SYS {String(dynamicNumber).padStart(4, '0')}
+        <span className="portal-hud-sep" aria-hidden="true" />
+        <AuthEntry />
       </div>
 
       <div className="portal-legend" onMouseLeave={() => setActiveCategory(null)}>

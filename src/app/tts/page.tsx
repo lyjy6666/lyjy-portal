@@ -174,19 +174,31 @@ export default function NewsReaderPage() {
   useEffect(() => {
     setMounted(true);
     setHistory(loadHistory());
-    // 恢复登录态
+    // 恢复登录态：优先全站统一的 lyjy_user；老的 tts_user 自动迁移过去
     try {
-      const raw = localStorage.getItem('tts_user');
-      if (raw) {
-        const u = JSON.parse(raw) as TtsUser;
-        // 简单校验：过期则视为非 VIP
-        if (u && typeof u.id === 'number') {
-          if (u.vipExpiresAt) {
-            const exp = new Date(u.vipExpiresAt).getTime();
-            u.isVip = exp > Date.now();
+      let u: TtsUser | null = null;
+      const unified = localStorage.getItem('lyjy_user');
+      if (unified) {
+        const p = JSON.parse(unified) as { id: number; username: string; email?: string | null; isVip?: boolean; vipExpiresAt?: string | null };
+        if (p && typeof p.id === 'number') u = { ...p, isVip: !!p.isVip } as TtsUser;
+      }
+      if (!u) {
+        const raw = localStorage.getItem('tts_user');
+        if (raw) {
+          const old = JSON.parse(raw) as TtsUser;
+          if (old && typeof old.id === 'number') {
+            u = old;
+            // 迁移到统一 key，之后只有它说了算
+            localStorage.setItem('lyjy_user', JSON.stringify(old));
           }
-          setUser(u);
         }
+      }
+      if (u) {
+        if (u.vipExpiresAt) {
+          const exp = new Date(u.vipExpiresAt).getTime();
+          u.isVip = exp > Date.now();
+        }
+        setUser(u);
       }
     } catch {}
     voiceAudioRef.current = new Audio();
@@ -274,7 +286,8 @@ export default function NewsReaderPage() {
   // 退出登录
   const handleLogout = () => {
     setUser(null);
-    try { localStorage.removeItem('tts_user'); } catch {}
+    try { localStorage.removeItem('tts_user');
+        localStorage.removeItem('lyjy_user'); } catch {}
     stopBgmIfAny();
   };
 

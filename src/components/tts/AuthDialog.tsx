@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { TtsUser } from './types';
+import { setUnifiedUser } from '@/lib/unifiedAuth';
 
 interface AuthDialogProps {
   isOpen: boolean;
@@ -125,9 +126,16 @@ export default function AuthDialog({
         throw new Error(data.message || (mode === 'login' ? '登录失败' : '注册失败'));
       }
 
-      // 持久化到 localStorage
+      // 持久化：统一 key 为主，tts_user 保留一份兼容老读取
       try {
         localStorage.setItem('tts_user', JSON.stringify(data.user));
+        setUnifiedUser({
+          id: data.user.id,
+          username: data.user.username,
+          email: (data.user as { email?: string | null }).email ?? null,
+          isVip: data.user.isVip,
+          vipExpiresAt: data.user.vipExpiresAt,
+        });
       } catch {}
       onSuccess(data.user);
     } catch (err) {

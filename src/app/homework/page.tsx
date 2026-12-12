@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Mic, MicOff, Check, Trash2, Plus, Sparkles, Clock, AlertTriangle, ChevronUp, Calendar, X, ChevronDown, RefreshCw, Download, Upload, User, LogOut, BookOpen } from 'lucide-react';
 import * as mammoth from 'mammoth';
 import { ConfettiExplosion } from '@/components/ConfettiExplosion';
+import { setUnifiedUser, getUnifiedUser, clearUnifiedUser } from '@/lib/unifiedAuth';
 import CalendarDialog from '@/components/CalendarDialog';
 import AIGrader from '@/components/AIGrader';
 import HomeworkPlanner from '@/components/HomeworkPlanner';
@@ -21,6 +22,7 @@ interface Task {
 }
 
 interface UserInfo {
+  email?: string | null;
   id: number;
   username: string;
 }
@@ -408,6 +410,9 @@ export default function HomeworkPage() {
       if (data.success && data.user) {
         setCurrentUser(data.user);
         localStorage.setItem('homeworkUser', JSON.stringify(data.user));
+        try {
+          setUnifiedUser({ id: data.user.id, username: data.user.username, email: data.user.email ?? null, token: data.token });
+        } catch {}
         setShowAuthDialog(false);
         setAuthUsername('');
         setAuthPassword('');
@@ -519,6 +524,9 @@ export default function HomeworkPage() {
       if (data.success && data.user) {
         setCurrentUser(data.user);
         localStorage.setItem('homeworkUser', JSON.stringify(data.user));
+        try {
+          setUnifiedUser({ id: data.user.id, username: data.user.username, email: data.user.email ?? null, token: data.token });
+        } catch {}
         setShowAuthDialog(false);
         setAuthUsername('');
         setAuthPassword('');
@@ -533,6 +541,7 @@ export default function HomeworkPage() {
   };
 
   const handleLogout = () => {
+    clearUnifiedUser();
     setCurrentUser(null);
     localStorage.removeItem('homeworkUser');
     setTasks([]);
@@ -592,14 +601,24 @@ export default function HomeworkPage() {
     }
   };
 
-  // 从 localStorage 恢复登录状态
+  // 从 localStorage 恢复登录状态：优先全站统一的 lyjy_user，homeworkUser 兜底
   useEffect(() => {
+    const unified = getUnifiedUser();
+    if (unified) {
+      const savedUser = localStorage.getItem('homeworkUser');
+      const legacy = savedUser ? JSON.parse(savedUser) : null;
+      // 统一态有账号就用它；homeworkUser 里同 id 的 token 保留（Pro 签名凭证）
+      if (legacy && legacy.id === unified.id) setCurrentUser(legacy);
+      else setCurrentUser({ id: unified.id, username: unified.username, email: unified.email });
+      return;
+    }
     const savedUser = localStorage.getItem('homeworkUser');
     if (savedUser) {
       try {
         const user = JSON.parse(savedUser);
         if (user && user.id && user.username) {
           setCurrentUser(user);
+          setUnifiedUser({ id: user.id, username: user.username, email: user.email ?? null, token: user.token });
         }
       } catch {
         localStorage.removeItem('homeworkUser');

@@ -10,6 +10,7 @@ import type {
   SyncOp, UserInfo, ViewMode,
 } from '../core/types';
 import { DEFAULT_FILTER, makeMeta } from '../core/types';
+import { setUnifiedUser, getUnifiedUser, clearUnifiedUser } from '@/lib/unifiedAuth';
 import type { MetaMap } from '../core/merge';
 import { mergeProTasks, mergeBaseTasks, normalizeBaseTask, metaPatch } from '../core/merge';
 import { filterTasks } from '../core/filters';
@@ -274,6 +275,8 @@ export function ProProvider({ children }: { children: ReactNode }) {
   // --- 身份初始化 ---
   useEffect(() => {
     try {
+      // 全站统一登录态优先：其他站登过，这里直接认；token 仍看 homeworkUser
+      const unified = getUnifiedUser();
       const raw = localStorage.getItem('homeworkUser');
       const parsed = raw ? (JSON.parse(raw) as UserInfo) : null;
       if (parsed?.id) {
@@ -735,6 +738,8 @@ export function ProProvider({ children }: { children: ReactNode }) {
 
   // --- 身份 ---
   const applyUser = useCallback((u: UserInfo) => {
+    // 全站统一登录态：作业、语音朗读、首页共用同一个 lyjy_user
+    setUnifiedUser({ id: u.id, username: u.username, email: (u as { email?: string | null }).email ?? null, token: u.token });
     localStorage.setItem('homeworkUser', JSON.stringify(u));
     userRef.current = u; // refresh() 读 ref，必须同步更新，否则首屏拉不到数据
     setUser(u);
@@ -761,6 +766,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
     setUndo(null);
     revRef.current.clear();
     clearUserData(uidOf(userRef.current));
+    clearUnifiedUser();
     localStorage.removeItem('homeworkUser');
     setApiAuth('', null);
     setUser(null);
