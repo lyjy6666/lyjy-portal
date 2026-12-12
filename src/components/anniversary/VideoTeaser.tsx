@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import styles from './VideoTeaser.module.css';
 
 /**
@@ -46,7 +47,7 @@ export default function VideoTeaser() {
         <span className={styles.label}>500 天</span>
       </button>
 
-      {open && (
+      {open && createPortal(
         <div
           className={styles.overlay}
           role="dialog"
@@ -76,7 +77,8 @@ export default function VideoTeaser() {
               你的浏览器不支持视频播放。
             </video>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

@@ -22,11 +22,13 @@ type MusicApi = {
   toggle: () => void;
   /** 有别的声音要响（旧站里的歌）：让路，停了再接着放 */
   duck: (on: boolean) => void;
+  /** 显式启动（自动播放等场景调）；用户亲手关过就不启动 */
+  play: () => void;
   active: boolean;
 };
 
 const noop = () => {};
-const MusicContext = createContext<MusicApi>({ status: 'off', toggle: noop, duck: noop, active: false });
+const MusicContext = createContext<MusicApi>({ status: 'off', toggle: noop, duck: noop, play: noop, active: false });
 
 /** 顶栏的开关、时光机的「让路」都从这里拿状态 */
 export const useMusic = () => useContext(MusicContext);
@@ -245,7 +247,15 @@ export function AnniversaryMusic({ opened, children }: { opened: boolean; childr
     };
   }, [fade, opened, setStatus, start]);
 
-  const api = useMemo(() => ({ status, toggle, duck, active: opened }), [status, toggle, duck, opened]);
+  /** 显式启动：自动播放开始时使用。尊重用户「亲手关过」的选择，也尊重正在让路的状态 */
+  const play = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || !wantedRef.current || duckedRef.current) return;
+    if (!audio.paused && statusRef.current === 'on') return;
+    void start(audio);
+  }, [start]);
+
+  const api = useMemo(() => ({ status, toggle, duck, play, active: opened }), [status, toggle, duck, play, opened]);
 
   return <MusicContext.Provider value={api}>{children}</MusicContext.Provider>;
 }

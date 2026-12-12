@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import Link from 'next/link';
 import { CountUp } from '@/components/fx/Fx';
 import {
@@ -21,6 +21,7 @@ import { Lines, Rise } from './Reveal';
 import OrbitScene from './OrbitScene';
 import { AutoPlayDock, PlayCta, useAutoPlay, useIdleCountdown, type IdleCountdown } from './AutoPlay';
 import { DeviceNotice } from './DeviceNotice';
+import { useMusic } from './Music';
 import ui from './ui.module.css';
 import styles from './Story.module.css';
 
@@ -47,8 +48,14 @@ export default function AnniversaryStory() {
     [],
   );
   const autoPlay = useAutoPlay(orbitRef, tailRefs);
+  const music = useMusic();
+  /** 播放星轨时把背景音乐一并启动；音乐是否出声仍由开关和用户手势决定 */
+  const playWithMusic = useCallback(() => {
+    music.play();
+    autoPlay.play();
+  }, [music, autoPlay]);
   // 进页面后一直没动：封面上倒数十秒，到点自己开始放
-  const idle = useIdleCountdown(autoPlay.playable, autoPlay.play);
+  const idle = useIdleCountdown(autoPlay.playable, playWithMusic);
 
   // 星轨之外的段落：谁的顶端越过了视口中线，就用谁的颜色
   useEffect(() => {
@@ -116,7 +123,7 @@ export default function AnniversaryStory() {
       <ProgressRail checks={checks} />
       <AutoPlayDock ctrl={autoPlay} />
       <Content as="main">
-        <Hero onPlay={autoPlay.play} seconds={autoPlay.seconds} playable={autoPlay.playable} count={idle} />
+        <Hero onPlay={playWithMusic} seconds={autoPlay.seconds} playable={autoPlay.playable} count={idle} />
         <OrbitScene sectionRef={orbitRef} onTint={setTint} />
         <Recent ref={recentRef} />
         <CapsuleBridge ref={capsuleRef} />
