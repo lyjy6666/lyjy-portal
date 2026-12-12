@@ -39,22 +39,23 @@ export async function POST(request: NextRequest) {
 
     if (!username || !password) {
       return NextResponse.json(
-        { success: false, message: '请填写用户名和密码' },
+        { success: false, message: '请填写邮箱和密码' },
         { status: 400 }
       );
     }
 
-    // 查找用户（含 VIP 字段）：支持邮箱登录，老用户名继续可用
-    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username);
-    const rows = isEmail
-      ? await sql`
-          SELECT id, username, password, is_vip, vip_trial_used, vip_expires_at
-          FROM users WHERE email = ${username.toLowerCase()}
-        `
-      : await sql`
-          SELECT id, username, password, is_vip, vip_trial_used, vip_expires_at
-          FROM users WHERE username = ${username}
-        `;
+    // 全站强制邮箱登录；老账号须先通过「绑邮箱」入口验证用户名+密码后绑定
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username)) {
+      recordFailure(ip);
+      return NextResponse.json(
+        { success: false, message: '请用邮箱登录；老账号请先绑定邮箱' },
+        { status: 400 }
+      );
+    }
+    const rows = await sql`
+      SELECT id, username, password, is_vip, vip_trial_used, vip_expires_at
+      FROM users WHERE email = ${username.toLowerCase()}
+    `;
 
     if (rows.length === 0) {
       // 用户名不存在也计入失败次数，避免攻击者借此探测账号

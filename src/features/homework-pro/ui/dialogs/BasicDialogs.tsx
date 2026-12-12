@@ -157,7 +157,7 @@ export function BasicDialogs() {
             closeDialog();
           }}
         >
-          <input className="hw-input" placeholder="用户名或邮箱" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
+          <input className="hw-input" placeholder={mode === 'bind' ? '用户名（老账号）' : '邮箱'} value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
           <input className="hw-input" type="password" placeholder="密码" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
 
           {mode !== 'login' ? (

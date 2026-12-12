@@ -8,14 +8,13 @@ export async function POST(request: NextRequest) {
     const { username, password } = await request.json();
 
     if (!username || !password) {
-      return NextResponse.json({ error: '请输入用户名和密码' }, { status: 400 });
+      return NextResponse.json({ error: '请输入邮箱和密码' }, { status: 400 });
     }
-
-    // 全站邮箱登录：输入像邮箱就按 email 查，否则按用户名查（老账号继续可用）
-    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username);
-    const users = isEmail
-      ? await sql`SELECT id, username, password FROM users WHERE email = ${username.toLowerCase()}`
-      : await sql`SELECT id, username, password FROM users WHERE username = ${username}`;
+    // 全站强制邮箱登录：用户名只用于老账号绑定邮箱流程，不再能登录
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username)) {
+      return NextResponse.json({ error: '请用邮箱登录；老账号请先绑定邮箱' }, { status: 400 });
+    }
+    const users = await sql`SELECT id, username, password FROM users WHERE email = ${username.toLowerCase()}`;
 
     if (users.length === 0) {
       return NextResponse.json({ error: '用户不存在' }, { status: 401 });

@@ -214,13 +214,13 @@ export default function AuthDialog({
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label className="text-slate-300 text-sm">用户名</Label>
+                  <Label className="text-slate-300 text-sm">{mode === 'bind' ? '用户名（老账号）' : '邮箱'}</Label>
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                     <Input
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
-                      placeholder="用户名或邮箱"
+                      placeholder={mode === 'bind' ? '请输入老账号用户名' : 'name@example.com'}
                       autoComplete="username"
                       className="pl-10 bg-white/5 border-white/15 text-white placeholder:text-slate-500 focus:border-purple-500"
                     />
@@ -342,7 +342,7 @@ export default function AuthDialog({
               </form>
 
               <p className="text-center text-[11px] text-slate-500">
-                {mode === 'login' ? '可以用用户名或邮箱登录 · 老账号请点「绑邮箱」' : mode === 'bind' ? '绑定后用邮箱登录，原用户名和密码不变' : '已有账号？点击上方"登录"'}
+                {mode === 'login' ? '只能用邮箱登录 · 老账号请点「绑邮箱」' : mode === 'bind' ? '绑定后用邮箱登录，原用户名和密码不变' : '已有账号？点击上方"登录"'}
               </p>
             </div>
           </motion.div>

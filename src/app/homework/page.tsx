@@ -2808,13 +2808,13 @@ export default function HomeworkPage() {
               {/* 表单 */}
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm text-slate-300 mb-2 font-medium">用户名</label>
+                  <label className="block text-sm text-slate-300 mb-2 font-medium">{authTab === 'bind' ? '用户名（老账号）' : '邮箱'}</label>
                   <input
                     type="text"
                     value={authUsername}
                     onChange={(e) => setAuthUsername(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && (authTab === 'login' ? handleLogin() : handleRegister())}
-                    placeholder="用户名或邮箱"
+                    placeholder={authTab === 'bind' ? '请输入老账号用户名' : 'name@example.com'}
                     className="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-400/50 focus:border-transparent transition-all"
                   />
                 </div>
