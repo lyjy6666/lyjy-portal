@@ -49,11 +49,17 @@ export default function AnniversaryStory() {
   );
   const autoPlay = useAutoPlay(orbitRef, tailRefs);
   const music = useMusic();
+  // useAutoPlay 每次渲染返回新对象：用 ref 拿最新函数，保持 playWithMusic 身份稳定，
+  // 否则 useIdleCountdown 的 effect 会因为 onFire 变化而反复重置，10 秒倒计时永远走不完。
+  const playRef = useRef(autoPlay.play);
+  playRef.current = autoPlay.play;
+  const musicPlayRef = useRef(music.play);
+  musicPlayRef.current = music.play;
   /** 播放星轨时把背景音乐一并启动；音乐是否出声仍由开关和用户手势决定 */
   const playWithMusic = useCallback(() => {
-    music.play();
-    autoPlay.play();
-  }, [music, autoPlay]);
+    musicPlayRef.current();
+    playRef.current();
+  }, []);
   // 进页面后一直没动：封面上倒数十秒，到点自己开始放
   const idle = useIdleCountdown(autoPlay.playable, playWithMusic);
 
