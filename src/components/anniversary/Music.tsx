@@ -111,8 +111,13 @@ export function AnniversaryMusic({ opened, children }: { opened: boolean; childr
         await audio.play();
       } catch (err) {
         if (isErr(err, 'NotAllowedError')) {
-          // 浏览器不许还没被点过的页面自己出声（直接打开链接、刷新）：等第一次点击或按键
+          // 浏览器不许没被点过的页面出声。退一步：静音先播起来（这个浏览器允许），
+          // 等自动播放触发或用户第一次交互时再取消静音淡入——这样倒计时自动开始时音乐能跟上。
           setStatus('waiting');
+          audio.muted = true;
+          try {
+            await audio.play();
+          } catch { /* 连静音都不让，就彻底等手势 */ }
           if (wakeRef.current) {
             for (const g of GESTURES) window.removeEventListener(g, wakeRef.current);
           }
@@ -208,6 +213,8 @@ export function AnniversaryMusic({ opened, children }: { opened: boolean; childr
     const onPlay = () => setStatus('on');
     // 淡入要等真正出声的那一刻（playing）：play 事件比出声早得多，缓冲那几秒音量早就到位了
     const onPlaying = () => {
+      // 静音解锁态：等自动播放触发 play() 或用户交互时再出声，这里先不淡入
+      if (audio.muted) return;
       fade(audio, VOLUME, firstSound ? FADE_IN_FIRST : FADE_IN);
       firstSound = false;
       channel?.postMessage('play');
@@ -251,9 +258,21 @@ export function AnniversaryMusic({ opened, children }: { opened: boolean; childr
   const play = useCallback(() => {
     const audio = audioRef.current;
     if (!audio || !wantedRef.current || duckedRef.current) return;
+    // 静音解锁态：取消静音，从这里淡入——自动播放触发时音乐就跟着起来
+    if (audio.muted) {
+      audio.muted = false;
+      // 已经解锁出声了，撤掉等手势的监听，免得用户一点击又重入 start 把状态搞乱
+      if (wakeRef.current) {
+        for (const g of GESTURES) window.removeEventListener(g, wakeRef.current);
+        wakeRef.current = null;
+      }
+      setStatus('on');
+      fade(audio, VOLUME, FADE_IN);
+      return;
+    }
     if (!audio.paused && statusRef.current === 'on') return;
     void start(audio);
-  }, [start]);
+  }, [fade, setStatus, start]);
 
   const api = useMemo(() => ({ status, toggle, duck, play, active: opened }), [status, toggle, duck, play, opened]);
 
