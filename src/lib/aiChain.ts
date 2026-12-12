@@ -37,31 +37,24 @@ export interface VisionModelSpec {
 }
 
 const ZHIPU_BASE_URL = 'https://open.bigmodel.cn/api/paas/v4';
-const AGNES_BASE_URL = 'https://apihub.agnes-ai.com/v1';
+const AGNES_BASE_URL = 'https://api.agnes-ai.cn/v1';
 
 /**
  * Agnes 密钥。优先读 AGNES_VISION_API_KEY；
  * 未配置时用兜底值，避免漏配环境变量就整条链断掉。
  */
 const AGNES_KEY =
+  process.env.AGNES_CN_API_KEY ||
   process.env.AGNES_VISION_API_KEY ||
   'sk-Dc9GQ1C4aZfQDVklSFzSF5GyzFBphn3KyPnl6s9MVjrKulc8';
 
 const ZHIPU_KEY = process.env.ZHIPU_API_KEY || '';
 
-/** 识别链：Agnes 3.0 Flash（最高）→ Agnes 2.5 Flash → GLM 4.6 Flash(视觉) → GLM-4V-Flash（最低） */
+/** 识别链：Agnes 3.0 Flash（最高）→ GLM 4.6 Flash(视觉) → GLM-4V-Flash（最低） */
 export const VISION_CHAIN: VisionModelSpec[] = [
   {
     id: 'agnes-3.0-flash',
     model: 'agnes-3.0-flash',
-    provider: 'agnes',
-    baseUrl: AGNES_BASE_URL,
-    apiKey: AGNES_KEY,
-    maxTokens: 2048,
-  },
-  {
-    id: 'agnes-2.5-flash',
-    model: 'agnes-2.5-flash',
     provider: 'agnes',
     baseUrl: AGNES_BASE_URL,
     apiKey: AGNES_KEY,
@@ -90,7 +83,7 @@ export const VISION_CHAIN: VisionModelSpec[] = [
 /**
  * 快速模式识别链：GLM 4.6V Flash 优先。
  * Agnes 3.0 质量更稳但单图要 2~10 秒；拍照认作业只想快点出字时，
- * 用这条「先快后稳」的链：GLM 4.6V（最快 ~1s）→ Agnes 2.5（居中）→ Agnes 3.0（最稳）。
+ * 用这条「先快后稳」的链：GLM 4.6V（最快 ~1s）→ Agnes 3.0（最稳）。
  * 注意：这是用户显式开启快速模式时的例外，默认链仍然把 GLM 排在最后。
  */
 export const VISION_CHAIN_FAST: VisionModelSpec[] = [
@@ -103,8 +96,7 @@ export const VISION_CHAIN_FAST: VisionModelSpec[] = [
     extra: { thinking: { type: 'disabled' } },
     maxTokens: 3000,
   },
-  VISION_CHAIN[1]!, // agnes-2.5-flash
-  VISION_CHAIN[0]!, // agnes-3.0-flash
+  VISION_CHAIN[0]!, // agnes-3.0-flash（快速模式仍保留两次机会：失败后走 GLM）
 ];
 
 export interface VisionAttempt {
@@ -262,7 +254,7 @@ export interface TextModelSpec {
  */
 export const TEXT_CHAIN: TextModelSpec[] = [
   { id: 'agnes-3.0-flash', model: 'agnes-3.0-flash', baseUrl: AGNES_BASE_URL, apiKey: AGNES_KEY, maxTokens: 1024 },
-  { id: 'agnes-2.5-flash', model: 'agnes-2.5-flash', baseUrl: AGNES_BASE_URL, apiKey: AGNES_KEY, maxTokens: 1024 },
+  { id: 'agnes-3.0-flash', model: 'agnes-3.0-flash', baseUrl: AGNES_BASE_URL, apiKey: AGNES_KEY, maxTokens: 1024 },
   { id: 'glm-4-flash', model: 'glm-4-flash', baseUrl: ZHIPU_BASE_URL, apiKey: ZHIPU_KEY, maxTokens: 1024 },
 ];
 

@@ -3,8 +3,11 @@ import { CS_AGENTS, getAgent, suggestAgent, type CsAgent } from '@/data/csAgents
 
 /** 客服模型降级链：Agnes 连不上就退到智谱 GLM 4.7 Flash，再不行退到 GLM-4。 */
 type ModelSpec = { id: string; model: string; baseUrl: string; apiKey: string; retries: number };
-const AGNES_KEY = 'sk-5sA83DFAASHDScmmvQuFxawtCkesKcQomSZlmCgxNloVuIVS';
-const AGNES_BASE = 'https://apihub.agnes-ai.com/v1';
+const AGNES_KEY =
+  process.env.AGNES_CN_API_KEY ||
+  process.env.AGNES_API_KEY ||
+  'sk-5sA83DFAASHDScmmvQuFxawtCkesKcQomSZlmCgxNloVuIVS';
+const AGNES_BASE = 'https://api.agnes-ai.cn/v1';
 const ZHIPU_BASE = 'https://open.bigmodel.cn/api/paas/v4';
 // 兼容几种常见的智谱 key 变量名，避免线上漏配某一个就跳过整条降级链
 const ZHIPU_KEY =

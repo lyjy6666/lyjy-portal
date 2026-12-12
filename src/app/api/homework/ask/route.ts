@@ -20,7 +20,7 @@ export const dynamic = 'force-dynamic';
 
 type ModelKey = 'A' | 'B';
 
-const AGNES_BASE = 'https://apihub.agnes-ai.com/v1';
+const AGNES_BASE = 'https://api.agnes-ai.cn/v1';
 const ZHIPU_BASE = 'https://open.bigmodel.cn/api/paas/v4';
 
 /**
@@ -52,7 +52,7 @@ const B_CHAIN: UpstreamModel[] = [
 const CHANNELS: Record<ModelKey, Channel> = {
   A: {
     baseUrl: AGNES_BASE,
-    apiKey: process.env.AGNES_API_KEY || process.env.AGNES_VISION_API_KEY || '',
+    apiKey: process.env.AGNES_CN_API_KEY || process.env.AGNES_API_KEY || process.env.AGNES_VISION_API_KEY || '',
     chain: [{ model: process.env.HW_ASK_MODEL_A || 'agnes-3.0-flash' }],
     maxTokens: 1600,
     timeoutMs: 45_000,
