@@ -3,6 +3,8 @@ import AiChatApp from '@/features/homework-pro/ui/features/AiChatPage';
 // 新路由会拿不到任何 hw-* 样式，退化成纯文字界面
 import '@/features/homework-pro/skins/tokens.css';
 import '@/features/homework-pro/skins/pro.css';
+// ④ 澄澈玻璃的规则必须排在 pro.css 之后：同等权重的通用规则靠先后顺序让路
+import '@/features/homework-pro/skins/clear.css';
 
 export const metadata = {
   title: 'AI 问答 | 作业管理系统 Pro',

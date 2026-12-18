@@ -23,8 +23,13 @@ const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
  * 创建作业：主输入可自动增高、Enter 换行、Ctrl+Enter 提交。
  * 「更多设置」里把详情弹窗能改的常用字段全部前移到创建时，一次写入，
  * 不再需要「先创建 → 再点开详情 → 逐项补」。
+ *
+ * embedded：嵌在澄澈玻璃的主角卡里，自己不再画卡片的外框。
  */
-export function QuickAddBar({ inputRef }: { inputRef: RefObject<HTMLTextAreaElement | null> }) {
+export function QuickAddBar({ inputRef, embedded = false }: {
+  inputRef: RefObject<HTMLTextAreaElement | null>;
+  embedded?: boolean;
+}) {
   const { addTask, offline, groupBy, setGroupBy, user } = usePro();
   const uid = user?.id ?? 'guest';
   const [text, setText] = useState('');
@@ -131,7 +136,10 @@ export function QuickAddBar({ inputRef }: { inputRef: RefObject<HTMLTextAreaElem
   ].filter(Boolean).length;
 
   return (
-    <section className="hw-panel hw-addbar mb-4" data-tour="input">
+    <section
+      className={embedded ? 'cl-quickadd cl-quickadd-embedded' : 'hw-panel hw-addbar mb-4 cl-quickadd'}
+      data-tour="input"
+    >
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <AiBadge>AI 记作业</AiBadge>
         <span className="hw-label">一整天段话直接粘贴，AI 自动拆成多条并补上科目；也可以拍照或说一句话</span>

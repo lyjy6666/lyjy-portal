@@ -7,7 +7,7 @@ import {
   MessagesSquare, Plus, Trash2, RotateCcw,
 } from 'lucide-react';
 import { ProProvider, usePro } from '../../hooks/ProContext';
-import { SkinProvider } from '../../skins/skin';
+import { SkinProvider, useProHome, type SkinVariant } from '../../skins/skin';
 import {
   useAiUsage, DAILY_BUDGET, USAGE_PROMO, USAGE_PROMO_DETAIL, usagePercent, type ModelKey,
 } from '../../hooks/useAiUsage';
@@ -18,19 +18,22 @@ import {
 import { MODEL_META, DEEP_STORAGE_KEY, AI_PENDING_KEY } from './AIAsk';
 import { MarkdownView } from './MarkdownView';
 
-/** 独立路由 /homework/pro/ai：自己包一层 Provider，避免依赖工作台的 Shell */
-export default function AiChatApp() {
+/**
+ * 独立路由 /homework/pro/ai：自己包一层 Provider，避免依赖工作台的 Shell。
+ * variant="glass" 是澄澈玻璃那一页的 /homework/pro/glass/ai。
+ */
+export default function AiChatApp({ variant = 'pro' }: { variant?: SkinVariant }) {
   return (
     <ProProvider>
-      <WithSkin />
+      <WithSkin variant={variant} />
     </ProProvider>
   );
 }
 
-function WithSkin() {
+function WithSkin({ variant }: { variant: SkinVariant }) {
   const { user } = usePro();
   return (
-    <SkinProvider uid={user?.id ?? 'guest'}>
+    <SkinProvider uid={user?.id ?? 'guest'} variant={variant}>
       <AiChatPage />
     </SkinProvider>
   );
@@ -38,6 +41,7 @@ function WithSkin() {
 
 function AiChatPage() {
   const router = useRouter();
+  const home = useProHome();
   const { user, settings } = usePro();
   const uid = user?.id ?? 'guest';
   const { usage, record } = useAiUsage();
@@ -255,7 +259,7 @@ function AiChatPage() {
         </p>
         {/* 只留一个关闭按钮，不再同时出现「返回」和「叉叉」 */}
         <button type="button" className="hw-btn" aria-label="关闭并返回 Pro 版"
-          onClick={() => router.push('/homework/pro')}>
+          onClick={() => router.push(home)}>
           <X size={16} />
         </button>
       </header>

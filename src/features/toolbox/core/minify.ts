@@ -13,6 +13,7 @@
  */
 
 import type { TaskContext } from './tasks';
+import { isDeclarationColon } from './codeFormat';
 
 export type MinifyLang = 'js' | 'ts' | 'html' | 'css';
 
@@ -240,7 +241,13 @@ export function minifyCss(code: string): string {
 
     // 这些符号周围的空白无意义，直接去掉
     if (c === '{' || c === '}' || c === ';' || c === ',' || c === ':') {
-      pendingSpace = false;
+      if (c === ':') {
+        // `.a :hover` 里的空格是后代选择器，不能删；只有声明冒号前的空格才没意义
+        if (isDeclarationColon(code, i)) pendingSpace = false;
+        else flushSpace();
+      } else {
+        pendingSpace = false;
+      }
       out.push(c);
       i++;
       continue;

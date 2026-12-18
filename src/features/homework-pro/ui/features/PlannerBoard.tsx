@@ -13,6 +13,7 @@ import { todayKey, localDayKey } from '../../core/date';
 import { readScoped, writeScoped, KEYS, LEGACY_KEYS } from '../../core/storage';
 import { newLocalId } from '../../core/templates';
 import { estimateApi } from '../../api/ai';
+import { useProHome } from '../../skins/skin';
 import type { PlannerDraft, PlannerItem } from '../../core/types';
 
 /**
@@ -24,6 +25,7 @@ import type { PlannerDraft, PlannerItem } from '../../core/types';
  */
 export function PlannerBoard() {
   const { tasks, importPlan, user, settings, setSettings } = usePro();
+  const home = useProHome();
   const uid = user?.id ?? 'guest';
   const [draft, setDraft] = useState<PlannerDraft>(() => emptyDraft(todayKey()));
   const [name, setName] = useState('');
@@ -178,7 +180,7 @@ export function PlannerBoard() {
                   {estimating ? <Loader2 size={15} className="hw-spin" /> : <Sparkles size={15} />}
                   {estimating ? `推测中…（${draft.items.length} 条）` : 'AI 按年级推测用时'}
                 </button>
-                <a href="/homework/pro" className="hw-chip">个人中心改薄弱项</a>
+                <a href={home} className="hw-chip">个人中心改薄弱项</a>
               </>
             ) : (
               // 没选年级就地补，不要为了选个年级再跳走一次
@@ -295,7 +297,7 @@ export function PlannerBoard() {
                 toast.error(`已写入 ${res.created} 条，${res.failed} 条失败，可再点一次重试`);
               } else {
                 toast.success(`已写入 ${res.created} 条作业，正在返回清单…`);
-                window.setTimeout(() => { window.location.href = '/homework/pro'; }, 500);
+                window.setTimeout(() => { window.location.href = home; }, 500);
               }
             } catch (err) {
               toast.dismiss(tid);
@@ -310,7 +312,7 @@ export function PlannerBoard() {
             ? `写入中… ${writeProgress}/${writeTotal}`
             : '写入作业清单'}
         </button>
-        <a href="/homework/pro" className="hw-btn"><ArrowLeft size={14} /> 返回工作台</a>
+        <a href={home} className="hw-btn"><ArrowLeft size={14} /> 返回工作台</a>
       </div>
     </div>
   );

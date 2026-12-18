@@ -162,6 +162,7 @@ export default function DocumentTool() {
     total: number;
     ok: number;
     failed: number;
+    reasons: string[];
   } | null>(null);
 
   return (
@@ -738,7 +739,7 @@ export default function DocumentTool() {
                 return { ...r, zip };
               });
               if (!out) return;
-              setExtractInfo({ total: out.total, ok: out.images.length, failed: out.failed });
+              setExtractInfo({ total: out.total, ok: out.images.length, failed: out.failed, reasons: out.reasons });
               if (out.zip) {
                 downloadBlob(out.zip, `${extractFile.name.replace(/\.pdf$/i, '')}_images.zip`);
               }
@@ -755,6 +756,9 @@ export default function DocumentTool() {
                 {extractInfo.failed > 0 &&
                   `，另有 ${extractInfo.failed} 张因编码方式无法在浏览器中重建而跳过（没有伪造结果）`}
                 。{extractInfo.total === 0 && '这个 PDF 没有可提取的内嵌图片。'}
+                {extractInfo.failed > 0 && extractInfo.reasons.length > 0 && (
+                  <span className="mt-1 block opacity-80">原因：{extractInfo.reasons.join('；')}</span>
+                )}
               </Notice>
             </div>
           )}

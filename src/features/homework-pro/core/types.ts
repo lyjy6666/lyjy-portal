@@ -7,8 +7,11 @@
  */
 
 export type Priority = 'urgent' | 'high' | 'normal' | 'low';
-/** 3 套供用户自选的美学方向。编号见 skins/theme.ts */
-export type SkinId = 'journal' | 'tech' | 'playful';
+/**
+ * Pro 版的皮肤：① 手账纸感 / ② 黑白科技 / ③ 明快俏皮 在外观设置里随时切换；
+ * 澄澈玻璃不在那个列表里，它是单独的一页 /homework/pro/glass（同一个 SkinProvider，variant="glass"）。
+ */
+export type SkinId = 'journal' | 'tech' | 'playful' | 'clear';
 export type ViewMode = 'list' | 'board' | 'calendar' | 'stats' | 'today' | 'review' | 'week' | 'achievements';
 export type ListGroupBy = 'subject' | 'time' | 'priority';
 export type BoardGroupBy = 'status' | 'subject' | 'priority';

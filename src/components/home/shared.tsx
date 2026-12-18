@@ -103,14 +103,46 @@ export function ServiceBadges({ service }: { service: ServiceItem }) {
   return <div className="portal-badges">{badges.map((badge) => <span key={badge}>{badge}</span>)}</div>;
 }
 
+/** Pro 版主按钮：首页面板和「查看详情」底部共用同一个 */
+function ProMainButton({ service, limited, onBlocked }: {
+  service: ServiceItem;
+  limited: boolean;
+  onBlocked: (e: ReactMouseEvent) => void;
+}) {
+  const pro = service.pro;
+  if (!pro) return null;
+  return limited ? (
+    <button type="button" className="portal-pro-main" aria-disabled="true" data-mobile-limited="true" title={pro.hint ?? pro.label} onClick={onBlocked}>
+      <Sparkles size={15} strokeWidth={2} aria-hidden="true" />
+      {pro.label}
+    </button>
+  ) : (
+    <a className="portal-pro-main" href={pro.href} title={pro.hint ?? pro.label}>
+      <Sparkles size={15} strokeWidth={2} aria-hidden="true" />
+      {pro.label}
+    </a>
+  );
+}
+
 /**
  * 服务入口组。
  *
  * 有 Pro 版时：Pro 版做成最醒目的主按钮，原版退到下方做次级入口，并标注关停日期；
  * 一旦过了 sunset 日期，原版自动停用（按钮保留、置灰、不可进入），只留 Pro 版。
  * 没有 Pro 版时退化为普通主入口，保持原样。
+ *
+ * 例外：pro.note 有值的服务（作业系统）首页面板上只留主按钮 + 这行小字，
+ * 其它版本不在这里摆，统一收进「查看详情」抽屉（见 ServiceVersions）。
+ *
+ * inDetail：这份入口组在「查看详情」抽屉里。原版已关停的提示只在那里出现，
+ * 首页面板上不留（搜索页、格式转换工具箱）。
  */
-export function ServiceEntries({ service, inline = false, hideOriginal = false }: { service: ServiceItem; inline?: boolean; hideOriginal?: boolean }) {
+export function ServiceEntries({ service, inline = false, hideOriginal = false, inDetail = false }: {
+  service: ServiceItem;
+  inline?: boolean;
+  hideOriginal?: boolean;
+  inDetail?: boolean;
+}) {
   const pro = service.pro;
   const limited = isMobileLimited(service, useIsMobile());
 
@@ -138,44 +170,83 @@ export function ServiceEntries({ service, inline = false, hideOriginal = false }
   const metaNote = sunset ? '' : (service.oldNote ?? sunsetLabel(service));
   const cls = `portal-entries ${inline ? 'portal-entries--inline' : ''}`;
 
-  const proMain = limited ? (
-    <button type="button" className="portal-pro-main" aria-disabled="true" data-mobile-limited="true" title={pro.hint ?? pro.label} onClick={onBlocked}>
-      <Sparkles size={15} strokeWidth={2} aria-hidden="true" />
-      {pro.label}
-    </button>
-  ) : (
-    <a className="portal-pro-main" href={pro.href} title={pro.hint ?? pro.label}>
-      <Sparkles size={15} strokeWidth={2} aria-hidden="true" />
-      {pro.label}
-    </a>
-  );
+  // 首页面板上只留主按钮 + 一行小字：其它版本在「查看详情」里选
+  if (pro.note) {
+    return (
+      <div className={cls}>
+        <ProMainButton service={service} limited={limited} onBlocked={onBlocked} />
+        <p className="portal-old-note portal-entry-note">{pro.note}</p>
+      </div>
+    );
+  }
 
   // 首页圆环的「隐藏已关停/筹备中」开关开启时，只保留 Pro 版主按钮，
   // 把已关停原版的入口（「进入原版」/「原版已关停」）收起来，但不影响 Pro 版本身。
   if (hideOriginal) {
-    return <div className={cls}>{proMain}</div>;
+    return (
+      <div className={cls}>
+        <ProMainButton service={service} limited={limited} onBlocked={onBlocked} />
+      </div>
+    );
   }
 
   return (
     <div className={cls}>
       {/* 第一层：Pro 版主按钮，唯一醒目元素 */}
-      {proMain}
+      <ProMainButton service={service} limited={limited} onBlocked={onBlocked} />
 
-      {/* 第二层：原版入口与说明合并成同一行，不再各占一行把面板撑高 */}
-      <div className="portal-entries-meta">
-        {!soon && (sunset ? (
-          <span className="portal-old-entry is-off" aria-disabled="true">原版已关停</span>
-        ) : limited ? (
-          <button type="button" className="portal-old-entry" aria-disabled="true" data-mobile-limited="true" onClick={onBlocked}>进入原版</button>
+      {/* 第二层：原版入口与说明合并成同一行，不再各占一行把面板撑高。
+          原版已关停的整个第二层只在「查看详情」里出现 */}
+      {(inDetail || !sunset) && (
+        <div className="portal-entries-meta">
+          {!soon && (sunset ? (
+            <span className="portal-old-entry is-off" aria-disabled="true">原版已关停</span>
+          ) : limited ? (
+            <button type="button" className="portal-old-entry" aria-disabled="true" data-mobile-limited="true" onClick={onBlocked}>进入原版</button>
+          ) : (
+            <a className="portal-old-entry" href={oldHref}>进入原版</a>
+          ))}
+          {!soon && metaNote && (
+            <>
+              <span className="portal-meta-sep" aria-hidden="true">·</span>
+              <span className="portal-old-note" data-warn={sunset ? 'true' : undefined}>{metaNote}</span>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 「查看详情」抽屉底部的入口。
+ * 首页面板上只留主按钮的服务（作业系统）：主入口单独一行，其它版本并排放第二行。
+ */
+export function ServiceVersions({ service }: { service: ServiceItem }) {
+  const pro = service.pro;
+  const versions = service.versions;
+  const limited = isMobileLimited(service, useIsMobile());
+
+  // 没有收起来的版本：和首页面板上一样，另外带上「原版已关停」的提示
+  if (!pro || !versions?.length) return <ServiceEntries service={service} inDetail />;
+
+  const onBlocked = (e: ReactMouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    notifyMobileBlocked(service);
+  };
+
+  return (
+    <div className="portal-entries portal-entries--detail">
+      <ProMainButton service={service} limited={limited} onBlocked={onBlocked} />
+      <div className="portal-versions">
+        {versions.map((v) => limited ? (
+          <button key={v.href} type="button" className="portal-old-entry portal-version-btn" aria-disabled="true" data-mobile-limited="true" title={v.hint ?? v.label} onClick={onBlocked}>
+            {v.label}
+          </button>
         ) : (
-          <a className="portal-old-entry" href={oldHref}>进入原版</a>
+          <a key={v.href} className="portal-old-entry portal-version-btn" href={v.href} title={v.hint ?? v.label}>{v.label}</a>
         ))}
-        {!soon && metaNote && (
-          <>
-            <span className="portal-meta-sep" aria-hidden="true">·</span>
-            <span className="portal-old-note" data-warn={sunset ? 'true' : undefined}>{metaNote}</span>
-          </>
-        )}
       </div>
     </div>
   );

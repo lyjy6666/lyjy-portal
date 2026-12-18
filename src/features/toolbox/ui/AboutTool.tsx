@@ -132,17 +132,17 @@ export default function AboutTool() {
             className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
             style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}
           >
-            V3.2
+            V3.3
           </span>
           <span className="text-[12px] font-semibold">Pro 增强版</span>
           <span className="text-[11px]" style={{ color: 'var(--muted-foreground)' }}>
-            2026.11.27
+            2026.12.18
           </span>
         </div>
         <ul className="mt-3 space-y-1 text-[12px] leading-relaxed">
-          <li>· 修复文本数据格式互转：JSON 转 XML、数组转 XML/TOML、含 null 转 TOML 不再报错</li>
-          <li>· 自动补齐 XML 根节点、按 TOML 格式限制处理，结果区如实提示自动处理的内容</li>
-          <li>· 更新记录弹窗跟随当前皮肤，不再固定白底</li>
+          <li>· 修好 MP4、MOV、MP3 转换：以前核心文件加载不到，一转就失败</li>
+          <li>· 转换核心改为随站部署，不再依赖国外 CDN，加载过程可以取消</li>
+          <li>· 修复条码识别、CSS 格式化改坏 url() 的问题，PDF 图片提取更稳</li>
         </ul>
       </ToolPanel>
 

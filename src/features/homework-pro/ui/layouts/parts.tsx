@@ -1,15 +1,16 @@
 'use client';
 
-import { lazy, Suspense, useState, type ReactNode, type RefObject } from 'react';
+import { lazy, Suspense, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { toast } from 'sonner';
 import {
   Search, X, Sparkles, Plus, ChevronDown, MoreHorizontal,
   BrainCircuit, Layers3, Upload, Download, Trash2, Settings,
   HelpCircle, LogOut, ListChecks, CalendarRange, LayoutDashboard,
   CalendarDays, BarChart3, Sun, BookOpenCheck, Trophy, Timer, Flame,
-  ArrowUpRight, Pencil,
+  ArrowUpRight, Pencil, Droplets,
 } from 'lucide-react';
 import { usePro, type DialogName } from '../../hooks/ProContext';
+import { useProHome } from '../../skins/skin';
 import { LayoutPicker } from './LayoutPicker';
 import { LoadBar, Skeleton } from '../common/bits';
 import { TaskList } from '../task/TaskList';
@@ -17,6 +18,8 @@ import { dailyLoad } from '../../core/stats';
 import { computeMilestones, streakDays } from '../../core/achievements';
 import { todayKey } from '../../core/date';
 import type { ViewMode } from '../../core/types';
+import { useClearSkin } from '../clear/useClearSkin';
+import { useNavThumb } from '../clear/useNavThumb';
 
 type ViewItem = { id: ViewMode; label: string; icon: typeof ListChecks };
 
@@ -47,8 +50,13 @@ export const VIEW_ITEMS: ViewItem[] = [...PRIMARY_VIEWS, ...MORE_VIEWS];
  */
 export function Brand({ compact = false }: { compact?: boolean }) {
   const { openDialog } = usePro();
+  // 澄澈玻璃的顶栏带一枚站标；另外三套皮肤保持纯文字
+  const clear = useClearSkin();
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+      {clear && (
+        <img className="cl-brand-mark" src="/brand/lyjy-icon.svg" alt="" width={22} height={22} draggable={false} />
+      )}
       <span className={compact ? 'hw-title text-[13px] leading-tight' : 'hw-display'}>lyjy作业管理系统</span>
       <button type="button" className="hw-chip"
         style={{ color: 'var(--primary)', borderColor: 'var(--primary)' }}
@@ -56,6 +64,14 @@ export function Brand({ compact = false }: { compact?: boolean }) {
         onClick={() => openDialog('proIntro')}>
         <Sparkles size={11} /> Pro
       </button>
+      {/* Glass 图标只在澄澈玻璃那一页出现：点开是 Glass 版的介绍 */}
+      {clear && (
+        <button type="button" className="hw-chip cl-glass-chip"
+          title="查看 Glass 版介绍"
+          onClick={() => openDialog('glassIntro')}>
+          <Droplets size={11} /> Glass
+        </button>
+      )}
       <button type="button" className="hw-ai-mark"
         title="查看本站 AI 能力介绍"
         onClick={() => openDialog('aiIntro')}>
@@ -114,6 +130,11 @@ export function MainNav({ vertical = false }: { vertical?: boolean }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const current = VIEW_ITEMS.find((v) => v.id === view) ?? VIEW_ITEMS[0]!;
   const moreActive = MORE_VIEWS.some((v) => v.id === view);
+  // 澄澈玻璃：选中的那一项是一块会滑过去的玻璃；选中的视图或「更多视图」的文案变了就重量
+  const clear = useClearSkin();
+  const navRef = useRef<HTMLElement>(null);
+  const thumb = useNavThumb(navRef, [view, moreActive, moreOpen, clear]);
+  const showThumb = clear && !vertical;
 
   if (vertical) {
     return (
@@ -151,7 +172,11 @@ export function MainNav({ vertical = false }: { vertical?: boolean }) {
   }
 
   return (
-    <nav data-tour="views" className="hw-nav">
+    <nav ref={navRef} data-tour="views" className="hw-nav">
+      {showThumb && thumb && (
+        <span className="cl-nav-thumb" aria-hidden="true"
+          style={{ transform: `translateX(${thumb.x}px)`, width: thumb.w }} />
+      )}
       {PRIMARY_VIEWS.map((v) => {
         const Icon = v.icon;
         return (
@@ -180,18 +205,86 @@ export function MainNav({ vertical = false }: { vertical?: boolean }) {
   );
 }
 
-/** 一屏只有一个标题、一条副信息；不再重复放工具按钮 */
+/** 眉题上的日期：12月13日 星期日 */
+function todayLabel(): string {
+  const now = new Date();
+  return `${now.getMonth() + 1}月${now.getDate()}日 星期${'日一二三四五六'[now.getDay()]}`;
+}
+
+/**
+ * 一屏只有一个标题、一条副信息；不再重复放工具按钮。
+ * 澄澈玻璃：眉题写今天的日期（「作业管理 Pro」在左上角已经有了），待办 / 逾期做成两枚胶囊。
+ */
 export function ViewHeading() {
   const { view, stats } = usePro();
+  const clear = useClearSkin();
   const current = VIEW_ITEMS.find((v) => v.id === view) ?? VIEW_ITEMS[0]!;
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <p className="hw-eyebrow">作业管理 Pro</p>
+        <p className="hw-eyebrow">{clear ? todayLabel() : '作业管理 Pro'}</p>
         <h1 className="hw-display mt-1">{current.label}</h1>
       </div>
-      <span className="hw-label">待办 {stats.active} 项 · 逾期 {stats.overdue} 项</span>
+      {clear ? (
+        <div className="cl-heading-meta">
+          <span className="hw-chip">待办 {stats.active}</span>
+          {stats.overdue > 0 && <span className="hw-chip hw-overdue">逾期 {stats.overdue}</span>}
+        </div>
+      ) : (
+        <span className="hw-label">待办 {stats.active} 项 · 逾期 {stats.overdue} 项</span>
+      )}
     </div>
+  );
+}
+
+type ToolAction = {
+  label: string;
+  /** 澄澈玻璃的工具块上多一行说明 */
+  hint: string;
+  icon: typeof Layers3;
+  tour?: string;
+  run: () => void;
+  disabled?: boolean;
+};
+type DataAction = { label: string; icon: typeof Upload; tour?: string; run: () => void };
+
+/** 澄澈玻璃的工具区：四块带说明的工具块，加一行「输入 / 导入 / 导出」 */
+function ClearToolDock({ primary, data }: { primary: ToolAction[]; data: DataAction[] }) {
+  return (
+    <section className="hw-panel cl-tools">
+      <div className="cl-card-head">
+        <p className="hw-eyebrow">快捷工具</p>
+      </div>
+      <div className="cl-tool-grid">
+        {primary.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button key={item.label} type="button" data-tour={item.tour} className="hw-btn cl-tool"
+              disabled={item.disabled} onClick={item.run}>
+              <span className="cl-tool-ico" aria-hidden="true"><Icon size={15} /></span>
+              <span className="cl-tool-text">
+                <span className="cl-tool-name">{item.label}</span>
+                <span className="cl-tool-sub">{item.hint}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="cl-data-row" data-tour="batch">
+        <p className="hw-eyebrow">作业数据</p>
+        <div className="cl-data-btns">
+          {data.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button key={item.label} type="button" data-tour={item.tour} className="hw-btn cl-tool-sm"
+                onClick={item.run} title={item.label} aria-label={item.label}>
+                <Icon size={14} /> <span className="cl-tool-sm-label">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -202,6 +295,8 @@ export function ViewHeading() {
  */
 export function ToolDock({ vertical = false }: { vertical?: boolean }) {
   const { openDialog, setFocusTaskId, tasks } = usePro();
+  const clear = useClearSkin();
+  const home = useProHome();
   const firstActive = tasks.find((t) => !t.completed);
   const grid = vertical ? 'flex flex-col gap-1.5' : 'grid grid-cols-2 gap-2';
 
@@ -213,18 +308,20 @@ export function ToolDock({ vertical = false }: { vertical?: boolean }) {
     toast('已定位到创建作业输入框，可直接输入');
   };
 
-  const primary: { label: string; icon: typeof Layers3; tour?: string; run: () => void; disabled?: boolean }[] = [
-    // 智能排期改成独立整页，工具区直接跳转（不再开弹窗）
-    { label: 'AI 智能排期', icon: Layers3, tour: 'planner', run: () => { window.location.href = '/homework/pro/planner'; } },
-    { label: 'AI 批改', icon: BrainCircuit, tour: 'grader', run: () => openDialog('grader') },
-    { label: '开始专注', icon: Timer, run: () => firstActive && setFocusTaskId(firstActive.id), disabled: !firstActive },
-    { label: 'AI 记作业', icon: Sparkles, run: () => openDialog('capture') },
+  const primary: ToolAction[] = [
+    // 智能排期改成独立整页，工具区直接跳转（不再开弹窗）；澄澈玻璃有它自己的那一页
+    { label: 'AI 智能排期', hint: '独立整页，均衡分到每一天', icon: Layers3, tour: 'planner', run: () => { window.location.href = `${home}/planner`; } },
+    { label: 'AI 批改', hint: '拍照上传，逐题讲明白', icon: BrainCircuit, tour: 'grader', run: () => openDialog('grader') },
+    { label: '开始专注', hint: '记下这次实际用了多久', icon: Timer, run: () => firstActive && setFocusTaskId(firstActive.id), disabled: !firstActive },
+    { label: 'AI 记作业', hint: '拍照、说一句或粘贴整段', icon: Sparkles, run: () => openDialog('capture') },
   ];
-  const data: { label: string; icon: typeof Upload; tour?: string; run: () => void }[] = [
+  const data: DataAction[] = [
     { label: '输入作业', icon: Pencil, run: focusInput },
     { label: '导入作业', icon: Upload, tour: 'io', run: () => openDialog('import') },
     { label: '导出作业', icon: Download, run: () => openDialog('export') },
   ];
+
+  if (clear) return <ClearToolDock primary={primary} data={data} />;
 
   return (
     <section className="hw-panel p-3">
@@ -360,8 +457,33 @@ export function TopBar({
 /** B 布局右栏：只放速览数据，工具统一由 ToolDock 提供 */
 export function GlancePanel() {
   const { tasks, stats, settings, setView } = usePro();
+  const clear = useClearSkin();
   const load = dailyLoad(tasks, todayKey(), settings.dailyLimitMin);
-  const reached = computeMilestones(tasks).filter((m) => m.reached).length;
+  const milestones = computeMilestones(tasks);
+  const reached = milestones.filter((m) => m.reached).length;
+
+  if (clear) {
+    // 澄澈玻璃：逾期、今天到期这两个数搬到了左边的主角卡，这里只留里程碑和连续天数
+    return (
+      <section className="hw-panel cl-milestones">
+        <div className="cl-card-head">
+          <p className="hw-eyebrow">里程碑</p>
+          <span className="hw-chip">连续 {streakDays(tasks)} 天</span>
+        </div>
+        <p className="cl-milestone-num">
+          <Flame size={16} aria-hidden="true" />
+          已解锁 <b>{reached}</b>
+          <span> / {milestones.length} 个</span>
+        </p>
+        <div className="cl-milestone-track" aria-hidden="true">
+          <i style={{ width: `${Math.round((reached / Math.max(1, milestones.length)) * 100)}%` }} />
+        </div>
+        <button type="button" className="hw-chip cl-milestone-go" onClick={() => setView('achievements')}>
+          查看成就 <ArrowUpRight size={12} aria-hidden="true" />
+        </button>
+      </section>
+    );
+  }
 
   return (
     <div className="space-y-4">

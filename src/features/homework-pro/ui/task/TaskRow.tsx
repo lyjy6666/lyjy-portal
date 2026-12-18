@@ -10,12 +10,16 @@ import { subtaskProgress } from '../../core/templates';
 import { lateLabel } from '../../core/stats';
 import { PriorityBadge, subjectStyle, Confetti } from '../common/bits';
 import { DraftInput } from '../common/DraftInput';
+import { useClearSkin } from '../clear/useClearSkin';
+import { doneLabel } from '../clear/ClearToday';
 
 export function TaskRow({ task }: { task: ProTask }) {
   const {
     toggleDone, togglePin, removeTask, patchTask, patchMeta, setDetailId, setFocusTaskId,
     selection, setSelection, settings,
   } = usePro();
+  // 澄澈玻璃：完成的那一行多写一句「完成于几点」
+  const clear = useClearSkin();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(task.text);
   const [editingDue, setEditingDue] = useState(false);
@@ -54,6 +58,8 @@ export function TaskRow({ task }: { task: ProTask }) {
   return (
     <div
       className="hw-row flex items-center gap-2"
+      // 科目色放在行上，各处零件都能取；只有澄澈玻璃拿它来画完成环，另外三套皮肤不读
+      style={subjectStyle(subject)}
       data-completed={task.completed}
       data-selected={selected}
       data-task-id={task.id}
@@ -136,6 +142,9 @@ export function TaskRow({ task }: { task: ProTask }) {
             </span>
           )}
           {late && <span className="hw-chip hw-overdue">{late}</span>}
+          {clear && task.completed && task.meta.completedAt && doneLabel(task.meta.completedAt) && (
+            <span className="cl-done-at">完成于 {doneLabel(task.meta.completedAt)}</span>
+          )}
         </div>
 
         {editingDue && (

@@ -27,7 +27,18 @@ const AboutTool = dynamic(() => import('./ui/AboutTool'), { ssr: false });
 /** 格式转换工具箱版本历史：新版 + 原版历史，越靠前越新 */
 const TOOLBOX_RELEASES: Release[] = [
   {
-    version: 'V3.2', date: '2026.11.27', latest: true, tag: '修复',
+    version: 'V3.3', date: '2026.12.18', latest: true, tag: '修复',
+    items: [
+      '修好 MP4、MOV、MP3 转换：以前核心文件加载不到，一转就失败。',
+      '转换核心改为随站部署，不再依赖国外 CDN，加载过程可以取消。',
+      '低采样率音频转 OGG 不再失败。',
+      '修复条码识别：以前把彩色数据当灰度图读，条码识别不出来。',
+      'CSS 格式化与压缩不再改坏 url(http://…) 和 content:"a:b"，并保留「.a :hover」这类有意义的空格。',
+      'PDF 图片提取更稳：黑白二值图、共享对象里的图片也能取出来。',
+    ],
+  },
+  {
+    version: 'V3.2', date: '2026.11.27', tag: '修复',
     items: [
       '修复文本数据格式互转：JSON 转 XML、数组转 XML/TOML、含 null 转 TOML 不再报错，自动补齐根节点与格式限制。',
       '自动处理会在结果区如实提示，不悄悄改数据。',

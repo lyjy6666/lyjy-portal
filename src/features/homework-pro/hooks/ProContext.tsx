@@ -29,8 +29,8 @@ import { authApi } from '../api/auth';
 export type DialogName =
   | 'grader' | 'import' | 'export' | 'auth' | 'tour'
   | 'recycle' | 'settings' | 'review' | 'confirm' | 'capture' | 'achievements' | 'picker'
-  // 品牌区的 Pro / AI 两个按钮各自弹出介绍
-  | 'proIntro' | 'aiIntro'
+  // 品牌区的 Pro / AI 两个按钮各自弹出介绍；Glass 只在澄澈玻璃那一页出现
+  | 'proIntro' | 'aiIntro' | 'glassIntro'
   // Pro 版更新记录：保持站内弹窗，不再跳独立页面
   | 'updates'
   // 购买 AI 用量额度（纯展示，支付通道未开放）

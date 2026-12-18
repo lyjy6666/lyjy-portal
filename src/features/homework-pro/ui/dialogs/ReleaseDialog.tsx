@@ -5,9 +5,7 @@ import { usePro } from '../../hooks/ProContext';
 import { ProDialog } from '../common/bits';
 import {
   HOMEWORK_PRO_RELEASES,
-  HOMEWORK_PRO_HIGHLIGHTS,
-  HOMEWORK_PRO_V02_HIGHLIGHTS,
-  HOMEWORK_PRO_V03_HIGHLIGHTS,
+  proHighlightsOf,
   HOMEWORK_PRO_HIGHLIGHT_TITLE,
   HOMEWORK_PRO_PREVIEW,
 } from './releases';
@@ -17,6 +15,7 @@ import {
  * 原先右下角按钮会跳到 /homework/pro/updates 独立页面，用户反馈「应该保持跟以前一致，
  * 打开一个弹窗」。这里把同样的内容搬进 ProDialog，和其他站内弹窗观感一致。
  * V0.1 / V0.2 各一个版本框，重磅升级卡片各归各的版本。
+ * Glass 版（V0.5）的更新记录也写在这里：品牌区的 Glass 图标只放介绍，不放更新记录。
  */
 export function ReleaseDialog() {
   const { dialog, closeDialog } = usePro();
@@ -31,11 +30,7 @@ export function ReleaseDialog() {
     >
       <div className="space-y-4">
         {HOMEWORK_PRO_RELEASES.map((release) => {
-          const highlights = release.version === 'Pro V0.3'
-            ? HOMEWORK_PRO_V03_HIGHLIGHTS
-            : release.version === 'Pro V0.2'
-              ? HOMEWORK_PRO_V02_HIGHLIGHTS
-              : release.version === 'Pro V0.1' ? HOMEWORK_PRO_HIGHLIGHTS : [];
+          const highlights = proHighlightsOf(release.version);
           return (
             <section key={release.version} className="hw-release-block">
               <div className="hw-release-head">

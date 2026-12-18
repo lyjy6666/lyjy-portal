@@ -3,14 +3,17 @@
 import {
   Sparkles, Camera, Gauge, CalendarRange, PenLine, ShieldCheck,
   LayoutDashboard, WifiOff, ArrowRight, Check, MessagesSquare,
+  Droplets, Palette, SlidersHorizontal,
 } from 'lucide-react';
 import { usePro } from '../../hooks/ProContext';
+import { PRO_HOME, useProHome } from '../../skins/skin';
 import { ProDialog } from '../common/bits';
 
 /**
- * 品牌区两个按钮的介绍弹窗：
+ * 品牌区三个按钮的介绍弹窗：
  *   Pro → 这一版到底有什么（功能清单 + 与原版关系）
  *   AI  → 本站 AI 到底能干什么（能力清单 + 三因子解释 + 直达入口）
+ *   Glass → 澄澈玻璃那一页专属（是什么 + 这一版的更新记录）
  *
  * 之前左上角三个位置点哪个都跳首页，现在各司其职。
  */
@@ -33,8 +36,17 @@ const AI_POINTS = [
   { icon: MessagesSquare, title: 'AI 问答', desc: '独立聊天页保留多会话记录；两个模型可选，结合学段与薄弱项做深度分析，公式、代码都排版清楚。' },
 ];
 
+const GLASS_POINTS = [
+  { icon: Droplets, title: '单独一页', desc: '澄澈玻璃住在 /homework/pro/glass，不占 Pro 版的位置。' },
+  { icon: Palette, title: '数据互通，外观独立', desc: '作业、设置和 AI 会话是同一份；皮肤和通透程度各记各的，互不影响。' },
+  { icon: SlidersHorizontal, title: '三档通透程度', desc: '右上角「外观设置」里滑动切换：清透 / 柔雾 / 实底。' },
+  { icon: MessagesSquare, title: 'AI 问答、智能排期同款', desc: '聊天页的历史记录栏和排期页，都是同一套玻璃。' },
+];
+
 export function IntroDialogs() {
   const { dialog, closeDialog, openDialog } = usePro();
+  // 澄澈玻璃是单独的一页：从这里跳出去时，要跳到同一套外观下的智能排期和 AI 问答
+  const home = useProHome();
 
   return (
     <>
@@ -130,10 +142,10 @@ export function IntroDialogs() {
               onClick={() => { closeDialog(); openDialog('capture'); }}>
               <Camera size={14} /> 试一下 AI 记作业
             </button>
-            <a href="/homework/pro/planner" className="hw-btn" onClick={closeDialog}>
+            <a href={`${home}/planner`} className="hw-btn" onClick={closeDialog}>
               <ArrowRight size={14} /> 去 AI 智能排期
             </a>
-            <a href="/homework/pro/ai" className="hw-btn" onClick={closeDialog}>
+            <a href={`${home}/ai`} className="hw-btn" onClick={closeDialog}>
               <MessagesSquare size={14} /> 去 AI 问答
             </a>
             <button type="button" className="hw-btn ml-auto" onClick={closeDialog}>知道了</button>
@@ -141,6 +153,59 @@ export function IntroDialogs() {
           <p className="hw-label">
             年级与薄弱项在「个人中心」里改；改完立刻影响估算与批改，不用重新登录。
           </p>
+        </div>
+      </ProDialog>
+
+      {/* ---------------------------------------------------- Glass 介绍（只在澄澈玻璃那一页）；更新记录在它自己的弹窗里 */}
+      <ProDialog
+        open={dialog === 'glassIntro'}
+        onOpenChange={(v) => { if (!v) closeDialog(); }}
+        title="作业管理系统 Pro · Glass 版"
+        desc="同一份作业，换了一身行头：澄澈玻璃外观单独成页，和 Pro 版数据互通、外观各记各的。"
+        className="sm:max-w-[620px]"
+      >
+        <div className="space-y-3">
+          <div className="hw-ai-hero p-4">
+            <span className="hw-ai-tag"><Droplets size={13} /> Glass 版</span>
+            <p className="hw-ai-title mt-2 text-base">天光桌面 + 毛玻璃窗口，一眼看到今天该做什么</p>
+            <p className="hw-ai-desc mt-1">
+              功能和 Pro 版一样，一个没少；变的是样子：记作业和「今天到期」并成一张主角卡，
+              按钮带追光，完成的作业会绽开一朵翡翠星花。
+            </p>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              <span className="hw-ai-pill"><Check size={12} /> 数据互通</span>
+              <span className="hw-ai-pill"><Check size={12} /> 外观独立</span>
+              <span className="hw-ai-pill"><Check size={12} /> 三档通透程度</span>
+            </div>
+          </div>
+
+          <div className="grid gap-2 sm:grid-cols-2">
+            {GLASS_POINTS.map((p) => {
+              const Icon = p.icon;
+              return (
+                <div key={p.title} className="hw-panel flex items-start gap-2.5 p-3">
+                  <span className="hw-grade-ico" style={{ width: 30, height: 30, borderRadius: 9 }}>
+                    <Icon size={15} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="hw-title block text-sm">{p.title}</span>
+                    <span className="hw-label">{p.desc}</span>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 border-t pt-3" style={{ borderColor: 'var(--hw-rule)' }}>
+            <button type="button" className="hw-btn"
+              onClick={() => { closeDialog(); openDialog('updates'); }}>
+              <Sparkles size={14} /> 查看更新记录
+            </button>
+            <a href={PRO_HOME} className="hw-btn" onClick={closeDialog}>
+              <ArrowRight size={14} /> 去 Pro 版（数据互通）
+            </a>
+            <button type="button" className="hw-btn ml-auto" onClick={closeDialog}>知道了</button>
+          </div>
         </div>
       </ProDialog>
     </>

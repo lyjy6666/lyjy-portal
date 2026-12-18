@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import {
   HOMEWORK_PRO_RELEASES,
-  HOMEWORK_PRO_HIGHLIGHTS,
-  HOMEWORK_PRO_V02_HIGHLIGHTS,
-  HOMEWORK_PRO_V03_HIGHLIGHTS,
+  proHighlightsOf,
   HOMEWORK_PRO_HIGHLIGHT_TITLE,
   HOMEWORK_PRO_PREVIEW,
 } from '@/features/homework-pro/ui/dialogs/releases';
 import '@/features/homework-pro/skins/tokens.css';
 import '@/features/homework-pro/skins/pro.css';
+// ④ 澄澈玻璃的规则必须排在 pro.css 之后：同等权重的通用规则靠先后顺序让路
+import '@/features/homework-pro/skins/clear.css';
 
 export const metadata = {
   title: '作业管理系统 Pro · 更新记录',
@@ -35,11 +35,7 @@ export default function HomeworkProUpdatesPage() {
 
         <div className="space-y-4">
           {HOMEWORK_PRO_RELEASES.map((release) => {
-            const highlights = release.version === 'Pro V0.3'
-              ? HOMEWORK_PRO_V03_HIGHLIGHTS
-              : release.version === 'Pro V0.2'
-                ? HOMEWORK_PRO_V02_HIGHLIGHTS
-                : release.version === 'Pro V0.1' ? HOMEWORK_PRO_HIGHLIGHTS : [];
+            const highlights = proHighlightsOf(release.version);
             return (
               <section key={release.version} className="hw-release-block">
                 <div className="hw-release-head">

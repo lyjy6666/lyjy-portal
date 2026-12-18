@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import AuthEntry from './AuthEntry';
-import { ChartLine, Headset, History, LayoutGrid, Sparkles } from 'lucide-react';
+import { BookOpen, ChartLine, Headset, History, LayoutGrid, Sparkles } from 'lucide-react';
 import { servicesFor, type ServiceItem } from '@/data/services';
 import GalaxyRing from './GalaxyRing';
 import ServiceNode from './ServiceNode';
+import ServiceDetailDrawer from './ServiceDetailDrawer';
 import { ServiceAction, ServiceEntries, ServiceBadges, ServiceIcon, accentStyle, accents } from './shared';
 import { uniformAngles } from './ringAngles';
 import { Spotlight, BorderBeam } from '@/components/fx/Fx';
@@ -65,6 +66,9 @@ export default function RingLayout({
   // 所以不能立刻收回 —— 离开后等 1.5 秒再收回，期间移到面板上会重置计时。
   const [hovered, setHovered] = useState<ServiceItem | null>(null);
   const idleTimer = useRef<number | null>(null);
+
+  // 「查看详情」抽屉：与悬停解耦，鼠标离开节点后面板收回也不影响抽屉
+  const [detailService, setDetailService] = useState<ServiceItem | null>(null);
 
   const clearIdle = () => {
     if (idleTimer.current) {
@@ -252,9 +256,20 @@ export default function RingLayout({
                 <div className="text-lg font-semibold tracking-tight text-zinc-50">{hovered.name}</div>
                 <div className="mt-2 text-sm leading-relaxed text-zinc-400">{hovered.desc}</div>
                 <ServiceBadges service={hovered} />
-                {/* 主入口 + 尝鲜版入口并排 */}
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-                  {hovered.pro ? <ServiceEntries service={hovered} hideOriginal={hideInactive} /> : <ServiceAction service={hovered} />}
+                {/* 「查看详情」放在主入口上方，点击后从右侧滑出介绍抽屉 */}
+                <div className="mt-4 flex flex-col items-center gap-2.5">
+                  <button
+                    type="button"
+                    className="portal-detail-trigger"
+                    onClick={() => setDetailService(hovered)}
+                  >
+                    <BookOpen size={14} aria-hidden="true" />
+                    查看详情
+                  </button>
+                  {/* 主入口 + 尝鲜版入口并排 */}
+                  <div className="flex flex-wrap items-center justify-center gap-2.5">
+                    {hovered.pro ? <ServiceEntries service={hovered} hideOriginal={hideInactive} /> : <ServiceAction service={hovered} />}
+                  </div>
                 </div>
                 {hovered.upgradeHref && (
                   <Link
@@ -284,6 +299,8 @@ export default function RingLayout({
         <button type="button" onClick={onOpenVersion} className="portal-fab" aria-label="更新记录"><History size={20} /></button>
         <button type="button" onClick={onSwitchLayout} className="portal-fab" aria-label="返回旧布局"><LayoutGrid size={20} /></button>
       </div>
+
+      <ServiceDetailDrawer service={detailService} onClose={() => setDetailService(null)} />
     </div>
   );
 }

@@ -12,7 +12,7 @@
  */
 
 import type { TaskContext } from './tasks';
-import { yieldToUI } from './tasks';
+import { CancelledError, yieldToUI } from './tasks';
 
 /* ============================================================
    格式与编码器映射（这是修 WebM bug 的关键）
@@ -28,8 +28,6 @@ export type CodecPlan = {
   mime: string;
   /** FFmpeg 参数 */
   args: string[];
-  /** 是否需要 GPL 版 core */
-  needsGpl: boolean;
   note?: string;
 };
 
@@ -47,10 +45,7 @@ export function planVideo(format: VideoFormat, crf: number, scale?: number): Cod
       return {
         ext: 'mp4',
         mime: 'video/mp4',
-        // H.264 属于 GPL 版 core 才带的编码器
         args: ['-c:v', 'libx264', '-preset', 'medium', '-crf', String(crf), '-c:a', 'aac', '-b:a', '128k', ...scaleArgs],
-        needsGpl: true,
-        note: 'MP4/H.264 需要 GPL 版 FFmpeg core',
       };
     case 'webm':
       return {
@@ -58,21 +53,18 @@ export function planVideo(format: VideoFormat, crf: number, scale?: number): Cod
         mime: 'video/webm',
         // WebM 必须用 VP9 + Opus（旧版塞 libx264+aac 必然失败）
         args: ['-c:v', 'libvpx-vp9', '-crf', String(crf), '-b:v', '0', '-c:a', 'libopus', '-b:a', '128k', ...scaleArgs],
-        needsGpl: false,
       };
     case 'mkv':
       return {
         ext: 'mkv',
         mime: 'video/x-matroska',
         args: ['-c:v', 'libvpx-vp9', '-crf', String(crf), '-b:v', '0', '-c:a', 'libopus', ...scaleArgs],
-        needsGpl: false,
       };
     case 'mov':
       return {
         ext: 'mov',
         mime: 'video/quicktime',
         args: ['-c:v', 'libx264', '-preset', 'medium', '-crf', String(crf), '-c:a', 'aac', ...scaleArgs],
-        needsGpl: true,
       };
     case 'gif':
       return {
@@ -80,7 +72,6 @@ export function planVideo(format: VideoFormat, crf: number, scale?: number): Cod
         mime: 'image/gif',
         // 调色板滤镜链，否则 GIF 颜色很差
         args: ['-vf', 'fps=12,scale=480:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse', '-loop', '0'],
-        needsGpl: false,
       };
   }
 }
@@ -88,16 +79,19 @@ export function planVideo(format: VideoFormat, crf: number, scale?: number): Cod
 export function planAudio(format: AudioFormat, bitrate = 192): CodecPlan {
   switch (format) {
     case 'mp3':
-      // libmp3lame 需要 GPL 版 core
-      return { ext: 'mp3', mime: 'audio/mpeg', args: ['-c:a', 'libmp3lame', '-b:a', `${bitrate}k`], needsGpl: true, note: 'MP3 需要 GPL 版 FFmpeg core' };
+      return { ext: 'mp3', mime: 'audio/mpeg', args: ['-c:a', 'libmp3lame', '-b:a', `${bitrate}k`] };
     case 'wav':
-      return { ext: 'wav', mime: 'audio/wav', args: ['-c:a', 'pcm_s16le'], needsGpl: false };
+      return { ext: 'wav', mime: 'audio/wav', args: ['-c:a', 'pcm_s16le'] };
     case 'aac':
-      return { ext: 'm4a', mime: 'audio/mp4', args: ['-c:a', 'aac', '-b:a', `${bitrate}k`], needsGpl: false };
-    case 'ogg':
-      return { ext: 'ogg', mime: 'audio/ogg', args: ['-c:a', 'libvorbis', '-b:a', `${bitrate}k`], needsGpl: false };
+      return { ext: 'm4a', mime: 'audio/mp4', args: ['-c:a', 'aac', '-b:a', `${bitrate}k`] };
+    case 'ogg': {
+      // Vorbis 用固定码率时，低采样率音频（如 8kHz）配 192k 会让编码器初始化失败；
+      // 改为按码率换算 VBR 质量档，兼容性更好。
+      const q = Math.max(0, Math.min(10, Math.round(((bitrate - 64) / 256) * 10)));
+      return { ext: 'ogg', mime: 'audio/ogg', args: ['-c:a', 'libvorbis', '-q:a', String(q)] };
+    }
     case 'flac':
-      return { ext: 'flac', mime: 'audio/flac', args: ['-c:a', 'flac'], needsGpl: false };
+      return { ext: 'flac', mime: 'audio/flac', args: ['-c:a', 'flac'] };
   }
 }
 
@@ -106,15 +100,18 @@ export function planAudio(format: AudioFormat, bitrate = 192): CodecPlan {
    ============================================================ */
 
 /**
- * core 的托管地址。
+ * core 随项目一起部署在 public/ffmpeg/，不依赖 CDN。
  *
- * 默认走 CDN。**生产环境建议自托管**：把 core 文件放到 public/ffmpeg/，
- * 然后把这里改成 '/ffmpeg'，避免 CDN 挂了整个功能不可用。
+ * 官方 @ffmpeg/core@0.12.6 的构建参数里已经带了
+ *   --enable-gpl --enable-libx264 --enable-libx265 --enable-libvpx
+ *   --enable-libmp3lame --enable-libtheora --enable-libvorbis
+ * 所以 H.264 / MP3 也用它，不需要（也不存在）另一个「GPL 核心」。
+ * 之前代码里的 @ffmpeg/core-gpl 包在 npm 上并不存在，导致 MP4 / MOV / MP3
+ * 全部在加载阶段 404；现在改为本地文件，顺带解决国内访问 unpkg 不稳定的问题。
  */
-const CORE_BASE = {
-  lgpl: 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd',
-  gpl: 'https://unpkg.com/@ffmpeg/core-gpl@0.12.6/dist/umd',
-};
+const CORE_BASE = '/ffmpeg';
+const CORE_JS = `${CORE_BASE}/ffmpeg-core.js`;
+const CORE_WASM = `${CORE_BASE}/ffmpeg-core.wasm`;
 
 type FFmpegLike = {
   load: (opts: unknown) => Promise<void>;
@@ -129,51 +126,103 @@ type FFmpegLike = {
   loaded: boolean;
 };
 
-let cached: { ffmpeg: FFmpegLike; gpl: boolean } | null = null;
+let cached: FFmpegLike | null = null;
+let loading: Promise<FFmpegLike> | null = null;
 
-/** 按需加载 FFmpeg（GPL 版与非 GPL 版分开缓存） */
-export async function loadFFmpeg(needsGpl: boolean): Promise<FFmpegLike> {
-  if (cached && (!needsGpl || cached.gpl)) return cached.ffmpeg;
-  if (cached?.gpl === false && needsGpl) {
-    // 已加载非 GPL 版但需要 GPL 编码器 —— 必须换一个实例
-    cached.ffmpeg.terminate();
-    cached = null;
-  }
+/** 带取消的 fetch → Blob URL（@ffmpeg/util 的 toBlobURL 不接受 signal） */
+async function fetchBlobURL(url: string, mime: string, signal?: AbortSignal): Promise<string> {
+  const res = await fetch(url, { signal, mode: 'cors' });
+  if (!res.ok) throw new Error(`核心文件下载失败（HTTP ${res.status}）：${url}`);
+  const buf = await res.arrayBuffer();
+  return URL.createObjectURL(new Blob([buf], { type: mime }));
+}
 
-  const ffmpegMod = await import('@ffmpeg/ffmpeg');
-  const FFmpeg = (ffmpegMod as unknown as { FFmpeg: new () => FFmpegLike }).FFmpeg;
-  const utilMod = await import('@ffmpeg/util');
-  const toBlobURL = (utilMod as unknown as { toBlobURL: (u: string, t: string) => Promise<string> }).toBlobURL;
+/**
+ * 加载 FFmpeg（所有格式共用一个官方 core）。
+ * 并发调用会共享同一次加载，避免同时下载两份 30MB 的 wasm。
+ */
+export async function loadFFmpeg(signal?: AbortSignal): Promise<FFmpegLike> {
+  if (cached) return cached;
+  if (loading) return loading;
 
-  const ffmpeg = new FFmpeg();
-  const base = needsGpl ? CORE_BASE.gpl : CORE_BASE.lgpl;
+  loading = (async () => {
+    if (signal?.aborted) throw new CancelledError();
 
-  try {
-    await ffmpeg.load({
-      coreURL: await toBlobURL(`${base}/ffmpeg-core.js`, 'text/javascript'),
-      wasmURL: await toBlobURL(`${base}/ffmpeg-core.wasm`, 'application/wasm'),
-    });
-  } catch (e) {
-    throw new Error(
-      `FFmpeg 核心加载失败（${needsGpl ? 'GPL' : '标准'}版）。这通常是网络问题 —— ` +
-        `核心文件从 CDN 加载，首次使用需要联网。原始错误：${e instanceof Error ? e.message : '未知'}`
-    );
-  }
+    const ffmpegMod = await import('@ffmpeg/ffmpeg');
+    const FFmpeg = (ffmpegMod as unknown as { FFmpeg: new () => FFmpegLike }).FFmpeg;
 
-  cached = { ffmpeg, gpl: needsGpl };
-  return ffmpeg;
+    const ffmpeg = new FFmpeg();
+    const blobUrls: string[] = [];
+
+    try {
+      if (signal?.aborted) throw new CancelledError();
+      const coreURL = await fetchBlobURL(CORE_JS, 'text/javascript', signal);
+      blobUrls.push(coreURL);
+      const wasmURL = await fetchBlobURL(CORE_WASM, 'application/wasm', signal);
+      blobUrls.push(wasmURL);
+
+      if (signal?.aborted) throw new CancelledError();
+      await ffmpeg.load({ coreURL, wasmURL });
+      if (signal?.aborted) throw new CancelledError();
+
+      cached = ffmpeg;
+      return ffmpeg;
+    } catch (e) {
+      try {
+        ffmpeg.terminate();
+      } catch {
+        /* 忽略 */
+      }
+      if (signal?.aborted || e instanceof CancelledError) throw new CancelledError();
+      throw new Error(
+        `FFmpeg 核心加载失败。核心文件随站点部署在 /ffmpeg/（约 31MB），` +
+          `加载成功后浏览器会缓存。原始错误：${e instanceof Error ? e.message : '未知'}`
+      );
+    } finally {
+      // 核心已经 import / 实例化完成，Blob URL 可以立即释放
+      for (const u of blobUrls) URL.revokeObjectURL(u);
+      loading = null;
+    }
+  })();
+
+  return loading;
 }
 
 /** 主动释放（组件卸载时调用） */
 export function disposeFFmpeg(): void {
   if (cached) {
     try {
-      cached.ffmpeg.terminate();
+      cached.terminate();
     } catch {
       /* 忽略 */
     }
     cached = null;
   }
+}
+
+/** 把 exec 包一层取消：中止时终止 worker，避免「取消」只是 UI 上的假动作 */
+function abortable<T>(promise: Promise<T>, signal: AbortSignal, onAbort: () => void): Promise<T> {
+  if (signal.aborted) {
+    onAbort();
+    return Promise.reject(new CancelledError());
+  }
+  return new Promise<T>((resolve, reject) => {
+    const handleAbort = () => {
+      onAbort();
+      reject(new CancelledError());
+    };
+    signal.addEventListener('abort', handleAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', handleAbort);
+        resolve(value);
+      },
+      (error) => {
+        signal.removeEventListener('abort', handleAbort);
+        reject(error);
+      }
+    );
+  });
 }
 
 /* ============================================================
@@ -190,7 +239,7 @@ export async function convertMedia(
   /** 额外的输入侧参数（如 -ss / -t 裁剪） */
   extraArgs: string[] = []
 ): Promise<MediaConvertResult> {
-  const ffmpeg = await loadFFmpeg(plan.needsGpl);
+  const ffmpeg = await loadFFmpeg(ctx.signal);
 
   const inExt = file.name.split('.').pop()?.toLowerCase() || 'bin';
   const inputName = `input.${inExt}`;
@@ -202,6 +251,10 @@ export async function convertMedia(
     ctx.progress(0.2 + p * 0.7, `转码中… ${Math.round(p * 100)}%`);
   };
 
+  // 取消时直接终止 worker：否则 UI 显示「已取消」，转码其实还在后台跑
+  const stop = () => disposeFFmpeg();
+  ctx.signal.addEventListener('abort', stop, { once: true });
+
   ctx.progress(0.1, '写入文件…');
 
   try {
@@ -211,7 +264,11 @@ export async function convertMedia(
     ffmpeg.on('progress', onProgress);
     ctx.progress(0.2, '开始转码…');
 
-    const code = await ffmpeg.exec([...extraArgs, '-i', inputName, ...plan.args, outputName]);
+    const code = await abortable(
+      ffmpeg.exec([...extraArgs, '-i', inputName, ...plan.args, outputName]),
+      ctx.signal,
+      stop
+    );
     if (code !== 0) {
       throw new Error(`转码失败（FFmpeg 退出码 ${code}）。可能是源文件格式不支持或参数与容器不匹配。`);
     }
@@ -231,6 +288,7 @@ export async function convertMedia(
 
     return { blob, filename: `${base}.${plan.ext}`, ext: plan.ext };
   } finally {
+    ctx.signal.removeEventListener('abort', stop);
     ffmpeg.off('progress', onProgress);
     // 关键：不管成功失败都清理，旧版写在 try 末尾导致异常时残留
     await ffmpeg.deleteFile(inputName).catch(() => {});
@@ -259,7 +317,6 @@ export async function extractFrame(
     ext: 'png',
     mime: 'image/png',
     args: ['-frames:v', '1'],
-    needsGpl: false,
   };
   return convertMedia(file, plan, ctx, ['-ss', String(Math.max(0, timeSec))]);
 }
@@ -287,10 +344,23 @@ async function executeToBlob(
 
   ffmpeg.on('progress', onProgress);
   ctx.progress(0.3, '开始处理…');
+  const stop = () => disposeFFmpeg();
+  ctx.signal.addEventListener('abort', stop, { once: true });
+
+  // 失败时把 FFmpeg 的最后几行日志带出来，用户才知道是编码器、容器还是源文件的问题
+  const logs: string[] = [];
+  const onLog = (e: { progress: number; message?: string }) => {
+    if (!e.message) return;
+    logs.push(e.message);
+    if (logs.length > 12) logs.shift();
+  };
+  ffmpeg.on('log', onLog);
+
   try {
-    const code = await ffmpeg.exec(args);
+    const code = await abortable(ffmpeg.exec(args), ctx.signal, stop);
     if (code !== 0) {
-      throw new Error(`FFmpeg 处理失败（退出码 ${code}）。可能是源文件格式不支持或参数不匹配。`);
+      const detail = logs.length ? `\n${logs.slice(-6).join('\n')}` : '';
+      throw new Error(`FFmpeg 处理失败（退出码 ${code}）。可能是源文件格式不支持或参数不匹配。${detail}`);
     }
     ctx.throwIfCancelled();
     ctx.progress(0.92, '读取结果…');
@@ -303,7 +373,9 @@ async function executeToBlob(
     ctx.progress(1, '完成');
     return blob;
   } finally {
+    ctx.signal.removeEventListener('abort', stop);
     ffmpeg.off('progress', onProgress);
+    ffmpeg.off('log', onLog);
   }
 }
 
@@ -353,7 +425,7 @@ export async function editAudio(
   ctx: TaskContext
 ): Promise<MediaConvertResult> {
   const plan = planAudio(opts.format, opts.bitrate);
-  const ffmpeg = await loadFFmpeg(plan.needsGpl);
+  const ffmpeg = await loadFFmpeg(ctx.signal);
 
   const inExt = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin';
   const inputName = `edit_in.${inExt}`;
@@ -399,7 +471,13 @@ export async function editAudio(
 
 export type ConcatAudioOptions = { format: AudioFormat; bitrate: number };
 
-/** 多段音频按顺序拼接（concat demuxer + 统一重编码，支持混合输入格式） */
+/**
+ * 多段音频按顺序拼接（concat 滤镜，支持混合输入格式/采样率）。
+ *
+ * 之前用的是 concat demuxer（-f concat），它要求所有输入流参数完全一致；
+ * WAV 与 MP3 混在一起、或采样率不同时会直接失败，和 UI 上
+ * 「混合格式会统一重编码」的承诺不符。这里改用 concat 滤镜。
+ */
 export async function concatAudio(
   files: File[],
   opts: ConcatAudioOptions,
@@ -407,41 +485,41 @@ export async function concatAudio(
 ): Promise<MediaConvertResult> {
   if (files.length < 2) throw new Error('拼接至少需要 2 个音频文件');
   const plan = planAudio(opts.format, opts.bitrate);
-  const ffmpeg = await loadFFmpeg(plan.needsGpl);
+  const ffmpeg = await loadFFmpeg(ctx.signal);
 
-  const listName = 'concat_list.txt';
   const outputName = `concat_out.${plan.ext}`;
   const written: string[] = [];
 
   ctx.progress(0.08, '写入音频…');
   try {
-    const lines: string[] = [];
+    const args: string[] = [];
     for (let i = 0; i < files.length; i++) {
       ctx.throwIfCancelled();
       ctx.progress(0.08 + (i / files.length) * 0.22, `写入第 ${i + 1}/${files.length} 个音频…`);
       const ext =
         files[i].name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin';
-      const name = `part${i}.${ext}`; // 纯 ASCII 且无引号，符合 concat list 格式
+      const name = `part${i}.${ext}`; // 纯 ASCII，避免 MEMFS 文件名问题
       await ffmpeg.writeFile(name, new Uint8Array(await files[i].arrayBuffer()));
       written.push(name);
-      lines.push(`file '${name}'`);
+      args.push('-i', name);
       await yieldToUI();
     }
 
     ctx.throwIfCancelled();
-    // list 文件必须无 BOM，UTF-8
-    await ffmpeg.writeFile(listName, new TextEncoder().encode(`${lines.join('\n')}\n`));
+    // 每段先只取音频流，再按顺序拼接
+    const labels = files.map((_, i) => `[${i}:a]`).join('');
+    const filter = `${labels}concat=n=${files.length}:v=0:a=1[outa]`;
 
     const blob = await executeToBlob(
       ffmpeg,
-      ['-f', 'concat', '-safe', '0', '-i', listName, '-vn', ...plan.args, outputName],
+      [...args, '-filter_complex', filter, '-map', '[outa]', ...plan.args, outputName],
       outputName,
       plan.mime,
       ctx
     );
     return { blob, filename: `${baseName(files[0].name)}_joined.${plan.ext}`, ext: plan.ext };
   } finally {
-    for (const name of [...written, listName, outputName]) {
+    for (const name of [...written, outputName]) {
       await ffmpeg.deleteFile(name).catch(() => {});
     }
   }

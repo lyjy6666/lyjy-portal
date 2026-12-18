@@ -21,14 +21,14 @@ type Mode = 'video' | 'audio' | 'frame' | 'edit';
 
 /** 剪辑只用这四种真实可输出的无损/通用格式 */
 const EDIT_FORMATS: { id: AudioFormat; label: string }[] = [
-  { id: 'mp3', label: 'MP3（需 GPL 核心）' },
+  { id: 'mp3', label: 'MP3' },
   { id: 'wav', label: 'WAV' },
   { id: 'ogg', label: 'OGG' },
   { id: 'flac', label: 'FLAC' },
 ];
 
 const VIDEO_FORMATS: { id: VideoFormat; label: string; hint: string }[] = [
-  { id: 'mp4', label: 'MP4 (H.264)', hint: '兼容性最好，需要 GPL 版核心' },
+  { id: 'mp4', label: 'MP4 (H.264)', hint: '兼容性最好' },
   { id: 'webm', label: 'WebM (VP9)', hint: '网页友好，体积小' },
   { id: 'mkv', label: 'MKV (VP9)', hint: '容器灵活' },
   { id: 'mov', label: 'MOV (H.264)', hint: '苹果生态' },
@@ -36,7 +36,7 @@ const VIDEO_FORMATS: { id: VideoFormat; label: string; hint: string }[] = [
 ];
 
 const AUDIO_FORMATS: { id: AudioFormat; label: string; hint: string }[] = [
-  { id: 'mp3', label: 'MP3', hint: '最通用，需要 GPL 版核心' },
+  { id: 'mp3', label: 'MP3', hint: '最通用' },
   { id: 'wav', label: 'WAV', hint: '无损未压缩，体积大' },
   { id: 'aac', label: 'AAC (m4a)', hint: '苹果生态常用' },
   { id: 'ogg', label: 'OGG (Vorbis)', hint: '开源格式' },
@@ -88,11 +88,6 @@ export default function MediaTool() {
     urls.current.push(u);
     setResult({ url: u, blob, name });
   };
-
-  const needsGpl =
-    (mode === 'video' && planVideo(videoFmt, crf).needsGpl) ||
-    (mode === 'audio' && planAudio(audioFmt, bitrate).needsGpl) ||
-    (mode === 'edit' && editFormat === 'mp3');
 
   const canStart =
     mode === 'edit'
@@ -384,15 +379,6 @@ export default function MediaTool() {
           )}
         </div>
 
-        {needsGpl && (
-          <div className="mt-4">
-            <Notice tone="warn">
-              所选格式的编码器（H.264 / MP3）属于 <b>GPL 版</b> FFmpeg 核心，
-              首次使用会加载另一套核心文件（约 30MB）。如果加载失败，可以先试试 WebM / WAV / OGG 这些不需要 GPL 的格式。
-            </Notice>
-          </div>
-        )}
-
         <button
           type="button"
           className="tb-btn tb-btn-primary mt-4"
@@ -457,7 +443,7 @@ export default function MediaTool() {
       <Notice tone="info">
         <strong>性能提示：</strong>FFmpeg 跑在 WebAssembly 里，比本地软件慢不少，
         而且受浏览器内存限制 —— 建议单个文件控制在 200MB 以内。
-        核心文件首次从 CDN 加载（约 30MB），之后会走浏览器缓存。
+        核心文件随站点部署（约 31MB），首次使用会下载，之后走浏览器缓存。
       </Notice>
     </div>
   );

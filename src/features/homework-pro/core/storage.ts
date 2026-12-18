@@ -13,6 +13,8 @@ export const LEGACY_KEYS = {
 
 export const KEYS = {
   skin: 'skin',
+  /** 澄澈玻璃（/homework/pro/glass）的通透程度：只属于那一页，不和上面那套皮肤互通 */
+  clearGlass: 'clearGlass',
   view: 'view',
   groupBy: 'groupBy',
   filter: 'filter',

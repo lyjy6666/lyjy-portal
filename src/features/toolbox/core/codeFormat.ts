@@ -428,10 +428,62 @@ export function formatMarkup(src: string): string {
 }
 
 /**
+ * 判断一个冒号是「声明冒号」（color: red）还是「选择器冒号」（.a:hover）。
+ *
+ * 做法：向后看，在同一个括号/字符串层级里先遇到 `{` 就是选择器，
+ * 先遇到 `;` 或 `}` 就是声明。这样 `a:hover`、`a :hover`、
+ * `url(http://x)` 与 `content:"a:b"` 都不会被误改。
+ */
+export function isDeclarationColon(src: string, index: number): boolean {
+  let i = index + 1;
+  let quote: string | null = null;
+  let parens = 0;
+
+  while (i < src.length) {
+    const c = src[i];
+    if (quote) {
+      if (c === '\\') i += 2;
+      else {
+        if (c === quote) quote = null;
+        i++;
+      }
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      quote = c;
+      i++;
+      continue;
+    }
+    if (c === '(') {
+      parens++;
+      i++;
+      continue;
+    }
+    if (c === ')') {
+      parens = Math.max(0, parens - 1);
+      i++;
+      continue;
+    }
+    if (parens > 0) {
+      i++;
+      continue;
+    }
+    if (c === '{') return false;
+    if (c === ';' || c === '}') return true;
+    i++;
+  }
+  return true;
+}
+
+/**
  * CSS 格式化。
  *
  * 注意：`calc(100% + 10px)` 里 `+` 两侧的空白**有意义**，
- * `content:"a;b"` 里的分号不是声明分隔符 —— 这些区间不能动。
+ * `content:"a;b"` 里的分号不是声明分隔符，`.a:hover` 里的冒号
+ * 不是声明冒号 —— 这些区间都不能动。
+ *
+ * 旧版最后用两条全局正则补空格，会把 `.a:hover` 改成 `.a: hover`、
+ * 把 `url(http://x)` 改成 `url(http: //x)`，直接弄坏样式。
  */
 export function formatCss(src: string): string {
   const out: string[] = [];
@@ -489,7 +541,7 @@ export function formatCss(src: string): string {
       continue;
     }
 
-    // 函数内部（calc 等）保持原样，只做轻量空白规整
+    // 函数内部（calc / url 等）保持原样，只做轻量空白规整
     if (fnDepth > 0) {
       buf += c;
       i++;
@@ -514,6 +566,23 @@ export function formatCss(src: string): string {
       i++;
       continue;
     }
+    if (c === ',') {
+      buf = buf.replace(/\s+$/, '');
+      buf += ', ';
+      i++;
+      continue;
+    }
+    if (c === ':') {
+      if (isDeclarationColon(src, i)) {
+        buf = buf.replace(/\s+$/, '');
+        buf += ': ';
+      } else {
+        // 伪类 / 伪元素：保留前面的空格（`a :hover` 是后代选择器，有意义）
+        buf += ':';
+      }
+      i++;
+      continue;
+    }
     if (c === '\n') {
       i++;
       continue;
@@ -529,9 +598,5 @@ export function formatCss(src: string): string {
   }
   flush();
 
-  // 逗号后补空格、冒号后补空格（选择器与声明都适用）
-  return out
-    .join('\n')
-    .replace(/,(\S)/g, ', $1')
-    .replace(/([^:\s]):(\S)/g, '$1: $2');
+  return out.join('\n');
 }

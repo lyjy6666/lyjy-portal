@@ -12,6 +12,7 @@ import { ocrApi, estimateApi } from '../../api/ai';
 import { toCaptureItems, localSplit, type CaptureItem } from '../../core/capture';
 import { fromUtcIso, toUtcIso } from '../../core/date';
 import { splitIntoChecklist } from '../../core/templates';
+import { useProHome } from '../../skins/skin';
 import type { Priority } from '../../core/types';
 
 async function compress(file: File): Promise<string> {
@@ -32,6 +33,7 @@ async function compress(file: File): Promise<string> {
  */
 export function SmartCapture() {
   const { dialog, closeDialog, refresh, openDialog, settings } = usePro();
+  const home = useProHome();
   const [text, setText] = useState('');
   const [items, setItems] = useState<CaptureItem[]>([]);
   const [busy, setBusy] = useState(false);
@@ -226,7 +228,7 @@ export function SmartCapture() {
                 <Plus size={15} /> 添加勾选的 {items.filter((i) => i.checked).length} 条
               </button>
               <button type="button" className="hw-btn" onClick={() => setItems([])}>清空结果</button>
-              <a href="/homework/pro/planner" className="hw-chip"><Check size={12} /> 加完去 AI 排期</a>
+              <a href={`${home}/planner`} className="hw-chip"><Check size={12} /> 加完去 AI 排期</a>
             </div>
           </div>
         )}

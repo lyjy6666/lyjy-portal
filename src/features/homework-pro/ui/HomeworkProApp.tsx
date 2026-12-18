@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { motion, MotionConfig } from 'framer-motion';
 import { ProProvider, usePro } from '../hooks/ProContext';
-import { SkinProvider, useSkin } from '../skins/skin';
+import { SkinProvider, useSkin, type SkinVariant } from '../skins/skin';
 import { useTour } from '../hooks/useTour';
 import { useNotifications } from '../hooks/useNotifications';
 import { LayoutB } from './layouts/Layouts';
@@ -24,18 +24,23 @@ import { IntroSplash } from './layout/IntroSplash';
 import { ProMobileNotice } from './layout/ProMobileNotice';
 import type { ViewMode } from '../core/types';
 
-export default function HomeworkProApp() {
+/**
+ * Pro 版工作台。
+ * variant="glass" 是单独的一页 /homework/pro/glass（澄澈玻璃外观）：
+ * 和 /homework/pro 用的是同一份作业数据，只是外观各记各的，见 skins/skin.tsx。
+ */
+export default function HomeworkProApp({ variant = 'pro' }: { variant?: SkinVariant }) {
   return (
     <ProProvider>
-      <WithSkin />
+      <WithSkin variant={variant} />
     </ProProvider>
   );
 }
 
-function WithSkin() {
+function WithSkin({ variant }: { variant: SkinVariant }) {
   const { user } = usePro();
   return (
-    <SkinProvider uid={user?.id ?? 'guest'}>
+    <SkinProvider uid={user?.id ?? 'guest'} variant={variant}>
       <MotionConfig reducedMotion="user">
         {/* 开屏层与 Shell 同级：不落在 framer-motion 的 transform 容器里，fixed 才能真正全屏 */}
         <IntroSplash />

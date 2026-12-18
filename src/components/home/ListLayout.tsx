@@ -109,7 +109,7 @@ function ServiceRow({ service, categoryId, mobile }: { service: ServiceItem; cat
               onClick={limited ? block : undefined}
               className={`${c.btn} inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-xs text-white`}
             >
-              <Sparkles size={12} /> Pro 版
+              <Sparkles size={12} /> {service.pro.label}
             </a>
           ) : (
             <ServiceAction service={service} className={`${limited ? "bg-slate-600/80 text-slate-300" : `${c.btn} text-white`} inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs`} />

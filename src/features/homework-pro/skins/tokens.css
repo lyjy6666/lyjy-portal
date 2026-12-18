@@ -196,6 +196,136 @@
   --hw-subject-7: #8b9dc9; --hw-subject-8: #6f8bb0;
 }
 
+/* ===== ④ 澄澈玻璃：天光底上浮着毛玻璃卡片，正文只用墨色和灰，只有控件是液态玻璃 =====
+   规则在 clear.css；这里只放颜色和材料变量。 */
+[data-theme='clear'] {
+  --background: #e6ecf2;
+  --foreground: #141b24;
+  --card: rgba(255, 255, 255, 0.80);
+  --card-foreground: #141b24;
+  --popover: rgba(248, 251, 254, 0.86);
+  --popover-foreground: #141b24;
+  --primary: #0d6bce;
+  --primary-foreground: #ffffff;
+  --secondary: rgba(15, 23, 34, 0.048);
+  --secondary-foreground: #141b24;
+  --muted: rgba(15, 23, 34, 0.048);
+  --muted-foreground: #4d5a6a;
+  --accent: rgba(13, 107, 206, 0.08);
+  --accent-foreground: #141b24;
+  --destructive: #c93228;
+  --destructive-foreground: #ffffff;
+  --border: rgba(16, 40, 68, 0.065);
+  --input: rgba(16, 40, 68, 0.10);
+  --ring: #0d6bce;
+  --radius: 20px;
+
+  --hw-color-scheme: light;
+  /* 技能的规定：只用这一族字体，不点名系统字体 */
+  --hw-font-body: 'Noto Sans SC', 'Source Han Sans SC', sans-serif;
+  --hw-font-display: 'Noto Sans SC', 'Source Han Sans SC', sans-serif;
+  --hw-font-num: 'Noto Sans SC', 'Source Han Sans SC', sans-serif;
+  --hw-title-size: clamp(1.375rem, 2.2vw, 1.75rem);
+  --hw-title-weight: 700;
+  --hw-tracking: 0;
+  --hw-leading: 1.6;
+  --hw-border-w: 1px;
+  --hw-radius-panel: 20px;
+  --hw-radius-chip: 999px;
+  --hw-shadow: 0 1px 2px rgba(16, 40, 68, 0.036), 0 12px 28px -14px rgba(16, 40, 68, 0.085);
+  --hw-panel-bg: rgba(255, 255, 255, 0.80);
+  --hw-row-h: 56px;
+  --hw-row-pad: 10px 20px;
+  --hw-gap: 16px;
+  --hw-rule: rgba(16, 40, 68, 0.072);
+  --hw-bg-gradient: var(--cl-desk);
+  --hw-texture: var(--cl-grain);
+  --hw-texture-size: 120px 120px;
+  --hw-texture-opacity: 0.02;
+  --hw-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 4/8px 间距 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* 墨色的三个层级，一个强调色（蓝），一个完成色（翡翠），一个警示色 */
+  --cl-ink-1: #141b24;
+  --cl-ink-2: #4d5a6a;
+  --cl-ink-3: #6f7c8c;
+  --cl-accent: #0d6bce;
+  --cl-emerald: #0e825e;
+  --cl-emerald-soft: rgba(14, 130, 94, 0.11);
+  --cl-danger: #c93228;
+  --cl-danger-soft: rgba(201, 50, 40, 0.08);
+  --cl-hover: rgba(16, 46, 78, 0.045);
+
+  /* Z0 天光桌面：天空蓝、暖杏、薄荷三团漫射光，外加 2% 的细噪点 */
+  --cl-desk:
+    radial-gradient(62% 66% at 14% 20%, rgba(104, 168, 232, 0.34) 0%, transparent 68%),
+    radial-gradient(56% 58% at 86% 18%, rgba(238, 202, 168, 0.28) 0%, transparent 66%),
+    radial-gradient(58% 62% at 50% 88%, rgba(102, 192, 164, 0.22) 0%, transparent 68%),
+    #e6ecf2;
+  --cl-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* Z1 安静的阅读卡：近乎不透明的白，1px 淡边，双层柔影；不加背景模糊，见 pro.css 里 .hw-panel 的说明 */
+  --cl-card: rgba(255, 255, 255, 0.80);
+  --cl-card-border: rgba(16, 40, 68, 0.065);
+  --cl-card-shadow: 0 1px 2px rgba(16, 40, 68, 0.036), 0 12px 28px -14px rgba(16, 40, 68, 0.085);
+  /* 卡片里再分块时只靠色差，不再画边 */
+  --cl-inner: rgba(16, 46, 78, 0.032);
+  --cl-divider: rgba(16, 40, 68, 0.072);
+  /* 唯一一处带颜色的卡：速览卡的光学镜片，浓度刻意压得很低 */
+  --cl-lens:
+    radial-gradient(92% 132% at 14% 96%, rgba(40, 174, 138, 0.20) 0%, rgba(76, 198, 166, 0.06) 52%, transparent 80%),
+    radial-gradient(88% 126% at 82% 8%, rgba(54, 144, 232, 0.24) 0%, rgba(112, 184, 246, 0.08) 52%, transparent 80%),
+    radial-gradient(66% 90% at 52% 0%, rgba(244, 198, 152, 0.14) 0%, transparent 74%),
+    linear-gradient(166deg, rgba(255, 255, 255, 0.78) 0%, rgba(246, 251, 255, 0.56) 54%, rgba(255, 255, 255, 0.74) 100%);
+  --cl-lens-shadow:
+    0 0 0 0.75px rgba(255, 255, 255, 0.90),
+    0 0 0 1.25px rgba(20, 92, 168, 0.085),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1.6px 3px rgba(56, 148, 228, 0.16),
+    0 18px 40px -18px rgba(24, 114, 196, 0.22),
+    0 3px 10px -4px rgba(16, 40, 68, 0.06);
+
+  /* Z2 毛玻璃亚克力：顶栏、菜单、弹窗，带 2.6% 的噪点 */
+  --cl-acrylic: rgba(248, 251, 254, 0.80);
+  --cl-acrylic-shadow: 0 0 0 0.75px rgba(16, 44, 76, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 18px 42px -10px rgba(14, 38, 66, 0.18);
+  --cl-smoke: rgba(10, 16, 24, 0.30);
+  /* 窗口投在桌面上的影子：一大团很淡的，一小团近一点的，再描一圈 1px 的边 */
+  --cl-win-shadow:
+    0 36px 80px -22px rgba(14, 34, 58, 0.24),
+    0 10px 24px -10px rgba(14, 34, 58, 0.12),
+    0 0 0 1px rgba(16, 42, 72, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.90);
+
+  /* Z3 液态玻璃：静止时近乎透明，只有一圈 45° 的 1px 亮棱 */
+  --cl-track: rgba(15, 23, 34, 0.048);
+  --cl-track-shadow: inset 0 1px 1.5px rgba(15, 23, 34, 0.055);
+  --cl-thumb: rgba(255, 255, 255, 0.78);
+  --cl-thumb-h: rgba(255, 255, 255, 0.90);
+  --cl-thumb-shadow: 0 1px 2px rgba(15, 23, 34, 0.06), 0 4px 12px -4px rgba(15, 23, 34, 0.09);
+  --cl-rim: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(15, 23, 34, 0.07) 44%, rgba(15, 23, 34, 0.09) 60%, rgba(255, 255, 255, 0.84) 100%);
+  --cl-rim-accent: linear-gradient(135deg, rgba(255, 255, 255, 1) 0%, rgba(15, 24, 36, 0.14) 44%, rgba(15, 24, 36, 0.11) 60%, rgba(255, 255, 255, 0.94) 100%);
+  /* 追光只在悬停和按下的瞬间出现 */
+  --cl-glow: rgba(120, 192, 255, 0.36);
+  --cl-glow-white: rgba(255, 255, 255, 0.72);
+  --cl-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 语义色：科目条沿用原来的色相，只把饱和度压下来 */
+  --hw-prio-urgent: #c93228; --hw-prio-high: #b8651b;
+  --hw-prio-normal: #4d5a6a; --hw-prio-low: #6f7c8c;
+  --hw-overdue: #c93228; --hw-due-soon: #b8651b;
+  --hw-subject-1: #d05a4e; --hw-subject-2: #2f7fd6; --hw-subject-3: #2e9a66;
+  --hw-subject-4: #8a63c9; --hw-subject-5: #d9922a; --hw-subject-6: #1f9aa8;
+  --hw-subject-7: #d8648f; --hw-subject-8: #7a9a2f;
+}
+
 /* 离线待同步角标 */
 .hw-pending {
   display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;

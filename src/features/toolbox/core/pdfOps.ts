@@ -229,12 +229,18 @@ type PdfPageLike = {
     viewport: PdfViewport;
   }): { promise: Promise<void> };
   getOperatorList(): Promise<PdfOperatorList>;
-  objs: { get(id: string): Promise<unknown> } & Record<string, unknown>;
+  objs: {
+    get(id: string, callback?: (obj: unknown) => void): unknown;
+  } & Record<string, unknown>;
   cleanup(): void;
 };
 type PdfDocumentLike = {
   numPages: number;
   getPage(pageNumber: number): Promise<PdfPageLike>;
+  /** 页面共享对象（g_ 前缀的图片走这里，不在 page.objs 里） */
+  commonObjs: {
+    get(id: string, callback?: (obj: unknown) => void): unknown;
+  };
   destroy(): Promise<void>;
 };
 type PdfJsLike = {
@@ -278,6 +284,35 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string): Promise<Blob> {
       (blob) => (blob ? resolve(blob) : reject(new Error('画布编码失败，输出为空'))),
       type
     );
+  });
+}
+
+/**
+ * 读取 pdfjs 的页面对象（图片）。
+ *
+ * pdfjs v4 的 `objs.get(id)` 是「回调或直接返回」两种行为：
+ * 直接 await 它只会得到 undefined，导致所有内嵌图片都被算成「无法提取」。
+ * 另外共享图片的 id 是 `g_` 开头，存放在 document.commonObjs，而不是 page.objs。
+ * 这里兼容两种形式，并给一个超时兜底。
+ */
+function getPageObject(doc: PdfDocumentLike, page: PdfPageLike, id: string): Promise<unknown> {
+  const store = id.startsWith('g_') ? doc.commonObjs : page.objs;
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn();
+    };
+    const timer = setTimeout(() => finish(() => reject(new Error('读取图片对象超时'))), 8000);
+
+    try {
+      const immediate = store.get(id, (obj) => finish(() => resolve(obj)));
+      if (immediate !== undefined) finish(() => resolve(immediate));
+    } catch (e) {
+      finish(() => reject(e));
+    }
   });
 }
 
@@ -330,22 +365,32 @@ export async function pdfToImages(
 type EmbeddedImageObject = {
   width: number;
   height: number;
-  data: Uint8Array | Uint8ClampedArray;
+  data?: Uint8Array | Uint8ClampedArray;
+  bitmap?: ImageBitmap;
+  /** pdfjs ImageKind：1 = 1bpp 灰度，2 = RGB，3 = RGBA */
+  kind?: number;
 };
 
 function isJpegBytes(data: Uint8Array | Uint8ClampedArray): boolean {
   return data.length > 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
 }
 
-/** RGB 或 RGBA 原始数据 → PNG（长度对不上就判为无法提取，不伪造） */
+/** RGB / RGBA / 1bpp 原始数据 → PNG（长度对不上就判为无法提取，不伪造） */
 async function rawPixelsToPng(obj: EmbeddedImageObject): Promise<Blob> {
-  const { width, height, data } = obj;
+  const { width, height, data, bitmap } = obj;
   const expected = width * height;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const c2d = canvas.getContext('2d');
   if (!c2d) throw new Error('无法创建画布上下文');
+
+  // 部分 pdfjs 版本直接给 ImageBitmap
+  if (bitmap) {
+    c2d.drawImage(bitmap, 0, 0, width, height);
+    return canvasToBlob(canvas, 'image/png');
+  }
+  if (!data) throw new Error('图片数据为空');
 
   const imageData = c2d.createImageData(width, height);
   if (data.length === expected * 4) {
@@ -356,6 +401,20 @@ async function rawPixelsToPng(obj: EmbeddedImageObject): Promise<Blob> {
       imageData.data[p * 4 + 1] = data[p * 3 + 1];
       imageData.data[p * 4 + 2] = data[p * 3 + 2];
       imageData.data[p * 4 + 3] = 255;
+    }
+  } else if (data.length === height * Math.ceil(width / 8)) {
+    // 1bpp：每字节 8 个像素，1 = 白，0 = 黑
+    const stride = Math.ceil(width / 8);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const bit = (data[y * stride + (x >> 3)] >> (7 - (x & 7))) & 1;
+        const v = bit ? 255 : 0;
+        const p = (y * width + x) * 4;
+        imageData.data[p] = v;
+        imageData.data[p + 1] = v;
+        imageData.data[p + 2] = v;
+        imageData.data[p + 3] = 255;
+      }
     }
   } else {
     throw new Error(`像素数据长度异常（${data.length}）`);
@@ -371,13 +430,14 @@ async function rawPixelsToPng(obj: EmbeddedImageObject): Promise<Blob> {
 export async function extractEmbeddedImages(
   file: File,
   ctx: TaskContext
-): Promise<{ images: { name: string; blob: Blob }[]; failed: number; total: number }> {
+): Promise<{ images: { name: string; blob: Blob }[]; failed: number; total: number; reasons: string[] }> {
   ctx.progress(0.05, '加载 PDF 渲染引擎…');
   const pdfjs = await loadPdfJs();
   const doc = await openPdfDocument(file, pdfjs);
   const base = splitBase(file.name);
   const images: { name: string; blob: Blob }[] = [];
   const seen = new Set<string>();
+  const reasons: string[] = [];
   let failed = 0;
   let total = 0;
 
@@ -408,13 +468,13 @@ export async function extractEmbeddedImages(
           ctx.throwIfCancelled();
           total++;
           try {
-            const raw = await page.objs.get(id);
+            const raw = await getPageObject(doc, page, id);
             if (!raw || typeof raw !== 'object') throw new Error('图片对象为空');
             const obj = raw as Partial<EmbeddedImageObject>;
-            if (!obj.data || !obj.width || !obj.height) throw new Error('图片数据不完整');
+            if (!obj.width || !obj.height) throw new Error('图片数据不完整');
             const image = obj as EmbeddedImageObject;
 
-            if (isJpegBytes(image.data)) {
+            if (image.data && isJpegBytes(image.data)) {
               images.push({
                 name: `${base}_img${images.length + 1}.jpg`,
                 blob: new Blob([new Uint8Array(image.data)], { type: 'image/jpeg' }),
@@ -425,8 +485,11 @@ export async function extractEmbeddedImages(
                 blob: await rawPixelsToPng(image),
               });
             }
-          } catch {
+          } catch (e) {
             failed++;
+            if (reasons.length < 5) {
+              reasons.push(e instanceof Error ? e.message : String(e));
+            }
           }
         }
       } finally {
@@ -436,7 +499,7 @@ export async function extractEmbeddedImages(
     }
 
     ctx.progress(1, '完成');
-    return { images, failed, total };
+    return { images, failed, total, reasons };
   } finally {
     await doc.destroy();
   }

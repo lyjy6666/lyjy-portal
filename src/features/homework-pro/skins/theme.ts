@@ -15,6 +15,7 @@ export type ThemeMeta = {
 /**
  * 3 套视觉主题，编号按**展示顺序**连续不跳号：
  * 默认的手账纸感排第一 → ①；黑白科技占原来的 ②，明快俏皮为 ③。
+ * 澄澈玻璃不在这里：它是单独的一页 /homework/pro/glass，见 LayoutPicker 里的入口。
  */
 export const THEME_META: Record<ThemeId, ThemeMeta> = {
   journal: {
@@ -31,6 +32,11 @@ export const THEME_META: Record<ThemeId, ThemeMeta> = {
     index: '②', name: '黑白科技', short: '克制极简',
     desc: '纯黑白基底，只用一抹科技蓝点睛；细线、零纹理、零装饰。',
     tone: 'dark', swatch: ['#0B0E14', '#F2F5FA', '#3B82F6'],
+  },
+  clear: {
+    index: '④', name: '澄澈玻璃', short: '天光毛玻璃',
+    desc: '天光底 + 毛玻璃卡片，正文只用墨色和灰，按钮带追光。',
+    tone: 'light', swatch: ['#E6ECF2', '#141B24', '#0D6BCE'],
   },
 };
 

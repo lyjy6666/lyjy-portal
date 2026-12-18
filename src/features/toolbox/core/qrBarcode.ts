@@ -175,11 +175,19 @@ export async function generateBarcode(value: string, opts: BarcodeOptions): Prom
 export async function scanBarcode(file: File): Promise<{ text: string; format: string }> {
   const { data, width, height } = await fileToImageData(file);
 
+  // @zxing 的 RGBLuminanceSource 要的是**每像素一个亮度字节**。
+  // 之前直接把 RGBA 的 data（长度 = w*h*4）传进去，zxing 会把它当成
+  // w*h 长度的灰度图，等于把通道交错的数据读错位 —— 条码自然识别不出来。
+  const luminance = new Uint8ClampedArray(width * height);
+  for (let i = 0, p = 0; i < luminance.length; i++, p += 4) {
+    luminance[i] = (data[p] * 0.299 + data[p + 1] * 0.587 + data[p + 2] * 0.114) | 0;
+  }
+
   const mod = await import('@zxing/library');
   const zxing = (mod as unknown as { default?: typeof import('@zxing/library') }).default ?? mod;
 
-  const luminance = new zxing.RGBLuminanceSource(Uint8ClampedArray.from(data), width, height);
-  const bitmap = new zxing.BinaryBitmap(new zxing.HybridBinarizer(luminance));
+  const source = new zxing.RGBLuminanceSource(luminance, width, height);
+  const bitmap = new zxing.BinaryBitmap(new zxing.HybridBinarizer(source));
   const reader = new zxing.MultiFormatReader();
 
   try {

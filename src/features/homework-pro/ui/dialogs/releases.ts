@@ -35,19 +35,50 @@ export const HOMEWORK_PRO_V03_HIGHLIGHTS: ProHighlight[] = [
   { no: '05', title: '黑白科技主题', desc: '新增第 ② 套视觉主题，黑白基底 + 科技蓝点缀；侧栏工作台下线，统一速览双栏' },
 ];
 
+export const HOMEWORK_PRO_V05_HIGHLIGHTS: ProHighlight[] = [
+  { no: '06', title: '澄澈玻璃外观', desc: 'Glass 版单独一页 /homework/pro/glass：天光桌面 + 居中窗口，磨砂玻璃标题栏与菜单，按钮带追光' },
+  { no: '07', title: '主角卡', desc: '记作业和「今天到期」并成一张卡：大数字 + 接下来先做哪一项，抬头就能看到' },
+  { no: '08', title: '数据互通，外观独立', desc: '和 Pro 版共用同一份作业、设置与 AI 会话；皮肤和通透程度各记各的，互不影响' },
+];
+
 /** 每个版本的大 Card 标题，避免 V0.1 里提前出现 V0.2 的能力 */
 export const HOMEWORK_PRO_HIGHLIGHT_TITLE: Record<string, string> = {
   'Pro V0.1': 'AI 深度融合，作业从记录到排期全链接管',
   'Pro V0.2': 'AI 问答上线 · 不懂的地方随时问',
   'Pro V0.3': '添加作业与视觉体验打磨',
+  'Pro V0.5': 'Glass 版上线 · 澄澈玻璃单独一页',
 };
 
+/** 某个版本的重磅升级卡片；V0.4 这类只有常规条目的版本返回空 */
+export function proHighlightsOf(version: string): ProHighlight[] {
+  switch (version) {
+    case 'Pro V0.5': return HOMEWORK_PRO_V05_HIGHLIGHTS;
+    case 'Pro V0.3': return HOMEWORK_PRO_V03_HIGHLIGHTS;
+    case 'Pro V0.2': return HOMEWORK_PRO_V02_HIGHLIGHTS;
+    case 'Pro V0.1': return HOMEWORK_PRO_HIGHLIGHTS;
+    default: return [];
+  }
+}
+
 export const HOMEWORK_PRO_RELEASES: Release[] = [
+  {
+    version: 'Pro V0.5',
+    date: '2026.12.13',
+    tag: '全新外观',
+    latest: true,
+    items: [
+      '新增澄澈玻璃外观（Glass 版），单独一页 /homework/pro/glass：天光桌面 + 居中窗口，标题栏与菜单是磨砂玻璃，按钮带追光',
+      '记作业和「今天到期」并成一张主角卡：大数字 + 接下来先做哪一项',
+      '导航的选中项是一块会滑过去的玻璃；AI 问答的模型选择改成分段滑块，下面配用量表',
+      '快捷工具改成带说明的工具块；AI 问答页的历史会话栏换成毛玻璃，选中的会话浮起来',
+      '外观设置改成三档滑块：清透 / 柔雾 / 实底；系统要求降低透明度时自动退回实底',
+      'Glass 版与 Pro 版数据互通、外观各记各的；手机上窗口铺满整屏，弹窗改成贴底抽屉',
+    ],
+  },
   {
     version: 'Pro V0.4',
     date: '2026.12.05',
     tag: '体验更新',
-    latest: true,
     items: [
       '离线改动同步可见：顶栏显示待同步条数，可手动重试；同步失败会明确提示，不再静默堆积',
       '长清单渐进渲染：每个分组先显示 50 条，需要时再展开，筛选排序更流畅',
@@ -95,7 +126,7 @@ export const HOMEWORK_PRO_RELEASES: Release[] = [
 
 /** 下一版预告：与已发布版本分开渲染，明确是计划中的内容 */
 export const HOMEWORK_PRO_PREVIEW = {
-  version: 'Pro V0.5',
+  version: 'Pro V0.6',
   title: 'AI 问答与导入体验继续打磨',
   items: [
     'AI 问答支持更多题型与学科适配',
