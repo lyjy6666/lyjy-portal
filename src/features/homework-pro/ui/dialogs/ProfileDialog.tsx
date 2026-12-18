@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   User, GraduationCap, Target, Bell, Download, Trash2, LogOut,
   ArrowUpRight, ChevronRight, ChartNoAxesColumn, Sparkles,
@@ -25,6 +27,7 @@ export function ProfileDialog() {
   const {
     dialog, closeDialog, openDialog, user, logout, stats, settings, setSettings,
   } = usePro();
+  const pathname = usePathname();
 
   const initial = (user?.username || '本地').slice(0, 1).toUpperCase();
   const weak = settings.weakSubjects ?? [];
@@ -73,13 +76,23 @@ export function ProfileDialog() {
                 </p>
               </div>
               {user ? (
-                <button type="button" className="hw-btn shrink-0" onClick={() => { logout(); closeDialog(); }}>
-                  <LogOut size={14} /> 退出
-                </button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Link href="/profile" onClick={closeDialog} className="hw-btn">
+                    <User size={14} /> 个人主页
+                  </Link>
+                  <button type="button" className="hw-btn" onClick={() => { logout(); closeDialog(); }}>
+                    <LogOut size={14} /> 退出
+                  </button>
+                </div>
               ) : (
-                <button type="button" className="hw-btn shrink-0" data-variant="primary" onClick={() => openDialog('auth')}>
+                <Link
+                  href={`/login?next=${encodeURIComponent(pathname)}`}
+                  onClick={closeDialog}
+                  className="hw-btn shrink-0"
+                  data-variant="primary"
+                >
                   <User size={14} /> 登录 / 注册
-                </button>
+                </Link>
               )}
             </div>
 

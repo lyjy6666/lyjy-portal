@@ -779,10 +779,14 @@ export default function NewsReaderPage() {
                     <span className="text-emerald-200 text-xs font-semibold">开通 VIP</span>
                   </button>
                 )}
-                {/* 用户名 */}
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/20">
-                  <span className="text-white/80 text-xs">{user.username}</span>
-                </div>
+                {/* 用户名：点击进入个人主页 */}
+                <Link
+                  href="/profile"
+                  title="进入个人主页"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-white/80 text-xs hover:bg-white/20 transition-colors"
+                >
+                  {user.username}
+                </Link>
                 {/* 退出 */}
                 <button
                   onClick={handleLogout}
@@ -793,13 +797,13 @@ export default function NewsReaderPage() {
                 </button>
               </>
             ) : (
-              <button
-                onClick={() => requireLogin('登录后即可使用语音朗读功能')}
+              <Link
+                href="/login?next=/tts"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white text-sm font-medium shadow-lg shadow-purple-500/30 transition-all hover:scale-[1.03]"
               >
                 <LogIn className="w-4 h-4" />
                 登录
-              </button>
+              </Link>
             )}
           </div>
         </div>

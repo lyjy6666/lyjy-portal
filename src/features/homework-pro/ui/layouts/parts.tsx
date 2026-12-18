@@ -1,13 +1,15 @@
 'use client';
 
 import { lazy, Suspense, useRef, useState, type ReactNode, type RefObject } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   Search, X, Sparkles, Plus, ChevronDown, MoreHorizontal,
   BrainCircuit, Layers3, Upload, Download, Trash2, Settings,
   HelpCircle, LogOut, ListChecks, CalendarRange, LayoutDashboard,
   CalendarDays, BarChart3, Sun, BookOpenCheck, Trophy, Timer, Flame,
-  ArrowUpRight, Pencil, Droplets,
+  ArrowUpRight, Pencil, Droplets, User,
 } from 'lucide-react';
 import { usePro, type DialogName } from '../../hooks/ProContext';
 import { useProHome } from '../../skins/skin';
@@ -395,6 +397,9 @@ export function ToolMenu({ vertical = false }: { vertical?: boolean }) {
               </div>
             ))}
             <div className="hw-menu-sep" />
+            <Link href="/profile" className="hw-menu-item" onClick={() => setOpen(false)}>
+              <User size={14} /> 个人主页
+            </Link>
             <a href="/homework" className="hw-menu-item"><ArrowUpRight size={14} /> 前往原版</a>
             <button type="button" className="hw-menu-item" onClick={() => { logout(); setOpen(false); }}>
               <LogOut size={14} /> 退出登录
@@ -426,6 +431,7 @@ export function TopBar({
   showBrand?: boolean;
 }) {
   const { openDialog, offline, pendingCount, retryPending, user } = usePro();
+  const pathname = usePathname();
   return (
     <header className="hw-topbar">
       {showBrand && <Brand compact />}
@@ -447,7 +453,11 @@ export function TopBar({
         onClick={() => openDialog('capture')} title="拍照 / 说一句话 / AI 解析记作业">
         <Plus size={16} /> <span className="hidden sm:inline">记作业</span>
       </button>
-      {!user && <button type="button" className="hw-btn shrink-0" onClick={() => openDialog('auth')}>登录</button>}
+      {!user && (
+        <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="hw-btn shrink-0">
+          登录
+        </Link>
+      )}
       {!minimal && <><LayoutPicker /><ToolMenu /></>}
       {minimal && <div className="flex items-center gap-1 md:hidden"><LayoutPicker /><ToolMenu /></div>}
     </header>

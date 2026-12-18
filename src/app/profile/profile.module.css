@@ -1,0 +1,370 @@
+/* 个人主页：展示统一账号信息，和登录页同一套暗色语言 */
+
+.shell {
+  position: relative;
+  min-height: 100dvh;
+  overflow: hidden;
+  padding: 40px 16px 72px;
+  background:
+    radial-gradient(circle at 12% -10%, rgb(56 189 248 / 10%), transparent 48%),
+    radial-gradient(circle at 92% 8%, rgb(167 139 250 / 9%), transparent 42%),
+    #0a0d14;
+  color: #e8edf6;
+}
+
+.shell::before {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(255 255 255 / 2.5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 2.5%) 1px, transparent 1px);
+  background-size: 44px 44px;
+  content: '';
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 62%);
+}
+
+.wrap {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 860px);
+  margin: 0 auto;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.avatar {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid rgb(125 211 252 / 30%);
+  border-radius: 18px;
+  background: rgb(56 189 248 / 10%);
+  color: #bae6fd;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+
+.identity {
+  min-width: 0;
+  flex: 1;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #7dd3fc;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+}
+
+.title {
+  margin: 6px 0 0;
+  overflow: hidden;
+  color: #f1f5f9;
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.badge,
+.vipBadge,
+.vipLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 4%);
+  color: #aab6c8;
+  font-size: 11px;
+}
+
+.vipBadge {
+  border-color: rgb(252 211 77 / 28%);
+  background: rgb(252 211 77 / 8%);
+  color: #fcd34d;
+}
+
+.vipLink {
+  border-color: rgb(252 211 77 / 22%);
+  background: rgb(252 211 77 / 6%);
+  color: #fde68a;
+  text-decoration: none;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+.vipLink:hover {
+  background: rgb(252 211 77 / 12%);
+}
+
+.vipLink:focus-visible {
+  outline-color: #7dd3fc;
+}
+
+.back {
+  align-self: flex-start;
+  color: #94a3b8;
+  font-size: 12px;
+  text-decoration: none;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+}
+
+.back:hover {
+  color: #e2e8f0;
+}
+
+.back:focus-visible {
+  outline-color: #7dd3fc;
+}
+
+.grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  margin-bottom: 14px;
+}
+
+.card {
+  padding: 22px;
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 16px;
+  background: rgb(16 20 30 / 92%);
+  box-shadow: 0 24px 60px -32px rgb(2 6 23 / 95%);
+  backdrop-filter: blur(10px);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  color: #7dd3fc;
+}
+
+.cardHead h2 {
+  margin: 0;
+  color: #e8edf6;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.info {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.info > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid rgb(255 255 255 / 6%);
+}
+
+.info > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.info dt {
+  color: #7c889b;
+  font-size: 12px;
+}
+
+.info dd {
+  margin: 0;
+  overflow: hidden;
+  color: #dbe3ee;
+  font-size: 13px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardText {
+  margin: 0 0 18px;
+  color: #aab6c8;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.hint {
+  margin: 0;
+  color: #fcd34d;
+  font-size: 12px;
+}
+
+.primary {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 9px;
+  background: #7dd3fc;
+  color: #0a1520;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.primary:hover {
+  background: #bae6fd;
+}
+
+.primary:focus-visible {
+  outline-color: #7dd3fc;
+}
+
+.primary:active {
+  transform: translateY(1px);
+}
+
+.linkGrid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+.linkCard {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 66px;
+  padding: 12px;
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 3%);
+  color: #dbe3ee;
+  text-decoration: none;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.linkCard:hover {
+  border-color: rgb(125 211 252 / 30%);
+  background: rgb(56 189 248 / 6%);
+}
+
+.linkCard:focus-visible {
+  outline-color: #7dd3fc;
+}
+
+.linkIcon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 9px;
+  background: rgb(56 189 248 / 10%);
+  color: #7dd3fc;
+}
+
+.linkCard > span:nth-child(2) {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+
+.linkCard strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.linkCard small {
+  margin-top: 3px;
+  color: #7c889b;
+  font-size: 11px;
+}
+
+.linkArrow {
+  flex-shrink: 0;
+  color: #64748b;
+}
+
+.logout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 22px auto 0;
+  border: 0;
+  background: transparent;
+  color: #7c889b;
+  font-size: 12px;
+  cursor: pointer;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+}
+
+.logout:hover {
+  color: #fca5a5;
+}
+
+.logout:focus-visible {
+  outline-color: #7dd3fc;
+}
+
+@media (max-width: 520px) {
+  .shell {
+    padding: 28px 12px 56px;
+  }
+
+  .header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .back {
+    margin-left: 78px;
+  }
+
+  .title {
+    font-size: 21px;
+  }
+
+  .card {
+    padding: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary,
+  .linkCard,
+  .back,
+  .vipLink,
+  .logout {
+    transition: none;
+  }
+}
