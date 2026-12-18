@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     const user = rows[0];
 
     // 验证密码：兼容加盐哈希与历史明文，均为恒定时间比较
-    const { ok, needsUpgrade } = verifyPassword(user.password, password);
+    const { ok, needsUpgrade } = await verifyPassword(user.password, password);
     if (!ok) {
       recordFailure(ip);
       return NextResponse.json(

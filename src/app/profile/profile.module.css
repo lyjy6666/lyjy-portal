@@ -231,6 +231,51 @@
   flex: 1;
 }
 
+.vipToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgb(252 211 77 / 28%);
+  border-radius: 9px;
+  background: rgb(252 211 77 / 6%);
+  color: #fde68a;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.vipToggle:hover {
+  border-color: rgb(252 211 77 / 45%);
+  background: rgb(252 211 77 / 12%);
+}
+
+.vipToggle:focus-visible {
+  outline-color: #7dd3fc;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.vipPanel {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid rgb(255 255 255 / 8%);
+}
+
+.usageNote {
+  margin: 12px 0 0;
+  color: #7c889b;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
 .secondary {
   display: flex;
   min-height: 44px;

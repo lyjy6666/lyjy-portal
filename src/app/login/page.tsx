@@ -23,7 +23,7 @@ import {
 } from '@/lib/unifiedAuth';
 import styles from './login.module.css';
 
-type Mode = 'login' | 'register' | 'bind';
+type Mode = 'login' | 'register' | 'bind' | 'reset';
 
 const MODES: { id: Mode; label: string }[] = [
   { id: 'login', label: '登录' },
@@ -68,7 +68,7 @@ export default function LoginPage() {
   };
 
   const sendCode = async () => {
-    const mail = email.trim().toLowerCase();
+    const mail = (mode === 'reset' ? account : email).trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
       setError('请填写有效的邮箱地址');
       return;
@@ -79,7 +79,11 @@ export default function LoginPage() {
       const res = await fetch('/api/email-code', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'send', purpose: mode === 'bind' ? 'bind' : 'register', email: mail }),
+        body: JSON.stringify({
+          action: 'send',
+          purpose: mode === 'bind' ? 'bind' : mode === 'reset' ? 'reset' : 'register',
+          email: mail,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || '验证码发送失败');
@@ -103,7 +107,7 @@ export default function LoginPage() {
 
   const submit = async () => {
     setError('');
-    const mail = email.trim().toLowerCase();
+    const mail = (mode === 'reset' ? account : email).trim().toLowerCase();
 
     if (mode === 'login') {
       if (!account.trim() || !password) {
@@ -158,6 +162,33 @@ export default function LoginPage() {
         setCode('');
       } catch (err) {
         setError(err instanceof Error ? err.message : '绑定失败');
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    if (mode === 'reset') {
+      if (!mail || !/^\d{6}$/.test(code.trim()) || password.length < 8) {
+        setError('请填写邮箱、6 位验证码和至少 8 位的新密码');
+        return;
+      }
+      setBusy(true);
+      try {
+        const res = await fetch('/api/user/reset-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: mail, code: code.trim(), password }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || '重置失败');
+        toast.success('密码已重置，请用新密码登录');
+        setMode('login');
+        setAccount(mail);
+        setPassword('');
+        setCode('');
+      } catch (err) {
+        setError(err instanceof Error ? err.message : '重置失败');
       } finally {
         setBusy(false);
       }
@@ -238,99 +269,118 @@ export default function LoginPage() {
           <span className={styles.brandMark} aria-hidden="true" />
           LYJY 统一账号
         </div>
-        <h1 className={styles.title}>登录 LYJY</h1>
-        <p className={styles.desc}>一个账号通全站：首页、语音朗读、作业管理与个人主页。</p>
+        <h1 className={styles.title}>{mode === 'reset' ? '找回密码' : '登录 LYJY'}</h1>
+        <p className={styles.desc}>
+          {mode === 'reset'
+            ? '用注册邮箱接收验证码，验证通过后设置新密码。'
+            : '一个账号通全站：首页、语音朗读、作业管理与个人主页。'}
+        </p>
 
-        <div className={styles.tabs} role="tablist" aria-label="登录方式">
-          {MODES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={mode === item.id}
-              className={styles.tab}
-              data-active={mode === item.id ? 'true' : undefined}
-              onClick={() => switchMode(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        {mode === 'reset' ? null : (
+          <div className={styles.tabs} role="tablist" aria-label="登录方式">
+            {MODES.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={mode === item.id}
+                className={styles.tab}
+                data-active={mode === item.id ? 'true' : undefined}
+                onClick={() => switchMode(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <label className={styles.field}>
-          <span>{mode === 'login' ? '邮箱' : mode === 'register' ? '用户名' : '用户名（老账号）'}</span>
+          <span>{mode === 'login' || mode === 'reset' ? '邮箱' : mode === 'register' ? '用户名' : '用户名（老账号）'}</span>
           <div className={styles.inputWrap}>
             <User size={15} aria-hidden="true" />
             <input
-              type={mode === 'login' ? 'email' : 'text'}
+              type={mode === 'login' || mode === 'reset' ? 'email' : 'text'}
               value={account}
               onChange={(e) => setAccount(e.target.value)}
-              placeholder={mode === 'login' ? 'name@example.com' : '请输入用户名'}
-              autoComplete={mode === 'login' ? 'email' : 'username'}
+              placeholder={mode === 'login' || mode === 'reset' ? 'name@example.com' : '请输入用户名'}
+              autoComplete={mode === 'login' || mode === 'reset' ? 'email' : 'username'}
             />
           </div>
         </label>
 
         <label className={styles.field}>
-          <span>密码</span>
+          <span>{mode === 'reset' ? '新密码' : '密码'}</span>
           <div className={styles.inputWrap}>
             <Lock size={15} aria-hidden="true" />
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={mode === 'login' ? '登录密码' : '设置密码'}
+              placeholder={mode === 'reset' ? '至少 8 位新密码' : mode === 'login' ? '登录密码' : '设置密码'}
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
             />
           </div>
         </label>
 
+        {mode === 'login' ? (
+          <button type="button" className={styles.forgot} onClick={() => switchMode('reset')}>
+            忘记密码？
+          </button>
+        ) : null}
+
+        {mode === 'register' || mode === 'bind' ? (
+          <label className={styles.field}>
+            <span>邮箱</span>
+            <div className={styles.inputWrap}>
+              <Mail size={15} aria-hidden="true" />
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                autoComplete="email"
+              />
+            </div>
+          </label>
+        ) : null}
+
         {mode !== 'login' ? (
-          <>
-            <label className={styles.field}>
-              <span>邮箱</span>
+          <label className={styles.field}>
+            <span>验证码</span>
+            <div className={styles.codeRow}>
               <div className={styles.inputWrap}>
-                <Mail size={15} aria-hidden="true" />
+                <KeyRound size={15} aria-hidden="true" />
                 <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
-                  autoComplete="email"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="6 位数字"
+                  maxLength={6}
+                  inputMode="numeric"
                 />
               </div>
-            </label>
-            <label className={styles.field}>
-              <span>验证码</span>
-              <div className={styles.codeRow}>
-                <div className={styles.inputWrap}>
-                  <KeyRound size={15} aria-hidden="true" />
-                  <input
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    placeholder="6 位数字"
-                    maxLength={6}
-                    inputMode="numeric"
-                  />
-                </div>
-                <button
-                  type="button"
-                  className={styles.codeBtn}
-                  onClick={() => void sendCode()}
-                  disabled={busy || codeWait > 0}
-                >
-                  {codeWait > 0 ? `${codeWait}s` : busy ? '发送中' : '发验证码'}
-                </button>
-              </div>
-            </label>
-          </>
+              <button
+                type="button"
+                className={styles.codeBtn}
+                onClick={() => void sendCode()}
+                disabled={busy || codeWait > 0}
+              >
+                {codeWait > 0 ? `${codeWait}s` : busy ? '发送中' : '发验证码'}
+              </button>
+            </div>
+          </label>
         ) : null}
 
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
 
         <button type="button" className={styles.primary} onClick={() => void submit()} disabled={busy}>
-          {busy ? '处理中…' : mode === 'login' ? '登录' : mode === 'register' ? '注册' : '绑定邮箱'}
+          {busy ? '处理中…' : mode === 'login' ? '登录' : mode === 'register' ? '注册' : mode === 'bind' ? '绑定邮箱' : '重置密码'}
         </button>
+
+        {mode === 'reset' ? (
+          <button type="button" className={styles.forgot} onClick={() => switchMode('login')}>
+            返回登录
+          </button>
+        ) : null}
 
         <p className={styles.note}>
           <ShieldCheck size={13} aria-hidden="true" />

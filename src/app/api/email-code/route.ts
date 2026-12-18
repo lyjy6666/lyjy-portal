@@ -12,6 +12,7 @@ const PURPOSES = {
   register: { subject: '注册验证码', body: '完成 LYJY 全站账号注册' },
   bind: { subject: '绑定邮箱验证码', body: '把邮箱绑定到你的 LYJY 老账号' },
   reward: { subject: '500 天纪念奖励验证码', body: '领取 LYJY 全站永久会员' },
+  reset: { subject: '找回密码验证码', body: '重置你的 LYJY 全站账号密码' },
 } as const;
 type Purpose = keyof typeof PURPOSES;
 

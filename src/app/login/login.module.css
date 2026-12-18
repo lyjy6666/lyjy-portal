@@ -212,6 +212,26 @@
   cursor: not-allowed;
 }
 
+.forgot {
+  margin: -6px 0 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #7dd3fc;
+  font-size: 12px;
+  cursor: pointer;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+}
+
+.forgot:hover {
+  color: #bae6fd;
+}
+
+.forgot:focus-visible {
+  outline-color: #7dd3fc;
+}
+
 .error {
   margin: 2px 0 14px;
   padding: 9px 11px;

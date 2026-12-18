@@ -1,4 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from 'crypto';
+import { verifyPassword as verifyScrypt } from '@/lib/password';
 
 // 登录安全工具：加盐 SHA-256 密码存储 + 旧明文兼容 + 内存级失败速率限制。
 // 不依赖数据库表结构变更：users.password 为 TEXT，可直接存 "sha256$salt$hex"。
@@ -25,8 +26,13 @@ export interface VerifyResult {
   needsUpgrade: boolean; // 旧明文账号首次成功登录，需要静默升级
 }
 
-export function verifyPassword(stored: unknown, password: string): VerifyResult {
+export async function verifyPassword(stored: unknown, password: string): Promise<VerifyResult> {
   if (typeof stored !== 'string') return { ok: false, needsUpgrade: false };
+
+  // 找回密码后统一写成 scrypt 格式，这里也要认
+  if (stored.startsWith('scrypt$')) {
+    return { ok: await verifyScrypt(password, stored), needsUpgrade: false };
+  }
 
   if (stored.startsWith(PREFIX)) {
     const parts = stored.split('$');
