@@ -25,8 +25,8 @@ const FREE_FEATURES = [
 
 const VIP_FEATURES = [
   '免费版全部能力',
-  '每日额度翻五倍',
-  '模型 A / B 完整用量',
+  '模型 A 每日 10 万 token',
+  '模型 B 每日 30 万 token',
 ];
 
 const REWARD_URL = `/cs?agent=portal&prefill=${encodeURIComponent('500天纪念奖励')}`;
@@ -40,7 +40,7 @@ export function QuotaDialog() {
       open={dialog === 'quota'}
       onOpenChange={(v) => { if (!v) closeDialog(); }}
       title="AI 用量与 VIP"
-      desc="免费版有基础额度；VIP 每日额度翻五倍。VIP 目前只通过客服免费领取，暂不开放付费。"
+      desc="免费版每日 1 万-3 万 token，VIP 用户享 10 万-30 万 token 每天。VIP 目前只通过客服免费领取，暂不开放付费。"
       className="sm:max-w-[720px]"
     >
       <div className="hw-quota-grid">

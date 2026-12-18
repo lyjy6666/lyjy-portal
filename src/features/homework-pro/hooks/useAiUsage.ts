@@ -26,20 +26,20 @@ export const BASE_DAILY_BUDGET: Record<ModelKey, number> = {
   B: 30_000,
 };
 
-/** VIP 每日额度 = 基础 ×5（用量狂欢口径，延长至 12.31） */
+/** VIP 每日额度：模型 A 10 万、模型 B 30 万 tokens */
 export const DAILY_BUDGET: Record<ModelKey, number> = {
-  A: BASE_DAILY_BUDGET.A * 5, // 50,000
-  B: BASE_DAILY_BUDGET.B * 5, // 150,000
+  A: 100_000,
+  B: 300_000,
 };
 
-/** 当前账号实际生效的每日额度：VIP 走 5 万 / 15 万，免费版走 1 万 / 3 万 */
+/** 当前账号实际生效的每日额度：VIP 走 10 万 / 30 万，免费版走 1 万 / 3 万 */
 export function dailyBudgetFor(vip: boolean): Record<ModelKey, number> {
   return vip ? DAILY_BUDGET : BASE_DAILY_BUDGET;
 }
 
-/** 试行期活动文案：只做展示，不感知日期，站主到时候会通知调回 */
-export const USAGE_PROMO = 'Pro 版用量狂欢，VIP 翻五倍，持续到 12.31';
-export const USAGE_PROMO_DETAIL = '免费版每日 1 万 / 3 万 tokens；VIP 翻五倍为 5 万 / 15 万，可通过客服免费领取。';
+/** 用量文案：只做展示，不感知日期 */
+export const USAGE_PROMO = '免费版每日 1 万-3 万 token，VIP 用户享 10 万-30 万 token 每天';
+export const USAGE_PROMO_DETAIL = '用量按每一次调用返回的真实 token 累计，每天 0 点归零；VIP 可通过客服免费领取。';
 
 export type AiUsage = {
   /** YYYY-MM-DD，跨天自动归零 */
