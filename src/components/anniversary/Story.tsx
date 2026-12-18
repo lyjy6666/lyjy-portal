@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import Link from 'next/link';
-import { CountUp } from '@/components/fx/Fx';
 import {
   ANNIVERSARY_DAY,
   CATEGORY_COLORS,
@@ -178,7 +177,7 @@ function Hero({
         </Rise>
         <h1 className={styles.heroTitle} aria-label="建站 500 天">
           <span className={styles.heroNum} aria-hidden="true">
-            <CountUp value={500} start duration={2600} power={5} />
+            500
           </span>
           <span className={styles.heroUnit} aria-hidden="true">
             天
@@ -186,11 +185,9 @@ function Hero({
         </h1>
         <Lines text={STORY.hero.lead} className={styles.heroLead} delay={0.9} />
         <ul className={styles.heroStats} aria-label="总览">
-          {STORY.hero.stats.map((stat, i) => (
+          {STORY.hero.stats.map((stat) => (
             <li key={stat.label}>
-              <strong>
-                <CountUp value={stat.value} start duration={1800} power={4} delay={700 + i * 160} />
-              </strong>
+              <strong>{stat.value.toLocaleString('zh-CN')}</strong>
               <span>{stat.label}</span>
             </li>
           ))}
