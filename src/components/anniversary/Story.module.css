@@ -377,6 +377,34 @@
   letter-spacing: 0.26em;
 }
 
+/* 站主有话说：视频里那一屏也放在网页结尾，逐行浮出，最后一句用金色收住 */
+.authorBlock {
+  width: min(100%, 760px);
+  margin: 1.6rem auto 0;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--an-line);
+  text-align: center;
+}
+
+.authorKicker {
+  margin: 0 0 1rem;
+  color: var(--an-ink-3);
+  font: 500 11px/1 var(--an-mono);
+  letter-spacing: 0.34em;
+}
+
+.authorNote {
+  display: block;
+  color: var(--an-ink-2);
+  font-size: clamp(0.875rem, 1.6vw, 1rem);
+  line-height: 2;
+  text-align: center;
+}
+
+.authorNote > span:last-child {
+  color: var(--an-gold);
+}
+
 .truth {
   max-width: 34em;
   margin: 1.4rem 0 0;

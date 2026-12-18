@@ -93,6 +93,18 @@ describe('500 天纪念日 · 数据层', () => {
     expect(STORY.hero.stats.map((s) => s.value)).toEqual([36, 13, 23]);
   });
 
+  it('结尾的「站主有话说」和视频口径一致', () => {
+    expect(STORY.author.kicker).toBe('站主有话说');
+    expect(STORY.author.lines).toEqual([
+      'AI 刚火起来那年，我抢到了扣子编程的体验名额。',
+      '正巧刷到一条个人主页的视频，灵感就这么来了。',
+      '这一做就是 500 天。工具换了一轮又一轮，模型一直在变，',
+      '但最开始想做的那件事，没变过。',
+      '后面还会继续探索 AI 和科技。',
+      '我们两周年再见。',
+    ]);
+  });
+
   it('七步首尾相接：从建站第一天走到纪念日', () => {
     expect(STEPS.map((s) => s.kicker)).toEqual(['起点', '三条线', '空窗', '回归', '爆发', '合并', '现在']);
     expect(STEPS[0].date).toBe(SITE_START);

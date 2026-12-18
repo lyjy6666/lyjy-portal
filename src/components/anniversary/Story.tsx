@@ -297,6 +297,14 @@ function Ending({ ref }: { ref?: RefObject<HTMLElement | null> }) {
         <Lines text={STORY.ending.lines.join('\n')} stagger={0.32} />
       </h2>
       <p className={styles.endNote}>{STORY.ending.note}</p>
+      <Rise y={12} className={styles.authorBlock}>
+        <p className={styles.authorKicker}>{STORY.author.kicker}</p>
+        <Lines
+          text={STORY.author.lines.join('\n')}
+          className={styles.authorNote}
+          stagger={0.12}
+        />
+      </Rise>
       <p className={styles.truth}>{STORY.truth}</p>
       <nav className={styles.endLinks} aria-label="继续逛">
         <Link href="/anniversary/machine" className={ui.btn}>
