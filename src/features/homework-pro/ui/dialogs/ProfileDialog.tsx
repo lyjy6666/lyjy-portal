@@ -11,7 +11,7 @@ import { ProDialog } from '../common/bits';
 import { DraftInput } from '../common/DraftInput';
 import { GradePicker, WeakSubjectPicker } from '../common/ProfilePickers';
 import { SKIP_INTRO_KEY } from '../layout/IntroSplash';
-import { useAiUsage, DAILY_BUDGET, USAGE_PROMO, USAGE_PROMO_DETAIL, usagePercent, type ModelKey } from '../../hooks/useAiUsage';
+import { useAiUsage, dailyBudgetFor, useIsVip, USAGE_PROMO, USAGE_PROMO_DETAIL, usagePercent, type ModelKey } from '../../hooks/useAiUsage';
 import { MODEL_META } from '../features/AIAsk';
 
 /**
@@ -29,6 +29,8 @@ export function ProfileDialog() {
   const initial = (user?.username || '本地').slice(0, 1).toUpperCase();
   const weak = settings.weakSubjects ?? [];
   const { usage } = useAiUsage();
+  const isVip = useIsVip();
+  const budget = dailyBudgetFor(isVip);
 
   const overview = [
     { label: '待办', value: stats.active, tone: 'var(--primary)' },
@@ -131,7 +133,7 @@ export function ProfileDialog() {
             className="hw-quota-entry"
             onClick={() => { closeDialog(); openDialog('quota'); }}
           >
-            <span className="flex items-center gap-2"><Sparkles size={14} /> 购买 AI 用量额度</span>
+            <span className="flex items-center gap-2"><Sparkles size={14} /> AI 用量 / 开通 VIP</span>
             <span className="flex items-center gap-1">
               <span className="hw-label">免费版 / Pro / Max · 拟定价</span>
               <ChevronRight size={15} />
@@ -146,13 +148,13 @@ export function ProfileDialog() {
             {(['A', 'B'] as ModelKey[]).map((key) => {
               const meta = MODEL_META[key];
               const Icon = meta.icon;
-              const pct = usagePercent(usage, key);
+              const pct = usagePercent(usage, key, budget);
               return (
                 <div key={key}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="hw-label flex items-center gap-1.5"><Icon size={12} /> {meta.name} · {meta.tag}</span>
                     <span className="hw-label hw-num">
-                      {usage[key].toLocaleString()} / {DAILY_BUDGET[key].toLocaleString()}
+                      {usage[key].toLocaleString()} / {budget[key].toLocaleString()}
                     </span>
                   </div>
                   <div className="hw-usage-track mt-1" role="progressbar" aria-label={`${meta.name}今日用量`}

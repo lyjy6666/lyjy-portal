@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { readScoped, writeScoped } from '../core/storage';
 import { usePro } from './ProContext';
+import { AUTH_EVENT, getUnifiedUser } from '@/lib/unifiedAuth';
 
 /**
  * AI 问答用量统计。
@@ -19,21 +20,26 @@ export type ModelKey = 'A' | 'B';
 export const AI_USAGE_NAME = 'aiUsageV1';
 export const AI_USAGE_EVENT = 'hw:ai-usage-changed';
 
-/** 基础每日额度（tokens）：站主说「基础改为 1 万和 3 万」 */
+/** 免费版每日额度（tokens）：基础 1 万 / 3 万 */
 export const BASE_DAILY_BUDGET: Record<ModelKey, number> = {
   A: 10_000,
   B: 30_000,
 };
 
-/** 当前生效的每日额度 = 基础 ×5（用量狂欢活动，延长至 12.31）；活动结束由站主手动调回基础值 */
+/** VIP 每日额度 = 基础 ×5（用量狂欢口径，延长至 12.31） */
 export const DAILY_BUDGET: Record<ModelKey, number> = {
   A: BASE_DAILY_BUDGET.A * 5, // 50,000
   B: BASE_DAILY_BUDGET.B * 5, // 150,000
 };
 
+/** 当前账号实际生效的每日额度：VIP 走 5 万 / 15 万，免费版走 1 万 / 3 万 */
+export function dailyBudgetFor(vip: boolean): Record<ModelKey, number> {
+  return vip ? DAILY_BUDGET : BASE_DAILY_BUDGET;
+}
+
 /** 试行期活动文案：只做展示，不感知日期，站主到时候会通知调回 */
-export const USAGE_PROMO = 'Pro 版刚发布，用量狂欢，翻五倍，持续到 12.31';
-export const USAGE_PROMO_DETAIL = '基础每日 1 万 / 3 万 tokens，活动期翻五倍为 5 万 / 15 万。';
+export const USAGE_PROMO = 'Pro 版用量狂欢，VIP 翻五倍，持续到 12.31';
+export const USAGE_PROMO_DETAIL = '免费版每日 1 万 / 3 万 tokens；VIP 翻五倍为 5 万 / 15 万，可通过客服免费领取。';
 
 export type AiUsage = {
   /** YYYY-MM-DD，跨天自动归零 */
@@ -86,8 +92,32 @@ export function addAiUsage(uid: number | string, key: ModelKey, tokens: number):
   return next;
 }
 
-export function usagePercent(u: AiUsage, key: ModelKey): number {
-  return Math.min(100, Math.round((u[key] / DAILY_BUDGET[key]) * 100));
+export function usagePercent(
+  u: AiUsage,
+  key: ModelKey,
+  budget: Record<ModelKey, number> = DAILY_BUDGET,
+): number {
+  return Math.min(100, Math.round((u[key] / budget[key]) * 100));
+}
+
+/** 全站 VIP 状态：客服领取后写进 lyjy_user，这里订阅变化 */
+export function useIsVip(): boolean {
+  const [vip, setVip] = useState(false);
+  useEffect(() => {
+    const sync = () => {
+      const u = getUnifiedUser();
+      const exp = u?.vipExpiresAt ? new Date(u.vipExpiresAt).getTime() : NaN;
+      setVip(Boolean(u?.isVip && (Number.isNaN(exp) || exp > Date.now())));
+    };
+    sync();
+    window.addEventListener(AUTH_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(AUTH_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+  return vip;
 }
 
 /** 组件订阅：输入框、模型选择、个人中心共用同一份数据 */

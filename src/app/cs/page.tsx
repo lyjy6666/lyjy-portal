@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import ChatMarkdown from '@/components/ChatMarkdown';
+import { setUnifiedUser } from '@/lib/unifiedAuth';
 import {
   CS_AGENTS,
   DEFAULT_AGENT_ID,
@@ -289,12 +290,16 @@ export default function CustomerServicePage() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // 初始化：URL 上的 ?agent= 参数优先（从子站直接带专员进来），带了就跳过选择态
+  // ?prefill= 用来把暗号预先填进输入框，用户不用自己复制粘贴
   useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get('agent');
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = params.get('agent');
+    const prefill = params.get('prefill');
     const initial = getAgent(fromUrl);
     setAgentId(initial.id);
     setMessages([{ role: 'assistant', content: initial.greeting, agentId: initial.id }]);
     if (fromUrl) setPicked(true);
+    if (prefill) setInput(prefill.slice(0, 500));
     try {
       if (localStorage.getItem(VERIFIED_KEY) === '1') setVerified(true);
     } catch {
@@ -626,6 +631,16 @@ export default function CustomerServicePage() {
         return;
       }
       setRewardOk(true);
+      // 刚领的会员马上写进全站登录态，用户切到语音朗读/作业系统不用重新登录
+      if (data.userId) {
+        setUnifiedUser({
+          id: Number(data.userId),
+          username: data.email,
+          email: data.email,
+          isVip: true,
+          vipExpiresAt: data.vipExpiresAt,
+        });
+      }
       setMessages((prev) => [
         ...prev,
         { role: 'assistant', agentId, content: `已为 ${email} 开通 LYJY 全站永久会员，有效期至 2099 年。欢迎一起走过下一个 500 天。` },

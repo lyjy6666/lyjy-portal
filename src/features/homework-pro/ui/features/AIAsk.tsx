@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Send, Sparkles, ShieldCheck, MessagesSquare, Gauge, Zap } from 'lucide-react';
 import { usePro } from '../../hooks/ProContext';
 import {
-  useAiUsage, DAILY_BUDGET, USAGE_PROMO, USAGE_PROMO_DETAIL, usagePercent, type ModelKey,
+  useAiUsage, dailyBudgetFor, useIsVip, USAGE_PROMO, USAGE_PROMO_DETAIL, usagePercent, type ModelKey,
 } from '../../hooks/useAiUsage';
 import { readSessions } from '../../hooks/useAiChat';
 import { useClearSkin } from '../clear/useClearSkin';
@@ -53,6 +53,8 @@ export function AIAskDock() {
   const [deep, setDeep] = useState(false);
   const [sessionCount, setSessionCount] = useState(0);
   const { usage } = useAiUsage();
+  const isVip = useIsVip();
+  const budget = dailyBudgetFor(isVip);
 
   const refresh = useCallback(() => {
     setSessionCount(readSessions(uid).length);
@@ -137,7 +139,7 @@ export function AIAskDock() {
           <div className="cl-usage">
             {(['A', 'B'] as ModelKey[]).map((key) => {
               const m = MODEL_META[key];
-              const pct = usagePercent(usage, key);
+              const pct = usagePercent(usage, key, budget);
               return (
                 <div key={key} className="cl-usage-row">
                   <span className="cl-usage-name">{m.name}</span>
@@ -147,7 +149,7 @@ export function AIAskDock() {
                   <span className="cl-usage-num hw-num">{pct}%</span>
                   <span className="cl-usage-meta">
                     {m.quality} · {m.speed} · {m.cost}
-                    <span className="hw-num">今日 {usage[key].toLocaleString()} / {DAILY_BUDGET[key].toLocaleString()} tokens</span>
+                    <span className="hw-num">今日 {usage[key].toLocaleString()} / {budget[key].toLocaleString()} tokens</span>
                   </span>
                 </div>
               );
@@ -161,7 +163,7 @@ export function AIAskDock() {
             {(['A', 'B'] as ModelKey[]).map((key) => {
               const m = MODEL_META[key];
               const Icon = m.icon;
-              const cardPct = usagePercent(usage, key);
+              const cardPct = usagePercent(usage, key, budget);
               const active = model === key;
               return (
                 <button
@@ -181,7 +183,7 @@ export function AIAskDock() {
                     <i style={{ width: `${cardPct}%` }} data-key={key} />
                   </span>
                   <span className="hw-label hw-num block">
-                    今日 {usage[key].toLocaleString()} / {DAILY_BUDGET[key].toLocaleString()} tokens · {cardPct}%
+                    今日 {usage[key].toLocaleString()} / {budget[key].toLocaleString()} tokens · {cardPct}%
                   </span>
                 </button>
               );

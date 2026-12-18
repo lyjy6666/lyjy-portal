@@ -299,14 +299,17 @@ export default function NewsReaderPage() {
     }
   };
 
-  // 检查 VIP 功能：内测期间，所有登录用户均可使用全部功能
+  // VIP 功能门控：免费版只能用基础朗读，高级功能必须开通 VIP（目前通过客服免费领取）
   const requireVip = (): boolean => {
     if (!user) {
       setPendingVipAfterLogin(true);
-      requireLogin('内测期间，登录即可免费使用全部功能');
+      requireLogin('登录后开通 VIP，或使用基础朗读免费版');
       return false;
     }
-    // 内测期间，登录用户直接放行（不再校验 VIP 状态）
+    if (!user.isVip) {
+      setShowVipDialog(true);
+      return false;
+    }
     return true;
   };
 
@@ -402,7 +405,7 @@ export default function NewsReaderPage() {
   };
 
   const handleOcr = async (file: File) => {
-    // 图片识别：内测期间登录即可使用
+    // 图片识别是 VIP 功能
     if (!requireVip()) return;
     setIsOcrProcessing(true);
     setError(null);
@@ -770,10 +773,10 @@ export default function NewsReaderPage() {
                   <button
                     onClick={() => setShowVipDialog(true)}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 border border-emerald-400/40 hover:from-emerald-500/30 hover:to-cyan-500/30 transition-all"
-                    title="内测期间免费使用"
+                    title="VIP 高级功能目前可通过客服免费领取"
                   >
                     <Sparkles className="w-4 h-4 text-emerald-300" />
-                    <span className="text-emerald-200 text-xs font-semibold">内测免费</span>
+                    <span className="text-emerald-200 text-xs font-semibold">开通 VIP</span>
                   </button>
                 )}
                 {/* 用户名 */}
@@ -855,7 +858,7 @@ export default function NewsReaderPage() {
                   {text.length} / {MAX_CHARS}
                 </span>
                 <div className="flex items-center gap-3">
-                  {/* 图片识别（内测免费） */}
+                  {/* 图片识别（VIP） */}
                   <label className="cursor-pointer">
                     <input
                       type="file"
@@ -879,15 +882,15 @@ export default function NewsReaderPage() {
                           <ScanText className="w-3.5 h-3.5" />
                           <span>图片识别</span>
                           {!user?.isVip && (
-                            <span className="inline-flex items-center gap-0.5 ml-0.5 px-1 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-semibold">
-                              <Sparkles className="w-2.5 h-2.5" />内测
+                            <span className="inline-flex items-center gap-0.5 ml-0.5 px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-semibold">
+                              <Crown className="w-2.5 h-2.5" />VIP
                             </span>
                           )}
                         </>
                       )}
                     </div>
                   </label>
-                  {/* 长文本模式（内测免费） */}
+                  {/* 长文本模式（VIP） */}
                   <div className="flex items-center gap-2">
                     <Switch
                       id="long-text"
@@ -902,8 +905,8 @@ export default function NewsReaderPage() {
                     <Label htmlFor="long-text" className="text-white/70 text-sm cursor-pointer flex items-center gap-1">
                       长文本模式
                       {!user?.isVip && (
-                        <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-semibold">
-                          <Sparkles className="w-2.5 h-2.5" />内测
+                        <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-semibold">
+                          <Crown className="w-2.5 h-2.5" />VIP
                         </span>
                       )}
                     </Label>
@@ -986,13 +989,22 @@ export default function NewsReaderPage() {
                 </span>
                 {/* 背景音乐总开关：默认关闭 */}
                 <div className="flex items-center gap-2">
+                  {!user?.isVip && (
+                    <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-semibold">
+                      <Crown className="w-2.5 h-2.5" />VIP
+                    </span>
+                  )}
                   <Label htmlFor="bgm-switch" className={`text-xs cursor-pointer ${bgmEnabled ? 'text-cyan-300' : 'text-white/40'}`}>
                     {bgmEnabled ? '已开启' : '已关闭'}
                   </Label>
                   <Switch
                     id="bgm-switch"
                     checked={bgmEnabled}
-                    onCheckedChange={setBgmEnabled}
+                    onCheckedChange={(checked) => {
+                      // 背景音乐与混音导出属于 VIP 功能
+                      if (checked && !requireVip()) return;
+                      setBgmEnabled(checked);
+                    }}
                     className="data-[state=checked]:bg-cyan-500"
                   />
                 </div>
@@ -1210,9 +1222,12 @@ export default function NewsReaderPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleExportMix}
+                  onClick={() => {
+                    if (!requireVip()) return;
+                    handleExportMix();
+                  }}
                   disabled={!voiceUrl || ttsMode !== 'edge-tts' || !bgmUrl || isMixing}
-                  title={ttsMode === 'web-speech' ? '浏览器原生语音无法导出音频' : !bgmUrl ? '请先准备背景音乐' : '按当前音量与播放位置混入背景音乐'}
+                  title={ttsMode === 'web-speech' ? '浏览器原生语音无法导出音频' : !bgmUrl ? '请先准备背景音乐' : 'VIP 功能：按当前音量与播放位置混入背景音乐'}
                   className="h-9 bg-white/5 border-white/20 text-white hover:bg-white/10 hover:border-cyan-400/50 disabled:opacity-40"
                 >
                   {isMixing ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <SlidersHorizontal className="w-4 h-4 mr-1.5" />}
@@ -1358,18 +1373,22 @@ export default function NewsReaderPage() {
 
       {/* 右下角浮动按钮组：返回首页 + 音频编辑器 */}
       <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-3 items-end">
-        {/* 音频编辑器按钮（内测免费） */}
+        {/* 音频编辑器按钮（VIP） */}
         <button
           onClick={() => {
-            // 音频编辑器：内测期间登录即可使用
             if (!requireVip()) return;
             setShowAudioEditor(true);
           }}
           className="w-14 h-14 rounded-full bg-gradient-to-br from-purple-600 to-fuchsia-600 shadow-lg shadow-purple-500/40 hover:scale-110 transition-all duration-300 flex items-center justify-center relative"
-          title="音频编辑器"
-          aria-label="音频编辑器"
+          title="音频编辑器 · VIP"
+          aria-label="音频编辑器，VIP 功能"
         >
           <Music className="h-6 w-6 text-white" />
+          {!user?.isVip && (
+            <span className="absolute -top-1 -right-1 px-1 py-0.5 rounded-full bg-amber-500 text-white text-[9px] font-bold">
+              VIP
+            </span>
+          )}
         </button>
 
         {/* 返回首页按钮 */}
@@ -1418,7 +1437,7 @@ export default function NewsReaderPage() {
         onRequireLogin={() => {
           setShowVipDialog(false);
           setPendingVipAfterLogin(true);
-          requireLogin('登录后可开通 VIP 或领取免费试用');
+          requireLogin('登录后前往客服免费领取 VIP');
         }}
       />
     </div>

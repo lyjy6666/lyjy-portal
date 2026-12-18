@@ -739,7 +739,12 @@ export function ProProvider({ children }: { children: ReactNode }) {
   // --- 身份 ---
   const applyUser = useCallback((u: UserInfo) => {
     // 全站统一登录态：作业、语音朗读、首页共用同一个 lyjy_user
-    setUnifiedUser({ id: u.id, username: u.username, email: (u as { email?: string | null }).email ?? null, token: u.token });
+    // 同一个账号重新登录时保留客服领取的 VIP 标记，别把它冲掉
+    const prev = getUnifiedUser();
+    const keepVip = prev && prev.id === u.id
+      ? { isVip: prev.isVip, vipExpiresAt: prev.vipExpiresAt }
+      : {};
+    setUnifiedUser({ id: u.id, username: u.username, email: (u as { email?: string | null }).email ?? null, token: u.token, ...keepVip });
     localStorage.setItem('homeworkUser', JSON.stringify(u));
     userRef.current = u; // refresh() 读 ref，必须同步更新，否则首屏拉不到数据
     setUser(u);

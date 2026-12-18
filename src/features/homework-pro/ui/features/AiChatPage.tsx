@@ -9,7 +9,7 @@ import {
 import { ProProvider, usePro } from '../../hooks/ProContext';
 import { SkinProvider, useProHome, type SkinVariant } from '../../skins/skin';
 import {
-  useAiUsage, DAILY_BUDGET, USAGE_PROMO, USAGE_PROMO_DETAIL, usagePercent, type ModelKey,
+  useAiUsage, dailyBudgetFor, useIsVip, USAGE_PROMO, USAGE_PROMO_DETAIL, usagePercent, type ModelKey,
 } from '../../hooks/useAiUsage';
 import {
   readSessions, writeSessions, readActiveId, writeActiveId, createSession,
@@ -45,6 +45,8 @@ function AiChatPage() {
   const { user, settings } = usePro();
   const uid = user?.id ?? 'guest';
   const { usage, record } = useAiUsage();
+  const isVip = useIsVip();
+  const budget = dailyBudgetFor(isVip);
 
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeId, setActiveId] = useState('');
@@ -329,7 +331,7 @@ function AiChatPage() {
                 <button key={k} type="button" className="hw-chip"
                   data-active={model === k ? 'true' : undefined} onClick={() => setModel(k)}
                   title={`${MODEL_META[k].quality} · ${MODEL_META[k].speed} · ${MODEL_META[k].cost}`}>
-                  {MODEL_META[k].name} · 今日 {usagePercent(usage, k)}%
+                  {MODEL_META[k].name} · 今日 {usagePercent(usage, k, budget)}%
                 </button>
               ))}
               <label className="hw-ask-deep hw-ask-deep-sm">
@@ -337,7 +339,7 @@ function AiChatPage() {
                 <span className="hw-label">深度分析</span>
               </label>
               <span className="hw-label hw-num">
-                A {usage.A.toLocaleString()} / B {usage.B.toLocaleString()} · 今日上限 {DAILY_BUDGET.A.toLocaleString()} / {DAILY_BUDGET.B.toLocaleString()} tokens
+                A {usage.A.toLocaleString()} / B {usage.B.toLocaleString()} · 今日上限 {budget.A.toLocaleString()} / {budget.B.toLocaleString()} tokens
               </span>
             </div>
             <div className="flex items-end gap-2">
