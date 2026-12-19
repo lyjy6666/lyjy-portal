@@ -352,6 +352,7 @@ function CustomVideoPlayer({
     if (!video || !src) return;
 
     setLoading(true);
+    lastReportRef.current = -1;
     proxyFallbackRef.current = false;
     // 同一个 src 重新加载（切代理/切画质）→ 续播；换集才从头
     const sameSource = lastSrcRef.current === src;
@@ -547,11 +548,20 @@ function CustomVideoPlayer({
     };
   }, [dragging, onNextEpisode, onProgress]);
 
-  // 全屏状态监听
+  // 全屏状态监听：桌面用 Fullscreen API，iOS Safari 用 webkit 私有事件
   useEffect(() => {
-    const onFs = () => setIsFullscreen(!!document.fullscreenElement);
+    const onFs = () => {
+      const video = videoRef.current as (HTMLVideoElement & { webkitDisplayingFullscreen?: boolean }) | null;
+      setIsFullscreen(Boolean(document.fullscreenElement || video?.webkitDisplayingFullscreen));
+    };
     document.addEventListener('fullscreenchange', onFs);
-    return () => document.removeEventListener('fullscreenchange', onFs);
+    document.addEventListener('webkitbeginfullscreen', onFs);
+    document.addEventListener('webkitendfullscreen', onFs);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFs);
+      document.removeEventListener('webkitbeginfullscreen', onFs);
+      document.removeEventListener('webkitendfullscreen', onFs);
+    };
   }, []);
 
   // 控制条自动隐藏
@@ -599,12 +609,18 @@ function CustomVideoPlayer({
 
   const toggleFullscreen = () => {
     const container = containerRef.current;
+    const video = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
     if (!container) return;
     if (document.fullscreenElement) {
-      document.exitFullscreen();
-    } else {
-      container.requestFullscreen().catch(() => {});
+      void document.exitFullscreen();
+      return;
     }
+    // iOS Safari 不支持容器 requestFullscreen，只能让 video 自己进入全屏
+    if (video && typeof video.webkitEnterFullscreen === 'function') {
+      try { video.webkitEnterFullscreen(); } catch { /* 用户手势不足时忽略，保留大播放键 */ }
+      return;
+    }
+    void container.requestFullscreen?.().catch(() => {});
   };
 
   // 进度条交互
@@ -632,6 +648,7 @@ function CustomVideoPlayer({
   };
 
   const onProgressTouchStart = (e: React.TouchEvent) => {
+    e.preventDefault();
     setDragging(true);
     seekTo(e.touches[0].clientX);
     const onMove = (ev: TouchEvent) => seekTo(ev.touches[0].clientX);
@@ -650,9 +667,10 @@ function CustomVideoPlayer({
   return (
     <div
       ref={containerRef}
-      className="relative w-full aspect-video bg-black group/player overflow-hidden select-none"
+      className="movie-player relative w-full aspect-video bg-black group/player overflow-hidden select-none"
       onMouseMove={triggerHideTimer}
       onMouseLeave={() => playing && setShowControls(false)}
+      onTouchStart={triggerHideTimer}
     >
       <video
         ref={videoRef}
@@ -672,10 +690,10 @@ function CustomVideoPlayer({
       {!playing && !loading && (
         <button
           onClick={togglePlay}
-          className="absolute inset-0 flex items-center justify-center"
+          className="movie-player-bigplay absolute inset-0 flex items-center justify-center"
           aria-label="播放"
         >
-          <div className="w-20 h-20 bg-black/50 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-amber-500/80 transition-all">
+          <div className="movie-player-bigplay-dot w-20 h-20 bg-black/50 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-amber-500/80 transition-all">
             <i className="fa-solid fa-play text-white text-2xl ml-1"></i>
           </div>
         </button>
@@ -683,7 +701,7 @@ function CustomVideoPlayer({
 
       {/* 控制条 */}
       <div
-        className={`absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pt-12 pb-3 transition-opacity duration-300 ${
+        className={`movie-player-controls absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pt-12 pb-3 transition-opacity duration-300 ${
           showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       >
@@ -692,7 +710,7 @@ function CustomVideoPlayer({
           ref={progressRef}
           onMouseDown={onProgressMouseDown}
           onTouchStart={onProgressTouchStart}
-          className="relative h-1.5 hover:h-2.5 transition-all bg-white/20 rounded-full cursor-pointer mb-3 group/progress"
+          className="movie-player-progress relative h-1.5 hover:h-2.5 transition-all bg-white/20 rounded-full cursor-pointer mb-3 group/progress touch-none"
         >
           {/* 缓冲 */}
           <div
@@ -710,7 +728,7 @@ function CustomVideoPlayer({
         </div>
 
         {/* 按钮组 */}
-        <div className="flex items-center gap-3 text-white">
+        <div className="movie-player-row flex items-center gap-3 text-white">
           {/* 上一集 */}
           {onPrevEpisode && (
             <button
@@ -762,7 +780,7 @@ function CustomVideoPlayer({
           </span>
 
           {/* 右侧 */}
-          <div className="ml-auto flex items-center gap-3">
+          <div className="movie-player-right ml-auto flex items-center gap-3">
             {/* 画质模式：流畅优先 / 自动 */}
             <button
               onClick={() => setQuality((q) => q === 'auto' ? 'low' : 'auto')}
@@ -1230,6 +1248,7 @@ export default function MoviePage() {
   const handleCloseDetail = () => {
     setDetail(null);
     setCurrentEpisode(0);
+    setInitialPlayTime(0);
     setCurrentLineId(PLAY_LINES[0].id);
     setLineEpisodes({});
     setLineError('');
@@ -1238,6 +1257,7 @@ export default function MoviePage() {
 
   const handleSwitchLine = (lineId: string) => {
     setCurrentLineId(lineId);
+    setInitialPlayTime(0);
     // 切过去之后立刻重测这条线路，当前源延迟总是新鲜的
     void measureOne(lineId);
     toast.success(`已切换到 ${PLAY_LINES.find((l) => l.id === lineId)?.name}`);
@@ -1245,14 +1265,21 @@ export default function MoviePage() {
 
   const handleEpisodeClick = (idx: number) => {
     setCurrentEpisode(idx);
+    setInitialPlayTime(0);
   };
 
   const handlePrevEpisode = () => {
-    if (currentEpisode > 0) setCurrentEpisode(currentEpisode - 1);
+    if (currentEpisode > 0) {
+      setCurrentEpisode(currentEpisode - 1);
+      setInitialPlayTime(0);
+    }
   };
 
   const handleNextEpisode = () => {
-    if (currentEpisode < currentEpisodes.length - 1) setCurrentEpisode(currentEpisode + 1);
+    if (currentEpisode < currentEpisodes.length - 1) {
+      setCurrentEpisode(currentEpisode + 1);
+      setInitialPlayTime(0);
+    }
   };
 
   const handleSaveCollector = () => {
@@ -1296,11 +1323,11 @@ export default function MoviePage() {
       <Background />
       <div className="relative z-10 container mx-auto px-4 py-8 max-w-7xl">
         {/* 顶部导航栏 */}
-        <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
-          <div className="flex items-center gap-4">
+        <div className="movie-topbar flex items-center justify-between mb-6 flex-wrap gap-4">
+          <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center transition-all duration-300 group"
+              className="movie-icon-btn w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center transition-all duration-300 group"
               aria-label="返回首页"
             >
               <i className="fa-solid fa-arrow-left text-white/80 group-hover:text-white"></i>
@@ -1308,7 +1335,7 @@ export default function MoviePage() {
             <motion.h1
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="text-3xl md:text-4xl font-bold tracking-tight inline-flex items-center gap-2"
+              className="movie-title text-3xl md:text-4xl font-bold tracking-tight inline-flex items-center gap-2"
               style={{
                 backgroundImage: 'linear-gradient(90deg, #7dd3fc, #c4b5fd 55%, #f0abfc)',
                 backgroundSize: '200% 100%',
@@ -1321,19 +1348,19 @@ export default function MoviePage() {
             </motion.h1>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap">
-            <form onSubmit={handleSearch} className="relative">
+          <div className="movie-topbar-actions flex items-center gap-3 flex-wrap">
+            <form onSubmit={handleSearch} className="movie-search relative">
               <input
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="搜索电影、电视剧..."
-                className="w-64 md:w-80 pl-10 pr-4 py-2.5 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:border-amber-500/50 focus:bg-white/15 transition-all duration-300"
+                className="movie-search-input w-64 md:w-80 pl-10 pr-16 py-2.5 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:border-amber-500/50 focus:bg-white/15 transition-all duration-300"
               />
               <i className="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-white/50"></i>
               <button
                 type="submit"
-                className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1 bg-amber-500/80 hover:bg-amber-500 text-white text-sm rounded-lg transition-all"
+                className="movie-search-btn absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1 bg-amber-500/80 hover:bg-amber-500 text-white text-sm rounded-lg transition-all"
               >
                 搜索
               </button>
@@ -1341,7 +1368,7 @@ export default function MoviePage() {
 
             <button
               onClick={() => setShowHistory(true)}
-              className="w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center transition-all group"
+              className="movie-icon-btn w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center transition-all group"
               aria-label="观看历史"
               title="观看历史"
             >
@@ -1352,7 +1379,7 @@ export default function MoviePage() {
                 setCollectorInput(getCollectorUrl());
                 setShowSettings(true);
               }}
-              className="w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center transition-all group"
+              className="movie-icon-btn w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center transition-all group"
               aria-label="设置"
               title="采集站设置"
             >
@@ -1362,7 +1389,7 @@ export default function MoviePage() {
         </div>
 
         {/* 分类切换 */}
-        <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-2">
+        <div className="movie-categories flex items-center gap-2 mb-6 overflow-x-auto pb-2">
           <button
             onClick={() => handleCategoryClick(0)}
             className={`px-4 py-1.5 rounded-full text-sm whitespace-nowrap transition-all ${
@@ -1475,7 +1502,7 @@ export default function MoviePage() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+            <div className="movie-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
               {filteredMovies.map((movie, idx) => (
                 <motion.div
                   key={movie.vod_id}
@@ -1484,9 +1511,9 @@ export default function MoviePage() {
                   transition={{ duration: 0.3, delay: Math.min(idx * 0.03, 0.5) }}
                   whileHover={{ y: -6, scale: 1.02 }}
                   onClick={() => handleMovieClick(movie.vod_id)}
-                  className="cursor-pointer group"
+                  className="movie-card cursor-pointer group"
                 >
-                  <div className="aspect-[2/3] rounded-xl overflow-hidden bg-white/5 border border-white/10 group-hover:border-amber-500/50 transition-all duration-300 relative">
+                  <div className="movie-card-cover aspect-[2/3] rounded-xl overflow-hidden bg-white/5 border border-white/10 group-hover:border-amber-500/50 transition-all duration-300 relative">
                     {movie.vod_pic ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -1503,8 +1530,8 @@ export default function MoviePage() {
                         <i className="fa-solid fa-image text-3xl text-white/20"></i>
                       </div>
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-center pb-4">
-                      <div className="w-12 h-12 bg-amber-500/90 rounded-full flex items-center justify-center">
+                    <div className="movie-card-play absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-center pb-4">
+                      <div className="movie-card-play-dot w-12 h-12 bg-amber-500/90 rounded-full flex items-center justify-center">
                         <i className="fa-solid fa-play text-white text-lg ml-1"></i>
                       </div>
                     </div>
@@ -1560,7 +1587,7 @@ export default function MoviePage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            className="movie-detail-overlay fixed inset-0 z-50 flex items-center justify-center p-4"
           >
             <div
               className="absolute inset-0 bg-black/80 backdrop-blur-sm"
@@ -1571,10 +1598,10 @@ export default function MoviePage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ duration: 0.4 }}
-              className="relative w-full max-w-5xl max-h-[90vh] bg-gradient-to-br from-slate-900/90 to-black/90 backdrop-blur-xl rounded-2xl border border-white/20 shadow-2xl overflow-hidden flex flex-col"
+              className="movie-detail-modal relative w-full max-w-5xl max-h-[90vh] bg-gradient-to-br from-slate-900/90 to-black/90 backdrop-blur-xl rounded-2xl border border-white/20 shadow-2xl overflow-hidden flex flex-col"
             >
               {/* 弹窗头：片名 + 极简模式开关 + 关闭 */}
-              <div className="sticky top-0 z-20 bg-black/40 backdrop-blur-md border-b border-white/10 px-4 py-3 flex items-center gap-2">
+              <div className="movie-detail-head sticky top-0 z-20 bg-black/40 backdrop-blur-md border-b border-white/10 px-4 py-3 flex items-center gap-2">
                 <h2 className="text-lg md:text-xl font-bold text-white truncate flex items-center gap-2 min-w-0 flex-1">
                   <i className="fa-solid fa-circle-play text-amber-400 flex-shrink-0"></i>
                   <span className="truncate">{detail.vod_name}</span>
@@ -1584,7 +1611,7 @@ export default function MoviePage() {
                   onClick={toggleMinimalMode}
                   aria-pressed={minimalMode}
                   title={minimalMode ? '关闭极简模式，恢复影片介绍' : '开启极简模式，只保留换源与选集'}
-                  className={`flex-shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  className={`movie-minimal-btn flex-shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
                     minimalMode
                       ? 'bg-amber-500 text-white'
                       : 'bg-white/10 text-white/70 hover:bg-white/20'
@@ -1669,7 +1696,7 @@ export default function MoviePage() {
                         刷新测速
                       </button>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="movie-line-grid flex flex-wrap gap-2">
                       {PLAY_LINES.map((line) => {
                         const lat = lineLatency[line.id];
                         return (
@@ -1677,7 +1704,7 @@ export default function MoviePage() {
                             key={line.id}
                             type="button"
                             onClick={() => handleSwitchLine(line.id)}
-                            className={`min-w-[5.5rem] px-2.5 py-1.5 rounded-lg text-left text-xs font-medium transition-all ${
+                            className={`movie-line-btn min-w-[5.5rem] px-2.5 py-1.5 rounded-lg text-left text-xs font-medium transition-all ${
                               currentLineId === line.id
                                 ? 'bg-amber-500 text-white shadow-lg shadow-amber-500/30'
                                 : 'bg-white/10 text-white/70 hover:bg-white/20'
@@ -1705,13 +1732,13 @@ export default function MoviePage() {
                       <span className="text-sm text-white/70">选集</span>
                       <span className="text-xs text-white/40">共 {currentEpisodes.length} 集</span>
                     </div>
-                    <div className={`grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 overflow-y-auto pr-1 ${minimalMode ? 'max-h-[42vh]' : 'max-h-52'}`}>
+                    <div className={`movie-episode-grid grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 overflow-y-auto pr-1 ${minimalMode ? 'max-h-[42vh]' : 'max-h-52'}`}>
                       {currentEpisodes.map((ep, idx) => (
                         <button
                           key={idx}
                           type="button"
                           onClick={() => handleEpisodeClick(idx)}
-                          className={`px-2 py-2 rounded-lg text-sm transition-all truncate ${
+                          className={`movie-episode-btn px-2 py-2 rounded-lg text-sm transition-all truncate ${
                             currentEpisode === idx
                               ? 'bg-amber-500 text-white font-medium'
                               : 'bg-white/10 text-white/70 hover:bg-white/20'
@@ -1818,7 +1845,7 @@ export default function MoviePage() {
         {showHistory && (
           <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#05070d]/85 p-4 backdrop-blur-md"
+            className="movie-sub-overlay fixed inset-0 z-50 flex items-center justify-center bg-[#05070d]/85 p-4 backdrop-blur-md"
             onClick={() => setShowHistory(false)}
           >
             <motion.div
@@ -1827,7 +1854,7 @@ export default function MoviePage() {
               exit={{ scale: 0.96, opacity: 0, y: 16 }}
               transition={{ type: 'spring', stiffness: 200, damping: 24 }}
               onClick={(e) => e.stopPropagation()}
-              className="set-window relative flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl"
+              className="movie-sub-window set-window relative flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl"
               role="dialog" aria-modal="true" aria-label="观看历史"
             >
               <div className="ds-rule" aria-hidden="true" />
@@ -1909,7 +1936,7 @@ export default function MoviePage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#05070d]/85 p-4 backdrop-blur-md"
+            className="movie-sub-overlay fixed inset-0 z-50 flex items-center justify-center bg-[#05070d]/85 p-4 backdrop-blur-md"
             onClick={() => setShowSettings(false)}
           >
             <motion.div
@@ -1918,7 +1945,7 @@ export default function MoviePage() {
               exit={{ scale: 0.96, opacity: 0, y: 16 }}
               transition={{ type: 'spring', stiffness: 200, damping: 24 }}
               onClick={(e) => e.stopPropagation()}
-              className="set-window relative flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl"
+              className="movie-sub-window set-window relative flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl"
               role="dialog"
               aria-modal="true"
               aria-label="采集站设置"
@@ -2050,7 +2077,7 @@ export default function MoviePage() {
       {/* 右下角更新记录按钮 */}
       <button
         onClick={() => setShowUpdateLog(true)}
-        className="fixed bottom-4 right-4 z-40 w-12 h-12 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/30 hover:scale-110 transition-transform group"
+        className="movie-update-fab fixed bottom-4 right-4 z-40 w-12 h-12 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/30 hover:scale-110 transition-transform group"
         aria-label="更新记录"
         title="更新记录"
       >
@@ -2106,7 +2133,7 @@ export default function MoviePage() {
       <AnimatePresence>
         {showDisclaimer && (
           <motion.div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-[#05070d]/85 p-4 backdrop-blur-md"
+            className="movie-sub-overlay fixed inset-0 z-[100] flex items-center justify-center bg-[#05070d]/85 p-4 backdrop-blur-md"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

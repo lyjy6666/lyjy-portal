@@ -2098,7 +2098,7 @@ button, a, input, textarea, select {
 .set-legend { background: rgba(56,189,248,.06); border: 1px solid rgba(56,189,248,.16); }
 .set-badge {
   display: inline-flex; align-items: center; flex-shrink: 0;
-  padding: 1px 6px; border-radius: 999px; font-size: 9px; font-weight: 600; line-height: 1.6;
+  padding: 1px 6px; border-radius: 999px; font-size: 9px; font-weight: 600; line-height: 1.6; white-space: nowrap;
   border: 1px solid;
 }
 .set-badge.is-fast { color: #6ee7b7; background: rgba(52,211,153,.12); border-color: rgba(52,211,153,.3); }
@@ -2135,4 +2135,261 @@ button, a, input, textarea, select {
   height: 14px;
   margin: 0 2px;
   background: rgba(255, 255, 255, 0.18);
+}
+
+/* ============================================================
+   影视资源 · 手机端完整适配
+   不是把按钮缩小：重排顶部、筛选、卡片与播放器控制区。
+   ============================================================ */
+@media (max-width: 640px) {
+  .movie-site > .relative.z-10 {
+    padding: 16px 12px 24px;
+  }
+
+  .movie-topbar {
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .movie-topbar > div:first-child {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .movie-title {
+    font-size: 1.5rem;
+  }
+
+  .movie-title i {
+    margin-right: 0 !important;
+  }
+
+  .movie-topbar-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px 44px;
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .movie-search {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .movie-search-input {
+    width: 100% !important;
+    height: 44px;
+    padding-right: 62px;
+    font-size: 14px;
+  }
+
+  .movie-search-btn {
+    padding: 8px 8px;
+  }
+
+  .movie-icon-btn {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+  }
+
+  .movie-categories {
+    gap: 8px;
+    margin-bottom: 12px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .movie-categories button {
+    min-height: 40px;
+    padding: 0 16px;
+    scroll-snap-align: start;
+  }
+
+  .movie-filter {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .movie-filter > i,
+  .movie-filter > span {
+    display: none;
+  }
+
+  .movie-filter .movie-fs {
+    min-width: 0;
+  }
+
+  .movie-fs-btn {
+    width: 100%;
+    min-height: 40px;
+    justify-content: space-between;
+  }
+
+  .movie-fs-menu {
+    max-height: 50vh;
+    overflow-y: auto;
+  }
+
+  .movie-grid {
+    gap: 10px;
+  }
+
+  .movie-card-cover {
+    border-radius: 10px;
+  }
+
+  /* 触屏没有 hover：播放提示常驻，但压得很轻 */
+  .movie-card-play {
+    opacity: 1;
+    padding-bottom: 10px;
+    background: linear-gradient(to top, rgba(3, 7, 18, 0.78), transparent 58%);
+  }
+
+  .movie-card-play-dot {
+    width: 40px;
+    height: 40px;
+    background: rgba(125, 211, 252, 0.9);
+  }
+
+  .movie-card h3 {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .movie-detail-overlay,
+  .movie-sub-overlay {
+    padding: 0;
+  }
+
+  .movie-detail-modal,
+  .movie-sub-window,
+  .ds-window {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .movie-detail-head {
+    min-height: 56px;
+    padding: 10px 12px;
+  }
+
+  .movie-detail-head h2 {
+    font-size: 15px;
+  }
+
+  .movie-minimal-btn {
+    min-height: 40px;
+    padding: 0 10px;
+  }
+
+  .movie-player-controls {
+    padding: 36px 10px 12px;
+  }
+
+  .movie-player-progress {
+    height: 8px;
+    margin-bottom: 12px;
+  }
+
+  .movie-player-row {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+
+  .movie-player-row > button,
+  .movie-player-right > button {
+    min-width: 40px;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 手机上音量条没有意义，保留静音按钮，滑块让位给进度和可点区域 */
+  .movie-player-row .group\/vol input {
+    display: none;
+  }
+
+  .movie-player-right {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .movie-player-right .relative > button {
+    min-width: 52px;
+  }
+
+  .movie-player-bigplay-dot {
+    width: 64px;
+    height: 64px;
+  }
+
+  .movie-line-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .movie-line-btn {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 8px 10px;
+  }
+
+  .movie-episode-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .movie-episode-btn {
+    min-height: 44px;
+    font-size: 13px;
+  }
+
+  .movie-sub-window header,
+  .movie-sub-window .set-body,
+  .movie-sub-window footer {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .movie-sub-window .set-node {
+    min-height: 64px;
+  }
+
+  .ds-head {
+    padding-top: 24px;
+  }
+
+  .ds-clause p {
+    font-size: 12px;
+    line-height: 1.8;
+  }
+
+  .movie-update-fab {
+    width: 44px;
+    height: 44px;
+    bottom: 12px;
+    right: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .movie-site .movie-card,
+  .movie-site .movie-icon-btn,
+  .movie-site .movie-search-btn {
+    transition-duration: 0.01ms !important;
+  }
 }
