@@ -342,6 +342,7 @@ function CustomVideoPlayer({
   const [rate, setRate] = useState(1);
   const [loading, setLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [landscapeMode, setLandscapeMode] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [useProxy, setUseProxy] = useState(true); // 服务端代理加速，失败自动回退
   const [quality, setQuality] = useState<'auto' | 'low'>('auto'); // 手动强制流畅
@@ -564,6 +565,21 @@ function CustomVideoPlayer({
     };
   }, []);
 
+  // 可控横屏层：锁不住方向时也能横向观看
+  useEffect(() => {
+    if (!landscapeMode) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLandscapeMode(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [landscapeMode]);
+
   // 控制条自动隐藏
   const triggerHideTimer = useCallback(() => {
     setShowControls(true);
@@ -607,20 +623,54 @@ function CustomVideoPlayer({
     setShowRateMenu(false);
   };
 
-  const toggleFullscreen = () => {
+  const toggleFullscreen = async () => {
     const container = containerRef.current;
-    const video = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
     if (!container) return;
+
+    // 已经在可控横屏层里：退出并解锁方向
+    if (landscapeMode) {
+      setLandscapeMode(false);
+      try {
+        const orientation = screen.orientation as ScreenOrientation & { unlock?: () => void };
+        orientation.unlock?.();
+      } catch { /* 不支持就忽略 */ }
+      if (document.fullscreenElement) void document.exitFullscreen();
+      return;
+    }
+
     if (document.fullscreenElement) {
       void document.exitFullscreen();
       return;
     }
-    // iOS Safari 不支持容器 requestFullscreen，只能让 video 自己进入全屏
-    if (video && typeof video.webkitEnterFullscreen === 'function') {
-      try { video.webkitEnterFullscreen(); } catch { /* 用户手势不足时忽略，保留大播放键 */ }
+
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    const mobile = window.innerWidth <= 640 || coarse;
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent)
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    // iOS 原生全屏会跟随系统方向锁，用户反馈仍是竖屏；这里直接用可控横屏层
+    if (ios && mobile) {
+      setLandscapeMode(true);
       return;
     }
-    void container.requestFullscreen?.().catch(() => {});
+
+    // 桌面或 Android：先请求全屏，再尝试锁定横屏
+    if (container.requestFullscreen) {
+      try { await container.requestFullscreen(); } catch { /* 手势不足时继续尝试横屏层 */ }
+      try {
+        const orientation = screen.orientation as ScreenOrientation & {
+          lock?: (value: 'landscape') => Promise<void>;
+          unlock?: () => void;
+        };
+        await orientation.lock?.('landscape');
+      } catch {
+        // Android 部分浏览器不给锁方向，退回可控横屏层
+        if (mobile) setLandscapeMode(true);
+      }
+      return;
+    }
+
+    if (mobile) setLandscapeMode(true);
   };
 
   // 进度条交互
@@ -667,7 +717,7 @@ function CustomVideoPlayer({
   return (
     <div
       ref={containerRef}
-      className="movie-player relative w-full aspect-video bg-black group/player overflow-hidden select-none"
+      className={`movie-player relative w-full aspect-video bg-black group/player overflow-hidden select-none ${landscapeMode ? 'is-landscape' : ''}`}
       onMouseMove={triggerHideTimer}
       onMouseLeave={() => playing && setShowControls(false)}
       onTouchStart={triggerHideTimer}
@@ -828,14 +878,25 @@ function CustomVideoPlayer({
 
             {/* 全屏 */}
             <button
-              onClick={toggleFullscreen}
+              onClick={() => void toggleFullscreen()}
               className="hover:text-amber-400 transition-colors"
-              title={isFullscreen ? '退出全屏' : '全屏'}
+              title={isFullscreen || landscapeMode ? '退出全屏' : '全屏'}
+              aria-label={isFullscreen || landscapeMode ? '退出全屏' : '全屏'}
             >
-              <i className={`fa-solid ${isFullscreen ? 'fa-compress' : 'fa-expand'}`}></i>
+              <i className={`fa-solid ${isFullscreen || landscapeMode ? 'fa-compress' : 'fa-expand'}`}></i>
             </button>
           </div>
         </div>
+
+        {landscapeMode ? (
+          <button
+            type="button"
+            className="movie-player-exit-landscape"
+            onClick={() => void toggleFullscreen()}
+          >
+            退出横屏
+          </button>
+        ) : null}
       </div>
     </div>
   );

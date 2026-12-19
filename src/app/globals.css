@@ -2386,6 +2386,53 @@ button, a, input, textarea, select {
   }
 }
 
+/* 手机可控横屏层：锁不住系统方向时，把播放器旋转到横向 */
+.movie-player.is-landscape {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  z-index: 999999;
+  width: 100vmax;
+  height: 100vmin;
+  aspect-ratio: auto;
+  border-radius: 0;
+  transform: translate(-50%, -50%);
+  transform-origin: center;
+}
+
+@media (orientation: portrait) {
+  .movie-player.is-landscape {
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}
+
+.movie-player.is-landscape video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.movie-player.is-landscape .movie-player-controls {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+.movie-player-exit-landscape {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 30;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #e2e8f0;
+  font-size: 12px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .movie-site .movie-card,
   .movie-site .movie-icon-btn,
