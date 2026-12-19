@@ -260,7 +260,7 @@ async function pingLine(line: PlayLine): Promise<[string, LineLatency]> {
 
 function latencyLabel(lat?: LineLatency, loading = false): string {
   if (!lat) return loading ? '测速中…' : '未测速';
-  return lat.ok ? `${lat.ms} ms` : '不可用';
+  return lat.ok ? `${lat.ms} ms` : '当前网络不可达';
 }
 
 function latencyTone(lat?: LineLatency): string {
@@ -269,6 +269,22 @@ function latencyTone(lat?: LineLatency): string {
   if (lat.ms < 500) return 'text-emerald-300';
   if (lat.ms < 1200) return 'text-yellow-300';
   return 'text-orange-300';
+}
+
+/** 限制并发，避免本地 8 个测速请求同时打出去被网络/站点限流误判 */
+async function mapWithConcurrency<T, R>(
+  items: T[], limit: number, worker: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const result = new Array<R>(items.length);
+  let cursor = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (cursor < items.length) {
+      const i = cursor++;
+      result[i] = await worker(items[i]);
+    }
+  });
+  await Promise.all(runners);
+  return result;
 }
 
 // 动态加载 hls.js
@@ -989,7 +1005,7 @@ export default function MoviePage() {
       return;
     }
     setLatencyLoading(true);
-    const pairs = await Promise.all(PLAY_LINES.map(pingLine));
+    const pairs = await mapWithConcurrency(PLAY_LINES, 3, pingLine);
     const data = Object.fromEntries(pairs) as Record<string, LineLatency>;
     latencyCache = { at: Date.now(), data };
     setLineLatency(data);
@@ -1151,7 +1167,7 @@ export default function MoviePage() {
   const measurePresets = useCallback(async () => {
     if (typeof window === 'undefined') return;
     setPresetLoading(true);
-    const pairs = await Promise.all(COLLECTOR_PRESETS.map(async (p) => {
+    const pairs = await mapWithConcurrency(COLLECTOR_PRESETS, 3, async (p) => {
       try {
         const res = await fetch(`/api/movie/ping?collector=${encodeURIComponent(p.url)}`, { cache: 'no-store' });
         const data = await res.json();
@@ -1159,7 +1175,7 @@ export default function MoviePage() {
       } catch {
         return [p.url, { ms: 0, ok: false } as LineLatency];
       }
-    }));
+    });
     setPresetLatency(Object.fromEntries(pairs));
     setPresetLoading(false);
   }, []);
@@ -2032,7 +2048,7 @@ export default function MoviePage() {
                   </div>
                 </div>
                 <p className="mt-4 text-xs leading-relaxed text-slate-400">
-                  本站通过苹果 CMS V10 标准接口从第三方采集站获取影片数据。下方延迟是实时测得的，数值越低越好。
+                  本站通过苹果 CMS V10 标准接口从第三方采集站获取影片数据。下方延迟为实时测得，数值越低越好；播放异常时可切换其他线路。
                 </p>
                 <div className="set-legend mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg px-3 py-2 text-[11px]">
                   <span className="text-slate-300"><i className="fa-solid fa-circle-info text-sky-400 mr-1.5" />站主实测：</span>

@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
 
   const target = collector + (collector.includes('?') ? '&' : '?') + 'ac=class';
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
+  const timer = setTimeout(() => controller.abort(), 10000);
   const started = Date.now();
 
   try {
