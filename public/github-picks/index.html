@@ -28,7 +28,8 @@
       license   许可证
       stars     Star 数（兜底值；CONFIG.liveStats=true 时会实时刷新）
       addedAt   收录日期 YYYY-MM-DD（「最新添加」排序依据）
-      featured  true = 出现在「本周精选」（最多 CONFIG.featuredLimit 个，按数组顺序）
+      featured  true = 进入「本周精选」候选池（最多 CONFIG.featuredLimit 个）
+      featuredRank 周榜名次（数字越小越靠前；未填则排在有名次的项目后面）
       homepage  官网（可选）
 
   ▸ 排序：「精选顺序」= PROJECTS 数组顺序；「Star 最多」；「最新添加」。
@@ -605,7 +606,7 @@ const PROJECTS = [
     install:"前往 https://github.com/CYQawa/YunX/releases/latest 下载 APK"
   },
   {
-    id:"rea", category:"devtools", owner:"morluto", name:"REA", repo:"rea", featured:true, addedAt:"2026-11-27",
+    id:"rea", category:"devtools", owner:"morluto", name:"REA", repo:"rea", featured:true, featuredRank:1, addedAt:"2026-11-27",
     lang:"TypeScript", license:"MIT", stars:480000, homepage:"https://rea.tools",
     tags:["逆向工程","AI","MCP"],
     summary:"一个 MCP 打通逆向工程：从应用行为到二进制，让 AI 智能体读懂软件是怎么工作的。",
@@ -665,7 +666,17 @@ const PROJECTS = [
     install:"git clone https://github.com/ZiChuanLan/freebie-radar.git\ncd freebie-radar && docker compose up -d --build"
   },
   {
-    id:"argus", category:"desktop", owner:"Ray-lea", name:"Argus", repo:"Argus", featured:true, addedAt:"2026-12-05",
+    id:"arke", category:"desktop", owner:"Koimsurai", name:"Arke", repo:"Arke", featured:true, featuredRank:2, addedAt:"2026-12-22",
+    lang:"Rust", license:"AGPL-3.0", stars:23465, homepage:"https://github.com/Koimsurai/Arke",
+    tags:["文件管理","Windows","Rust"],
+    summary:"Rust + GPUI 写的 Windows 文件管理器，单文件、启动快，目的是让资源管理器不再卡死。",
+    intro:"Arke 用 Rust 和 Zed 同款 GPUI 框架重写 Windows 文件管理器，把文件枚举、排序、缩略图和搜索都放到后台线程，界面主线程只负责响应。\\n\\n它保留本地磁盘的文件名索引，打开时持续更新，所以搜索几乎即时；官方基准里，冷启动打开含 10 万个文件的目录约 0.7 秒。项目 2026 年 11 月开源，一个多月冲到两万多 Star，是近期 Rust 桌面圈最热的实用项目之一。",
+    highlights:["Rust + GPUI 渲染，单文件 exe，启动和滚动都轻快","文件枚举、缩略图、搜索与操作全部脱离 UI 线程，离线网络盘也不卡界面","本地文件名索引随开随新，边输入边出结果","AGPL-3.0 开源，Windows 10/11 原生支持，Linux 预览版可关注仓库"],
+    readme:["前往 Release 页下载 Windows x64 / ARM64 安装包或单文件版。","首次启动会建立本地索引，之后随使用持续更新。","支持简体中文等多语言，快捷键与视图设置可在应用内调整。","源码构建需要 Rust 工具链，仓库提供完整说明。"],
+    install:"前往 https://github.com/Koimsurai/Arke/releases 下载最新版"
+  },
+  {
+    id:"argus", category:"desktop", owner:"Ray-lea", name:"Argus", repo:"Argus", featured:true, featuredRank:3, addedAt:"2026-12-05",
     lang:"Rust", license:"AGPL-3.0", stars:4503, homepage:"https://github.com/Ray-lea/Argus",
     tags:["系统工具","任务管理器","Rust"],
     summary:"用 Rust 与 GPUI 重写的现代 Windows 任务管理器，界面精致、性能轻量。",
@@ -714,7 +725,7 @@ const state = { sort:"curated", cat:"all", q:"" };
 const featureCard = (p, i) => `
   <a class="feature glow reveal" style="--i:${i}" data-go="p/${p.id}" tabindex="0">
     <img class="f-art" src="${avatar(p,400)}" alt="" loading="lazy" onerror="this.remove()">
-    <div class="f-top"><span>${String(i+1).padStart(2,"0")}</span><span class="star-label">★ 本周精选</span></div>
+    <div class="f-top"><span>${String(i+1).padStart(2,"0")}</span><span class="star-label">${p.featuredRank ? `周榜${p.featuredRank}` : "★ 本周精选"}</span></div>
     <div class="f-owner">${esc(p.owner)} /</div>
     <h3>${esc(p.name)}</h3>
     <p class="f-sum">${esc(p.summary)}</p>
@@ -794,7 +805,9 @@ const catCard = (c, i) => {
 
 function renderHome(){
   // 精选按 Star 降序：最热的当第一张大卡
-  const featured = PROJECTS.filter(p => p.featured).sort((a, b) => b.stars - a.stars).slice(0, CONFIG.featuredLimit);
+  const featured = PROJECTS.filter(p => p.featured)
+    .sort((a, b) => (a.featuredRank ?? 99) - (b.featuredRank ?? 99) || b.stars - a.stars)
+    .slice(0, CONFIG.featuredLimit);
   app.innerHTML = `
   <section class="hero">
     <div class="badge reveal"><b>●</b> CURATED · OPEN SOURCE</div>
