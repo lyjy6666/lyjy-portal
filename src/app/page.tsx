@@ -10,6 +10,7 @@ import NextVersionDialog from '@/components/home/NextVersionDialog';
 import MobileDesktopHint from '@/components/home/MobileDesktopHint';
 import MobileNoticeDialog from '@/components/home/MobileNoticeDialog';
 import MobileBlockNotice from '@/components/home/MobileBlockNotice';
+import ChristmasTree from '@/components/home/ChristmasTree';
 import { isMobileDevice } from '@/components/home/useIsMobile';
 import { generateRandomStatsData, type WebsiteStats } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -191,6 +192,7 @@ export default function PortalHome() {
         onClose={() => setRingWarnOpen(false)}
       />
       <NextVersionDialog open={showNextModal} onOpenChange={setShowNextModal} />
+      <ChristmasTree />
     </div>
   );
 }

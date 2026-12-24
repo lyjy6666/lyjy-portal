@@ -49,6 +49,8 @@ export function shouldShowSplash(
 ): boolean {
   if (facts.never) return false;
   if (isAnniversaryPath(facts.path)) return false;
+  // 圣诞节当天全站让位给圣诞树，预演模式也不再弹
+  if (shanghaiDate(facts.now) > SPLASH_END_DAY) return false;
   if (simulate) return true;
   if (facts.later) return false;
   return isSplashWindow(facts.now);

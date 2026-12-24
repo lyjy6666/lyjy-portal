@@ -33,13 +33,14 @@ describe('500 天邀请弹窗', () => {
     expect(shouldShowSplash({ ...visitor, now: OPEN })).toBe(true);
   });
 
-  it('从开放时刻一直弹到 12 月 25 日结束（北京时间）', () => {
-    const dayAfterEnd = Date.parse('2026-12-25T16:00:00Z'); // 26 号零点
+  it('从开放时刻一直弹到 12 月 24 日结束，圣诞节让位给圣诞树', () => {
+    const christmas = Date.parse('2026-12-24T16:00:00Z'); // 25 号零点（北京时间）
     expect(shouldShowSplash({ ...visitor, now: OPEN + 3 * 24 * HOUR })).toBe(true); // 21 号
-    expect(isSplashWindow(dayAfterEnd - MINUTE)).toBe(true); // 25 号 23:59
-    expect(isSplashWindow(dayAfterEnd)).toBe(false); // 26 号零点
+    expect(isSplashWindow(christmas - MINUTE)).toBe(true); // 24 号 23:59
+    expect(isSplashWindow(christmas)).toBe(false); // 25 号零点
+    expect(shouldShowSplash({ ...visitor, now: christmas })).toBe(false);
+    expect(shouldShowSplash({ ...visitor, now: christmas }, true)).toBe(false);
     expect(shouldShowSplash({ ...visitor, now: OPEN + 5 * 24 * HOUR })).toBe(true); // 23 号
-    expect(shouldShowSplash({ ...visitor, now: dayAfterEnd + 3 * HOUR })).toBe(false);
   });
 
   it('点过「不再弹出」就永远不弹，模拟模式也一样', () => {

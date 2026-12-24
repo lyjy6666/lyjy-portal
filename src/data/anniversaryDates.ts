@@ -11,8 +11,8 @@ export const SITE_START = '2025-08-04';
 export const ANNIVERSARY_DAY = '2026-12-18';
 /** 500 天纪念日开放时刻：2026-12-18 20:00（北京时间）。倒计时按这一刻走 */
 export const ANNIVERSARY_OPEN_AT = '2026-12-18T20:00:00+08:00';
-/** 全站邀请弹窗弹到哪一天为止（含当天） */
-export const SPLASH_END_DAY = '2026-12-25';
+/** 全站邀请弹窗弹到哪一天为止（含当天）；圣诞节让位给圣诞树 */
+export const SPLASH_END_DAY = '2026-12-24';
 /** 多站合并为统一门户（V4.0） */
 export const MERGE_DAY = '2026-06-29';
 /** 时间胶囊开封日：建站两周年 */
