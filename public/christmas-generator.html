@@ -76,6 +76,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(332px,28vw,430px);ga
 .meta svg{height:16px;width:16px;color:var(--gold);margin-right:8px}
 .spec{color:var(--muted);font-family:"Segoe UI",sans-serif;letter-spacing:1.4px;gap:9px;font-size:12px;margin:0}
 .spec b{color:#d9b676}
+.cover-pick{display:flex!important;align-items:center;gap:8px}
+#coverThumb{width:46px;height:26px;border-radius:4px;object-fit:cover;border:1px solid #a3c0d147;background:#061225}
+#coverTime{font:11px/1 "Segoe UI",sans-serif;color:var(--muted);min-width:36px}
+#downloadCover{padding:5px 9px;border-radius:7px;border:1px solid #a3c0d147;background:#ffffff0d;color:#e3edf1;font-size:11px;cursor:pointer}
+#downloadCover:hover{background:#ffffff1a;border-color:var(--gold)}
+#setCover{display:inline-flex;align-items:center;justify-content:center}
+#setCover svg{width:18px;height:18px;margin:0}
 .paper,dialog{background:radial-gradient(ellipse at 80% 10%,#fffbee,transparent 60%),linear-gradient(135deg,#f6ecd8,#fdf7ea 47%,#f5ebd8);color:var(--ink);border:1px solid #faedd7;border-radius:17px;box-shadow:0 25px 64px #0004;position:relative}
 .paper{display:flex;flex-direction:column;justify-content:center;padding:clamp(27px,2.7vw,42px) clamp(23px,2.45vw,38px);overflow:hidden}
 .paper:before{content:"";position:absolute;inset:8px;border:1px solid #b8a17157;border-radius:11px;pointer-events:none}
@@ -204,9 +211,10 @@ footer{margin-top:clamp(14px,2.7vh,35px)}.close{position:absolute;top:11px;right
 <input type="range" id="seek" aria-label="影片进度" min="0" max="15" value="0" step="0.016666666666666666">
 <span>00:15</span>
 <button id="loop" aria-label="循环播放" title="循环播放" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m14 2 4 4-4 4M3 13v-3a4 4 0 0 1 4-4h11m-8 16-4-4 4-4m11-3v3a4 4 0 0 1-4 4H6"/></svg></button>
+<button id="setCover" title="把当前画面设为封面" aria-label="把当前画面设为封面"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><circle cx="9" cy="9.5" r="1.5"/><path d="m5 17 4.5-4.5 3.2 3.2 2.3-2.3L19 17"/></svg></button>
 <button id="expand" title="全屏" aria-label="全屏"><svg><use href="#full"/></svg></button>
 </div></div>
-<div class="meta"><span><svg><use href="#spark"/></svg><span id="scene"></span></span><span class="spec">1080P <b>·</b> 60 FPS</span></div>
+<div class="meta"><span><svg><use href="#spark"/></svg><span id="scene"></span></span><span class="cover-pick"><img id="coverThumb" alt="视频封面" /><span id="coverTime">00:13</span><button id="downloadCover" type="button">下载封面</button></span><span class="spec">1080P <b>·</b> 60 FPS</span></div>
 <div id="gallery" aria-label="影片主题，共 9 款" role="group"></div>
 </section>
 <section class="paper">
@@ -232,9 +240,10 @@ footer{margin-top:clamp(14px,2.7vh,35px)}.close{position:absolute;top:11px;right
 </div>
 <audio id="film" preload="auto" hidden></audio>
 <dialog id="info"><button class="close" aria-label="关闭">×</button><h2>使用说明</h2>
-<p><b>挑选影片</b><br>从 11 个主题中点选缩略图查看片尾。切换主题会保留文字。「跟随主题」使用原片排版，选「隐藏」可导出纯画面与音乐。</p>
-<p><b>编辑祝福</b><br>姓名和署名各可写 12 字，祝福语最多 36 字、4 行。底部排版会将称呼和短句合并。编辑时自动回到片尾。</p>
+<p><b>挑选影片</b><br>从 9 个主题中点选缩略图查看封面帧。切换主题会保留文字。「跟随主题」使用原片排版，选「隐藏」可导出纯画面与音乐。</p>
+<p><b>编辑祝福</b><br>姓名和署名各可写 12 字，祝福语最多 36 字、4 行。底部排版会将称呼和短句合并。编辑时会即时刷新文字。</p>
 <p><b>播放与配乐</b><br>按空格播放或暂停，按 R 重播。拖动进度条可查看各个时刻。声音开关仅影响预览。</p>
+<p><b>视频封面</b><br>拖到喜欢的画面，点播放条上的相机按钮设为封面；重新打开会停在这一帧，也可点「下载封面」保存 1080p PNG。</p>
 <p><b>导出影片</b><br>建议用开启硬件加速的桌面 Chrome 或 Edge。导出共 900 帧，请保持页面打开。完成后可在下载列表找到影片。</p>
 <p>画面、配乐与导出均在本机处理。重新打开文件会恢复示例。冬夜星芒 · 灵犀</p></dialog>
 <dialog id="songs"><button class="close" aria-label="关闭">×</button><h2>选择配乐</h2>
@@ -7715,7 +7724,7 @@ const film=$('film'),player=$('player'),view=$('view').getContext('2d',{alpha:fa
 const titles=["冬夜星芒","穹顶星瀑 · 幻晶圣诞","星轨八音盒 · 浮羽圣诞","星海逆流 · 极光圣诞","金蝶入梦 · 绯红圣诞","鲸游月海 · 星潮圣诞","零点星班车 · 圣诞夜行","星空来信 · 飞越圣诞","凝时琴雪 · 圣诞协奏曲","胡桃夹子 · 王冠交响夜","仙境茶会 · 金羽奇遇"];
 const starts=[10,11.55,9.5,12.18,11.98,11.87,12.05,11.97,11.97,11.97,11.97];
 const icon=(id,k)=>$(id).querySelector('use').setAttribute('href','#'+k);
-let scene=0,engine,glCanvas,card,mode='auto',still=true,busy=false,raf,drag=false,resume=false,time=13.35,controller,savedURL,timer;
+let scene=0,engine,glCanvas,card,mode='auto',still=true,busy=false,raf,drag=false,resume=false,time=13.35,coverTime=13.35,controller,savedURL,timer;
 let custom,originalAudio,originalIndex=index,originalAtoms=atoms,trackURL;
 const themes=()=>Array.from($('gallery').children);
 const modes=()=>Array.from($('modes').children);
@@ -7767,9 +7776,37 @@ function paint(t,redraw=true){
  $('seek').value=time;$('seek').style.setProperty('--pos',time/15*100+'%');
  $('clock').textContent='00:'+String(Math.floor(time+.0001)).padStart(2,'0');
 }
+function clockOf(t){return '00:'+String(Math.floor(t+.0001)).padStart(2,'0')}
+function renderCoverThumb(){
+ if(!engine||!card)return;
+ const c=document.createElement('canvas');c.width=320;c.height=180;
+ const x=c.getContext('2d');x.scale(320/1920,180/1080);
+ drawFilm(x,coverTime,true);drawLetter(x,coverTime,card);
+ $('coverThumb').src=c.toDataURL('image/jpeg',.86);
+ $('coverTime').textContent=clockOf(coverTime);
+}
+function setCover(){
+ if(busy||!engine)return;
+ coverTime=Math.min(15,Math.max(0,film.paused?time:film.currentTime));
+ film.pause();still=true;paint(coverTime,true);sync();renderCoverThumb();
+ $('status').textContent='已设为封面 · '+clockOf(coverTime)+'，可点「下载封面」保存 PNG';
+}
+function downloadCover(){
+ if(busy||!engine)return;
+ const c=document.createElement('canvas');c.width=1920;c.height=1080;
+ const x=c.getContext('2d');
+ drawFilm(x,coverTime,false);drawLetter(x,coverTime,card);
+ c.toBlob(blob=>{
+   if(!blob){$('status').textContent='封面生成失败';return}
+   const url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download=names[scene]+' · 封面.png';a.click();
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+   $('status').textContent='封面已保存（1920×1080 PNG）';
+ },'image/png');
+}
 function showEnd(refresh=false){
  film.pause();const redraw=!still||refresh;still=true;
- paint(13.35,redraw);sync()
+ paint(coverTime,redraw);sync();renderCoverThumb()
 }
 let switching=false,switchToken=0;
 async function choose(i){
@@ -7836,7 +7873,7 @@ function setup(){
  fields.forEach(id=>{
    const change=e=>{
      if(e.isComposing||busy)return;
-     update();film.pause();still=true;paint(13.35,false);sync();
+     update();film.pause();still=true;paint(coverTime,false);sync();renderCoverThumb();
    };
    $(id).oninput=change;
    $(id).oncompositionend=e=>{if(busy)return;setTimeout(()=>change({isComposing:false}),0)};
@@ -7854,6 +7891,7 @@ function setup(){
  seek.oninput=()=>{still=false;film.currentTime=+seek.value;paint(+seek.value)};
  seek.onlostpointercapture=()=>{drag=false;if(resume)play();resume=false};
  $('save').onclick=save;$('cancel').onclick=()=>controller?.abort();
+ $('setCover').onclick=setCover;$('downloadCover').onclick=downloadCover;
  $('help').onclick=()=>$('info').showModal();
  $('music').onclick=()=>{$('audioMsg').textContent='';$('songs').showModal()};
  document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
