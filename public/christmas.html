@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>圣诞树 · LYJY</title>
+<style>
+  :root { color-scheme: dark; --bg:#07111f; --card:rgba(14,26,44,.86); --line:rgba(148,179,219,.2); --ink:#e8eef8; --muted:#94a7c2; --gold:#f5cf86; --green:#86efac; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100dvh; display:grid; place-items:center; padding:24px 16px; background:radial-gradient(circle at 50% 0%, rgba(56,189,248,.10), transparent 55%), var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+  .wrap { width:min(100%, 760px); }
+  .eyebrow { margin:0; color:var(--green); font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.2em; }
+  h1 { margin:10px 0 8px; font-size:30px; letter-spacing:-.02em; }
+  .lead { margin:0 0 24px; color:var(--muted); font-size:14px; line-height:1.7; }
+  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
+  .card { display:flex; flex-direction:column; gap:12px; padding:22px; border:1px solid var(--line); border-radius:16px; background:var(--card); }
+  .card.main { border-color:rgba(134,239,172,.38); background:rgba(14,36,32,.86); }
+  h2 { margin:0; font-size:18px; }
+  p { margin:0; color:var(--muted); font-size:13px; line-height:1.7; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; min-height:44px; margin-top:auto; padding:0 16px; border:1px solid var(--line); border-radius:10px; color:var(--ink); text-decoration:none; font-size:13px; font-weight:600; }
+  .btn.primary { border-color:transparent; background:var(--green); color:#07160f; }
+  .btn:hover { filter:brightness(1.08); }
+  .btn:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  .foot { margin-top:20px; color:#64748b; font-size:11px; line-height:1.7; }
+  .foot a { color:#7dd3fc; text-decoration:none; }
+  .back { display:inline-block; margin-top:14px; color:#94a3b8; font-size:12px; text-decoration:none; }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <p class="eyebrow">LYJY · MERRY CHRISTMAS</p>
+    <h1>圣诞树</h1>
+    <p class="lead">默认打开新的圣诞祝福生成器；之前做好的星屑互动版保留在下面，随时可以打开。</p>
+    <div class="grid">
+      <section class="card main">
+        <h2>圣诞祝福生成器</h2>
+        <p>11 款 3D 粒子主题、配乐与祝福排版，可在浏览器预览并导出 MP4。</p>
+        <a class="btn primary" href="/christmas-generator.html">进入生成器</a>
+      </section>
+      <section class="card">
+        <h2>星屑互动版（保留）</h2>
+        <p>深蓝雪夜里的点状圣诞树，可拖星屑叠色、放顶星、展开银河。</p>
+        <a class="btn" href="/christmas/galaxy-tree.html">打开星屑版</a>
+      </section>
+    </div>
+    <p class="foot">
+      生成器源码：<a href="https://github.com/yiming-0992/Christmas-Greeting-Generator" target="_blank" rel="noopener">Christmas-Greeting-Generator</a> · MIT License
+    </p>
+    <a class="back" href="/">← 返回导航首页</a>
+  </main>
+</body>
+</html>

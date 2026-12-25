@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>星屑圣诞树 · LYJY</title>
+<style>
+  :root {
+    --bg: #061324;
+    --ink: #e8eef8;
+    --muted: #94a7c2;
+    --line: rgba(148, 179, 219, .18);
+    --glass: rgba(10, 22, 39, .72);
+    --gold: #f5cf86;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .stage { position: relative; width: 100%; height: 100dvh; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .hud { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: max(16px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)); }
+  .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .brand { display: inline-flex; align-items: center; gap: 9px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--glass); backdrop-filter: blur(12px); font-size: 12px; letter-spacing: .08em; color: #d7e4f5; }
+  .brand i { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 12px var(--gold); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; pointer-events: auto; }
+  .btn { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--glass); color: #dbe7f7; font-size: 12px; cursor: pointer; backdrop-filter: blur(12px); outline: 2px solid transparent; outline-offset: 2px; transition: background .18s ease, border-color .18s ease; }
+  .btn:hover { background: rgba(24, 45, 74, .86); border-color: rgba(245, 207, 134, .42); }
+  .btn:focus-visible { outline-color: var(--gold); }
+  .btn.primary { border-color: rgba(245, 207, 134, .38); color: #f9e3b6; }
+  .bottom { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .hint { padding: 7px 14px; border: 1px solid rgba(245, 207, 134, .22); border-radius: 999px; background: rgba(9, 20, 36, .66); color: #e6d6b5; font-size: 12px; letter-spacing: .02em; text-align: center; backdrop-filter: blur(10px); transition: opacity .3s ease; }
+  .tray { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--glass); backdrop-filter: blur(14px); box-shadow: 0 18px 48px -26px rgba(0, 0, 0, .9); max-width: 100%; overflow-x: auto; }
+  .swatch, .star-token { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 12px; background: rgba(255, 255, 255, .04); color: #dbe7f7; font-size: 12px; white-space: nowrap; cursor: grab; user-select: none; touch-action: none; outline: 2px solid transparent; outline-offset: 2px; transition: background .18s ease, border-color .18s ease, transform .18s ease; }
+  .swatch:hover, .star-token:hover { background: rgba(255, 255, 255, .09); transform: translateY(-1px); }
+  .swatch:focus-visible, .star-token:focus-visible { outline-color: var(--gold); }
+  .swatch[data-active="true"] { border-color: rgba(245, 207, 134, .55); background: rgba(245, 207, 134, .1); }
+  .swatch b, .star-token b { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex-shrink: 0; box-shadow: 0 0 12px currentColor; }
+  .star-token { border-color: rgba(245, 207, 134, .32); color: #f9e3b6; }
+  .star-token b { background: #f7d27a; color: #f7d27a; border-radius: 3px; transform: rotate(45deg); }
+  .ghost { position: fixed; z-index: 90; width: 28px; height: 28px; border-radius: 50%; pointer-events: none; transform: translate(-50%, -50%); box-shadow: 0 0 26px currentColor; opacity: .9; }
+  .demo { position: absolute; inset: 0; z-index: 80; display: grid; grid-template-columns: 42% 58%; background: #050d18; }
+  .demo.hidden { display: none; }
+  .code-pane { position: relative; overflow: hidden; border-right: 1px solid var(--line); background: #060f1c; }
+  .code-head { position: absolute; top: 0; left: 0; right: 0; z-index: 2; padding: 14px 18px; background: linear-gradient(to bottom, #060f1c 68%, transparent); color: #7dd3fc; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; }
+  #codeScroll { position: absolute; inset: 0; margin: 0; padding: 46px 18px 40px; color: #9fb7d4; font: 11.5px/1.75 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; will-change: transform; }
+  .demo-canvas-wrap { position: relative; overflow: hidden; }
+  .demo-caption { position: absolute; left: 18px; bottom: 18px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--glass); color: #e6d6b5; font-size: 11px; backdrop-filter: blur(10px); }
+  #demoClose { position: absolute; top: 16px; right: 16px; z-index: 3; }
+  @media (max-width: 640px) {
+    .hud { padding: 12px 12px max(14px, env(safe-area-inset-bottom)); }
+    .brand { font-size: 11px; padding: 7px 11px; }
+    .btn { min-height: 38px; padding: 0 11px; font-size: 11px; }
+    .hint { font-size: 11px; max-width: calc(100vw - 24px); }
+    .tray { width: 100%; justify-content: flex-start; padding: 8px; gap: 7px; }
+    .swatch, .star-token { min-height: 42px; padding: 0 10px; font-size: 11px; }
+    .demo { grid-template-columns: 1fr; grid-template-rows: 26% 74%; }
+    .code-pane { border-right: 0; border-bottom: 1px solid var(--line); }
+    #codeScroll { font-size: 9px; line-height: 1.55; padding-top: 34px; }
+    .code-head { padding: 8px 12px; font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="scene"></canvas>
+  <div class="hud" id="hud">
+    <div class="top">
+      <div class="brand"><i></i> LYJY · 星屑圣诞树</div>
+      <div class="actions">
+        <button class="btn primary" id="btnGalaxy" type="button">展开银河</button>
+        <button class="btn" id="btnDemo" type="button">横版演示</button>
+        <button class="btn" id="btnReset" type="button">重置</button>
+      </div>
+    </div>
+    <div class="bottom">
+      <div class="hint" id="hint">把月银、烟粉、杏桃或琥珀星屑拖到树上，颜色会一层层叠起来</div>
+      <div class="tray" id="tray">
+        <div class="swatch" data-color="silver" data-active="true" tabindex="0"><b style="background:#dbe9ff;color:#dbe9ff"></b>月银</div>
+        <div class="swatch" data-color="pink" tabindex="0"><b style="background:#f0b8cc;color:#f0b8cc"></b>烟粉</div>
+        <div class="swatch" data-color="apricot" tabindex="0"><b style="background:#ffd1a9;color:#ffd1a9"></b>杏桃</div>
+        <div class="swatch" data-color="amber" tabindex="0"><b style="background:#f6b24a;color:#f6b24a"></b>琥珀</div>
+        <div class="star-token" id="starToken" tabindex="0"><b></b>放置顶星</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="demo hidden" id="demo">
+    <div class="code-pane">
+      <div class="code-head">tree-core.js · 真实源码缓慢上滚</div>
+      <pre id="codeScroll"></pre>
+    </div>
+    <div class="demo-canvas-wrap">
+      <canvas id="demoCanvas"></canvas>
+      <div class="demo-caption" id="demoCaption">堆栈 · 点星 · 穿树心 · 银河展开</div>
+    </div>
+    <button class="btn" id="demoClose" type="button">退出演示</button>
+  </div>
+</div>
+
+<script id="tree-core">
+/* 星屑圣诞树 · 渲染核心（横版演示左侧滚动的就是这段真实源码） */
+const PALETTE = {
+  gold:    [255, 214, 138],
+  silver:  [219, 233, 255],
+  pink:    [240, 184, 204],
+  apricot: [255, 209, 169],
+  amber:   [246, 178, 74],
+};
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const rand = (a, b) => a + Math.random() * (b - a);
+const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+
+function treeProfile(u) {
+  return 0.43 * Math.pow(1 - u, 0.86) * (0.90 + 0.10 * Math.sin(u * 24)) + 0.014;
+}
+
+function buildTreePoints() {
+  const pts = [];
+  const tiers = 16;
+  for (let tier = 0; tier < tiers; tier++) {
+    const u = (tier + .5) / tiers;
+    const y = -0.06 - u * 0.88;
+    const maxR = treeProfile(u);
+    const count = Math.round(108 - u * 58);
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + tier * 0.618 + rand(-0.07, 0.07);
+      const outer = i % 3 === 0;
+      const r = maxR * (outer ? rand(0.86, 1.04) : rand(0.16, 0.88));
+      const droop = (r / (maxR + .001)) * 0.024 + Math.sin(a * 3 + tier) * 0.008;
+      const gr = 0.14 + Math.sqrt(Math.random()) * 0.62;
+      pts.push({
+        bx: Math.cos(a) * r,
+        by: y + droop,
+        bz: Math.sin(a) * r * 0.62 + rand(-0.04, 0.04),
+        x: 0, y: 0, dx: 0, dy: 0,
+        color: PALETTE.gold.slice(),
+        size: outer ? rand(1.5, 2.5) : rand(0.9, 1.8),
+        phase: rand(0, Math.PI * 2),
+        arm: i % 3,
+        gr,
+        ga: (i % 3) * Math.PI * 2 / 3 + gr * 7.2 + rand(-.3, .3),
+        gz: rand(-0.22, 0.22),
+        gy: rand(-0.08, 0.08),
+      });
+    }
+  }
+  for (let i = 0; i < 34; i++) {
+    pts.push({ bx: rand(-0.025, 0.025), by: rand(-0.12, 0.015), bz: rand(-0.025, 0.025), x: 0, y: 0, dx: 0, dy: 0,
+      color: PALETTE.gold.slice(), size: rand(1.0, 1.7), phase: rand(0, 6.28),
+      arm: i % 3, gr: .12 + Math.random() * .3, ga: i * .7, gz: rand(-.1, .1), gy: rand(-.08, .08) });
+  }
+  return pts;
+}
+
+function createScene(canvas, opts = {}) {
+  const ctx = canvas.getContext('2d');
+  const glowCanvas = document.createElement('canvas');
+  const glowCtx = glowCanvas.getContext('2d');
+  const autoplay = !!opts.autoplay;
+  const getPaintColor = opts.getPaintColor || (() => null);
+  const points = buildTreePoints();
+  const bgStars = Array.from({ length: 130 }, () => ({ x: Math.random(), y: Math.random() * .78, r: rand(.4, 1.3), p: rand(0, 6.28) }));
+  let snow = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), r: rand(.8, 2.3), s: rand(.012, .042), d: rand(0, 6.28) }));
+  const sparks = [];
+  const fireworks = [];
+
+  let W = 1, H = 1, dpr = 1, scale = 1, baseY = 1;
+  let time = 0, morph = 0, galaxyTarget = 0, yaw = 0, pitch = 0.18;
+  let starPlaced = false, seq = null, snowBoost = autoplay ? 0 : 0.25;
+  let dragging = false, longPress = false, downAt = 0, downX = 0, downY = 0, lastX = 0, lastY = 0;
+  let lastPaintX = -999, lastPaintY = -999;
+  let holdTimer = null, pull = null;
+  let autoColorStep = 0;
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(1, rect.width); H = Math.max(1, rect.height);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    glowCanvas.width = Math.round(W * .5); glowCanvas.height = Math.round(H * .5);
+    glowCtx.setTransform(.5, 0, 0, .5, 0, 0);
+    baseY = H * 0.80;
+    scale = Math.min(W * 1.22, H * 0.68);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function screen(nx, ny) { return [W / 2 + nx * scale, baseY + ny * scale]; }
+  function project(x, y, z, cam) {
+    const dist = Math.max(.22, cam.dist - z);
+    const k = cam.dist / dist;
+    return { x: W / 2 + x * scale * k, y: baseY + (y - cam.focusY) * scale * k, k };
+  }
+
+  function paint(px, py, key, auto = false) {
+    const col = PALETTE[key];
+    if (!col) return 0;
+    const radius = Math.min(W, H) * (auto ? 0.18 : 0.13);
+    let touched = 0;
+    for (const p of points) {
+      const [x, y] = screen(p.bx, p.by);
+      const d = Math.hypot(x - px, y - py);
+      if (d < radius) {
+        const f = (1 - d / radius) * (auto ? 0.45 : 0.38);
+        p.color = mix(p.color, col, f);
+        touched++;
+      }
+    }
+    for (let i = 0; i < (auto ? 16 : 12); i++) {
+      sparks.push({ x: px + rand(-12, 12), y: py + rand(-12, 12), vx: rand(-1.1, 1.1), vy: rand(-1.6, .4), life: 1, col });
+    }
+    return touched;
+  }
+
+  function burst(x, y, col, count = 46) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, sp = rand(1.2, 5.2);
+      fireworks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: rand(.008, .018), col });
+    }
+  }
+
+  function placeStar() {
+    if (seq) return false;
+    starPlaced = true;
+    seq = { start: time, duration: 5.6 };
+    setTimeout(() => {
+      const [sx, sy] = screen(0, -1.02);
+      burst(sx, sy - scale * .22, PALETTE.gold, 64);
+      burst(sx - scale * .34, sy - scale * .12, PALETTE.silver, 38);
+      burst(sx + scale * .34, sy - scale * .10, PALETTE.apricot, 38);
+    }, 2200);
+    return true;
+  }
+
+  function setGalaxy(on) {
+    if (seq) return;
+    galaxyTarget = on ? 1 : 0;
+    if (on) snowBoost = Math.max(snowBoost, .6);
+  }
+
+  function reset() {
+    starPlaced = false; seq = null; galaxyTarget = 0; morph = 0;
+    yaw = 0; pitch = .18; autoColorStep = 0; snowBoost = .25;
+    for (const p of points) p.color = PALETTE.gold.slice();
+    sparks.length = 0; fireworks.length = 0;
+  }
+
+  function drawAurora() {
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (let k = 0; k < 3; k++) {
+      const grad = ctx.createLinearGradient(0, H * .06, 0, H * .50);
+      grad.addColorStop(0, `rgba(${k === 1 ? '124,211,252' : '110,231,183'},0)`);
+      grad.addColorStop(.45, `rgba(${k === 2 ? '196,181,253' : k === 1 ? '125,211,252' : '110,231,183'},${0.055 + k * .012})`);
+      grad.addColorStop(1, 'rgba(110,231,183,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, H * .05);
+      for (let x = 0; x <= W; x += 24) {
+        const y = H * (.17 + k * .055) + Math.sin(x * .006 + time * .28 + k * 1.7) * H * .045 + Math.cos(x * .011 - time * .19) * 14;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H * .52); ctx.lineTo(0, H * .52); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawReindeer(x, y, s, alpha) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    ctx.strokeStyle = `rgba(8,22,40,${alpha})`; ctx.fillStyle = `rgba(8,22,40,${alpha})`;
+    ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.ellipse(0, -14, 16, 7.5, 0, 0, 6.28); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(12, -18); ctx.lineTo(22, -30); ctx.lineTo(28, -29); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(25, -30); ctx.lineTo(27, -38); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(22, -30); ctx.lineTo(18, -40); ctx.moveTo(20, -35); ctx.lineTo(14, -38); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-13, -10); ctx.lineTo(-15, 2); ctx.moveTo(-6, -9); ctx.lineTo(-7, 2);
+    ctx.moveTo(8, -9); ctx.lineTo(9, 2); ctx.moveTo(14, -10); ctx.lineTo(16, 2);
+    ctx.moveTo(-15, -13); ctx.lineTo(-23, -19); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawBackground() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#05101f'); g.addColorStop(.55, '#0a1e38'); g.addColorStop(1, '#0b243a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const halo = ctx.createRadialGradient(W / 2, baseY - scale * .46, scale * .06, W / 2, baseY - scale * .46, scale * .95);
+    halo.addColorStop(0, 'rgba(245,207,134,.10)'); halo.addColorStop(1, 'rgba(245,207,134,0)');
+    ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
+    drawAurora();
+    for (const s of bgStars) {
+      const a = .22 + .35 * (0.5 + 0.5 * Math.sin(time * 1.4 + s.p));
+      ctx.fillStyle = `rgba(226,238,255,${a})`;
+      ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, 6.28); ctx.fill();
+    }
+    drawReindeer(W * .14, baseY + 8, Math.min(W, H) / 780, .72);
+    drawReindeer(W * .84, baseY + 4, Math.min(W, H) / 920, .55);
+    const sg = ctx.createLinearGradient(0, baseY - 10, 0, H);
+    sg.addColorStop(0, 'rgba(203,225,246,.16)'); sg.addColorStop(.35, 'rgba(146,181,215,.08)'); sg.addColorStop(1, 'rgba(7,20,36,.85)');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.moveTo(0, baseY);
+    ctx.quadraticCurveTo(W * .5, baseY - 14, W, baseY);
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+  }
+
+  function camera() {
+    let dist = 2.6, focusY = 0;
+    if (seq) {
+      const p = clamp((time - seq.start) / seq.duration, 0, 1);
+      if (p < .30) {
+        // 从树脚穿进树心
+        const t = easeOut(p / .30);
+        dist = 2.6 - t * 2.05;
+        focusY = -t * .52;
+      } else if (p < .62) {
+        // 光点聚成树，烟花在头顶绽放
+        const t = (p - .30) / .32;
+        dist = 0.55 + easeOut(t) * 1.15;
+        focusY = -0.52;
+      } else {
+        // 拉远看整棵树
+        const t = easeOut((p - .62) / .38);
+        dist = 1.70 + t * .90;
+        focusY = -0.52 + t * .52;
+      }
+    } else if (galaxyTarget) {
+      dist = 3.0;
+      focusY = -0.36;
+    }
+    return { dist, focusY };
+  }
+
+  function pointTarget(p, cam) {
+    const twinkle = .72 + .28 * Math.sin(time * 2.4 + p.phase);
+    let x = p.bx, y = p.by, z = p.bz;
+    if (seq) {
+      const p2 = clamp((time - seq.start) / seq.duration, 0, 1);
+      const scatter = p2 < .30 ? easeOut(p2 / .30) : p2 < .62 ? 1 - easeOut((p2 - .30) / .32) : 0;
+      x += Math.cos(p.phase) * .28 * scatter;
+      y += Math.sin(p.phase * 1.7) * .20 * scatter;
+      z += Math.sin(p.phase * 2.3) * .30 * scatter;
+    }
+    if (morph > .001) {
+      const gx = Math.cos(p.ga) * p.gr;
+      const gz0 = Math.sin(p.ga) * p.gr;
+      const gy0 = p.gy + (p.gr - .35) * .24;
+      const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const rx = gx * cy - gz0 * sy;
+      const rz = gx * sy + gz0 * cy;
+      const ry = gy0 * cp - rz * sp;
+      x = x + (rx - x) * morph;
+      y = y + (ry - .42 - y) * morph;
+      z = z + (rz - z) * morph;
+    }
+    const pr = project(x, y, z, cam);
+    return { x: pr.x + p.dx, y: pr.y + p.dy, k: pr.k, z, twinkle };
+  }
+
+  function drawTree(cam) {
+    // 雪地倒影先画：把树点镜像到底部，越远越淡
+    ctx.save();
+    for (const p of points) {
+      const t = pointTarget(p, cam);
+      const ry = baseY + (baseY - t.y) * .44;
+      if (ry > H + 20) continue;
+      const fade = clamp(1 - (ry - baseY) / (H - baseY + 1), 0, 1) * .22;
+      ctx.fillStyle = rgba(p.color, fade * t.twinkle);
+      ctx.beginPath(); ctx.arc(t.x + Math.sin(time * 1.5 + p.phase) * 1.6, ry, p.size * 1.1, 0, 6.28); ctx.fill();
+    }
+    ctx.restore();
+
+    // 离屏泛光层：先画进半尺寸 glowCanvas，再一次性柔光合成，避免逐点大半径渐变
+    glowCtx.clearRect(0, 0, W, H);
+    for (const p of points) {
+      const t = pointTarget(p, cam);
+      const a = clamp((.48 + .52 * t.twinkle) * (1 - t.z * .18), .16, 1);
+      const r = p.size * clamp(t.k, .5, 2.4) * (1 + morph * .12);
+      glowCtx.fillStyle = rgba(p.color, a * .55);
+      glowCtx.beginPath(); glowCtx.arc(t.x, t.y, r * 3.2, 0, 6.28); glowCtx.fill();
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.filter = 'blur(7px)';
+    ctx.drawImage(glowCanvas, 0, 0, W, H);
+    ctx.restore();
+
+    // 树身锐利光点
+    for (const p of points) {
+      const t = pointTarget(p, cam);
+      const a = clamp((.48 + .52 * t.twinkle) * (1 - t.z * .18), .16, 1);
+      const r = p.size * clamp(t.k, .5, 2.4) * (1 + morph * .12);
+      ctx.fillStyle = rgba(p.color, a);
+      ctx.beginPath(); ctx.arc(t.x, t.y, r, 0, 6.28); ctx.fill();
+    }
+
+    // 顶星
+    const [starX, starY] = screen(0, -1.02);
+    const starY2 = starY + (starPlaced ? Math.sin(time * 2) * 2 : 0);
+    ctx.save(); ctx.translate(starX, starY2);
+    if (starPlaced) {
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 48);
+      glow.addColorStop(0, 'rgba(255,224,150,.55)'); glow.addColorStop(1, 'rgba(255,224,150,0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, 48, 0, 6.28); ctx.fill();
+    }
+    ctx.rotate(time * (starPlaced ? .35 : .12));
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 === 0 ? 13 : 5.5;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = starPlaced ? '#ffe39c' : 'rgba(245,207,134,.34)';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawGalaxyPull() {
+    if (!pull) return;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(219,233,255,.35)'; ctx.lineWidth = 1;
+    for (const p of points) {
+      if (!p.pulled) continue;
+      const t = pointTarget(p, camera());
+      ctx.beginPath(); ctx.moveTo(pull.x, pull.y); ctx.lineTo(t.x, t.y); ctx.stroke();
+    }
+    const g = ctx.createRadialGradient(pull.x, pull.y, 2, pull.x, pull.y, 46);
+    g.addColorStop(0, 'rgba(219,233,255,.42)'); g.addColorStop(1, 'rgba(219,233,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(pull.x, pull.y, 46, 0, 6.28); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawParticles() {
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.x += s.vx; s.y += s.vy; s.vy += .02; s.life -= .02;
+      if (s.life <= 0) { sparks.splice(i, 1); continue; }
+      ctx.fillStyle = rgba(s.col, s.life * .85);
+      ctx.beginPath(); ctx.arc(s.x, s.y, 1.8 * s.life, 0, 6.28); ctx.fill();
+    }
+    for (let i = fireworks.length - 1; i >= 0; i--) {
+      const f = fireworks[i];
+      f.x += f.vx; f.y += f.vy; f.vy += .035; f.vx *= .985; f.life -= f.decay;
+      if (f.life <= 0) { fireworks.splice(i, 1); continue; }
+      ctx.fillStyle = rgba(f.col, f.life);
+      ctx.beginPath(); ctx.arc(f.x, f.y, 2 * f.life + .5, 0, 6.28); ctx.fill();
+    }
+  }
+
+  function drawSnow() {
+    const count = Math.min(snow.length, Math.round(18 + snowBoost * 46));
+    ctx.save();
+    for (let i = 0; i < count; i++) {
+      const s = snow[i];
+      s.y += s.s * (0.5 + snowBoost * .9);
+      s.x += Math.sin(time * .8 + s.d) * .00025;
+      if (s.y > 1) { s.y = -.02; s.x = Math.random(); }
+      ctx.fillStyle = `rgba(232,241,255,${.16 + snowBoost * .34})`;
+      ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r * (snowBoost > .6 ? 1.15 : 1), 0, 6.28); ctx.fill();
+      if (snowBoost > .8 && i < 10) {
+        ctx.fillStyle = 'rgba(255,224,150,.55)';
+        ctx.beginPath(); ctx.arc(s.x * W + 3, s.y * H - 4, 1.1, 0, 6.28); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function autoplayTick() {
+    if (!autoplay) return;
+    const t = time % 12;
+    if (t < 4.5) {
+      const step = Math.floor(t / 1.1);
+      if (step > autoColorStep && step <= 4) {
+        autoColorStep = step;
+        const key = ['silver', 'pink', 'apricot', 'amber'][step - 1];
+        const [x, y] = screen(rand(-.28, .28), rand(-.82, -.22));
+        paint(x, y, key, true);
+      }
+    } else if (t > 4.5 && t < 4.7 && !starPlaced) {
+      placeStar();
+    } else if (t > 7.4 && galaxyTarget === 0 && seq === null) {
+      setGalaxy(true);
+      snowBoost = 1.2;
+      const [sx, sy] = screen(0, -.48);
+      burst(sx, sy, PALETTE.gold, 50);
+    } else if (t < .2) {
+      reset();
+      snowBoost = 1.2;
+    }
+    if (morph > .8) yaw += .0035;
+  }
+
+  function frame(now) {
+    time = now / 1000;
+    autoplayTick();
+    morph += (galaxyTarget - morph) * .055;
+    if (seq && time - seq.start > seq.duration) seq = null;
+    if (pull) {
+      for (const p of points) {
+        const t = pointTarget(p, camera());
+        const d = Math.hypot(t.x - pull.x, t.y - pull.y);
+        p.pulled = d < 130;
+        if (p.pulled) {
+          p.dx += (pull.x - t.x) * .06; p.dy += (pull.y - t.y) * .06;
+        }
+        p.dx *= .84; p.dy *= .84;
+      }
+    } else {
+      for (const p of points) { p.pulled = false; p.dx *= .84; p.dy *= .84; }
+    }
+
+    ctx.clearRect(0, 0, W, H);
+    drawBackground();
+    const cam = camera();
+    drawTree(cam);
+    drawGalaxyPull();
+    drawParticles();
+    drawSnow();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  return {
+    paint, placeStar, setGalaxy, reset,
+    get galaxy() { return galaxyTarget === 1; },
+    get busy() { return !!seq; },
+    onPointerDown(e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      dragging = true; longPress = false; downAt = performance.now();
+      downX = lastX = x; downY = lastY = y;
+      lastPaintX = x; lastPaintY = y;
+      if (galaxyTarget) {
+        holdTimer = setTimeout(() => {
+          longPress = true; pull = { x, y };
+        }, 420);
+      }
+    },
+    onPointerMove(e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      if (pull) { pull.x = x; pull.y = y; return; }
+      if (!dragging) return;
+      const dx = x - lastX, dy = y - lastY;
+      if (galaxyTarget) {
+        if (Math.hypot(x - downX, y - downY) > 6) {
+          yaw += dx * .006; pitch = clamp(pitch + dy * .004, -.75, .75);
+        }
+      } else if (!seq && Math.hypot(x - lastPaintX, y - lastPaintY) > 12) {
+        const col = getPaintColor();
+        if (col) paint(x, y, col);
+        lastPaintX = x; lastPaintY = y;
+      }
+      lastX = x; lastY = y;
+    },
+    onPointerUp(e, selectedColor, starArmed) {
+      clearTimeout(holdTimer);
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      const moved = Math.hypot(x - downX, y - downY);
+      const short = performance.now() - downAt < 420;
+      const wasPull = !!pull;
+      dragging = false; pull = null;
+      if (wasPull) return 'pulled';
+      if (moved < 8 && short) {
+        if (starArmed) {
+          const [sx, sy] = screen(0, -1.02);
+          if (Math.hypot(x - sx, y - sy) < Math.max(70, scale * .16)) return 'star';
+          return 'star-miss';
+        }
+        if (galaxyTarget) { setGalaxy(false); return 'retract'; }
+        const [tx, ty] = screen(0, -.45);
+        if (Math.hypot(x - tx, y - ty) < scale * .42) {
+          if (selectedColor) { paint(x, y, selectedColor); return 'paint'; }
+          setGalaxy(true); return 'galaxy';
+        }
+      }
+      return '';
+    },
+  };
+}
+</script>
+
+<script>
+(function () {
+  const coreSource = document.getElementById('tree-core').textContent.trim();
+  let selectedColor = 'silver';
+  let starArmed = false;
+  const scene = createScene(document.getElementById('scene'), {
+    getPaintColor: () => selectedColor,
+  });
+  const hint = document.getElementById('hint');
+  const tray = document.getElementById('tray');
+  const starToken = document.getElementById('starToken');
+  const btnGalaxy = document.getElementById('btnGalaxy');
+  const btnReset = document.getElementById('btnReset');
+  const btnDemo = document.getElementById('btnDemo');
+  const demo = document.getElementById('demo');
+  const demoClose = document.getElementById('demoClose');
+  const codeScroll = document.getElementById('codeScroll');
+  let demoController = null;
+  let codeY = 0;
+
+  function say(msg) { hint.textContent = msg; }
+  function clearArmed() {
+    starArmed = false;
+    starToken.style.borderColor = '';
+  }
+
+  function startDrag(e, kind, value) {
+    e.preventDefault();
+    clearArmed();
+    const ghost = document.createElement('div');
+    ghost.className = 'ghost';
+    ghost.style.left = e.clientX + 'px';
+    ghost.style.top = e.clientY + 'px';
+    if (kind === 'swatch') {
+      ghost.style.background = getComputedStyle(e.currentTarget.querySelector('b')).backgroundColor;
+      ghost.style.color = ghost.style.background;
+    } else {
+      ghost.style.background = '#f7d27a';
+      ghost.style.color = '#f7d27a';
+    }
+    document.body.appendChild(ghost);
+    window.__draggingStardust = true;
+    const move = ev => {
+      ghost.style.left = ev.clientX + 'px';
+      ghost.style.top = ev.clientY + 'px';
+      if (kind === 'swatch') {
+        const r = document.getElementById('scene').getBoundingClientRect();
+        if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
+          scene.paint(ev.clientX - r.left, ev.clientY - r.top, value);
+        }
+      }
+    };
+    const up = ev => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      ghost.remove();
+      window.__draggingStardust = false;
+      const r = document.getElementById('scene').getBoundingClientRect();
+      const inside = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+      if (!inside) return;
+      if (kind === 'swatch') {
+        const count = scene.paint(ev.clientX - r.left, ev.clientY - r.top, value);
+        say(count ? '星屑叠上去了，再拖几次颜色会更浓' : '拖到树形附近才能给光点上色');
+      } else {
+        const [sx, sy] = [r.left + r.width / 2, r.top + r.height * .80 - Math.min(r.width * 1.22, r.height * .68) * 1.02];
+        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 90) {
+          scene.placeStar();
+          say('顶星就位，镜头正在穿过树心…');
+        } else {
+          say('把顶星放到树尖上');
+        }
+      }
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  }
+
+  tray.querySelectorAll('.swatch').forEach(el => {
+    el.addEventListener('pointerdown', e => startDrag(e, 'swatch', el.dataset.color));
+    el.addEventListener('click', () => {
+      if (window.__draggingStardust) return;
+      selectedColor = el.dataset.color;
+      tray.querySelectorAll('.swatch').forEach(s => s.dataset.active = String(s === el));
+      say('已选「' + el.textContent.trim() + '」，在树上拖动或轻点也能上色');
+    });
+  });
+
+  starToken.addEventListener('pointerdown', e => startDrag(e, 'star', 'topper'));
+  starToken.addEventListener('click', () => {
+    if (window.__draggingStardust) return;
+    starArmed = !starArmed;
+    starToken.style.borderColor = starArmed ? '#f7d27a' : '';
+    say(starArmed ? '现在轻点树尖，放上顶星' : '已取消放置顶星');
+  });
+
+  const canvas = document.getElementById('scene');
+  canvas.addEventListener('pointerdown', e => scene.onPointerDown(e));
+  canvas.addEventListener('pointermove', e => scene.onPointerMove(e));
+  canvas.addEventListener('pointerup', e => {
+    const r = canvas.getBoundingClientRect();
+    const act = scene.onPointerUp(e, selectedColor, starArmed);
+    if (act === 'star') { scene.placeStar(); clearArmed(); say('顶星就位，镜头正在穿过树心…'); }
+    else if (act === 'star-miss') say('再靠近树尖一点');
+    else if (act === 'galaxy') { btnGalaxy.textContent = '收起银河'; say('拖动旋转银河，长按牵起星光，轻点收回'); }
+    else if (act === 'retract') { btnGalaxy.textContent = '展开银河'; say('已收回树形'); }
+    else if (act === 'pulled') say('松开手，星光会慢慢回到银河');
+    else if (act === 'paint') say('颜色叠加上去了');
+  });
+
+  btnGalaxy.addEventListener('click', () => {
+    const next = !scene.galaxy;
+    scene.setGalaxy(next);
+    btnGalaxy.textContent = next ? '收起银河' : '展开银河';
+    say(next ? '拖动旋转银河，长按牵起星光，轻点收回' : '已收回树形');
+  });
+  btnReset.addEventListener('click', () => {
+    scene.reset(); clearArmed();
+    btnGalaxy.textContent = '展开银河';
+    say('已重置，重新给树叠上颜色吧');
+  });
+
+  // 横版演示：左侧是这段真实源码缓慢上滚，右侧是自动播放的同一套渲染核心
+  codeScroll.textContent = coreSource + '\n\n' + coreSource;
+  function codeTick() {
+    if (!demo.classList.contains('hidden')) {
+      codeY = (codeY + .32) % (codeScroll.scrollHeight / 2 || 1000);
+      codeScroll.style.transform = 'translateY(' + (-codeY) + 'px)';
+    }
+    requestAnimationFrame(codeTick);
+  }
+  requestAnimationFrame(codeTick);
+
+  btnDemo.addEventListener('click', () => {
+    demo.classList.remove('hidden');
+    document.getElementById('hud').style.opacity = '0';
+    document.getElementById('hud').style.pointerEvents = 'none';
+    if (!demoController) demoController = createScene(document.getElementById('demoCanvas'), { autoplay: true });
+  });
+  demoClose.addEventListener('click', () => {
+    demo.classList.add('hidden');
+    document.getElementById('hud').style.opacity = '1';
+    document.getElementById('hud').style.pointerEvents = '';
+  });
+})();
+</script>
+</body>
+</html>
