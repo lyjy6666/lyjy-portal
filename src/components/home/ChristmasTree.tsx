@@ -46,6 +46,20 @@ export default function ChristmasTree() {
 
   return (
     <>
+      <button
+        type="button"
+        className={styles.fab}
+        onClick={() => setOpen(true)}
+        aria-label="打开圣诞树"
+        title="圣诞快乐"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2.5 17.5 10h-2.2l3.7 6H5l3.7-6H6.5L12 2.5Z" fill="currentColor" opacity=".92" />
+          <path d="M10.5 16h3v3.5h-3z" fill="currentColor" opacity=".7" />
+          <circle cx="12" cy="2.5" r="1.5" fill="#fcd34d" />
+        </svg>
+      </button>
+
       {open ? (
         <div
           className={styles.overlay}
