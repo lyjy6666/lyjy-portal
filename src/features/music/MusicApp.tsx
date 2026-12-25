@@ -8,10 +8,16 @@
  * 取地址：本平台不行自动换平台（都在 /api/music/* 里做）。
  *
  * 页面这边管：搜索、播放队列、收藏、歌单、个人主页。收藏和歌单本机存一份；登录后和云端对齐。
+ *
+ * 手机上（useIsPhone，和样式里的断点是同一个条件）整页换成手机 App 的排法：
+ * 搜索框吸顶、只出现在「首页」「搜索」两页；搜什么是一整条三段式开关；平台筛选是结果上面一排可以横着滑的胶囊；
+ * 底下是一块悬浮的「底坞」：迷你播放条 + 五个页签（首页 / 搜索 / 收藏 / 歌单 / 我的），播放队列是点出来的底部面板；
+ * 头像、皮肤、全屏、更新记录都在「我的」里；歌词只在沉浸播放界面里。
+ * 手机上默认是曜石皮肤（见 skin.ts）；一进来会先问一句要不要全屏（手机）、再提醒没登录的先登录（见 EntryPrompts）。
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, Gem, Loader2, Search, Sun, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, Search, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import AccountBar, { AccountGlows } from '@/components/account/AccountBar';
 import { useClearGlow } from '@/components/account/useClearGlow';
@@ -35,7 +41,7 @@ import {
 } from './library';
 import { artistKey, titleKey, trackKey } from '@/lib/music/track';
 import { SOURCE_LABELS, SOURCES, type SourceId, type TrackRef } from '@/lib/music/types';
-import type { UnifiedUser } from '@/lib/unifiedAuth';
+import { clearUnifiedUser, type UnifiedUser } from '@/lib/unifiedAuth';
 import { useMusicPlayer } from './useMusicPlayer';
 import { useLyric } from './useLyric';
 import { useCloudLibrary } from './useCloudLibrary';
@@ -48,10 +54,14 @@ import KindPicker, { kindOf, type SearchKind } from './KindPicker';
 import EntityGrid, { DetailHead } from './EntityGrid';
 import PickCard, { PICK_IDLE, type PickState } from './PickCard';
 import ProfileView from './ProfileView';
-import UpdateFab from './UpdateFab';
-import { SKINS, SKIN_LABELS, applySkin, readSkin, type MusicSkin } from './skin';
-
-type View = 'home' | 'search' | 'queue' | 'favorites' | 'playlists' | 'profile';
+import TabBar, { type PhoneTab, type View } from './TabBar';
+import QueueSheet from './QueueSheet';
+import UpdateFab, { UpdateLog } from './UpdateFab';
+import SkinSwitch from './SkinSwitch';
+import { FavoritesEmpty, FavoritesHero, PlaylistsPhone, SettingsGroup } from './PhoneViews';
+import EntryPrompts, { enterFullscreen, exitFullscreen, useFullscreenState } from './EntryPrompts';
+import { useIsPhone } from './useIsPhone';
+import { applySkin, readSkin, type MusicSkin } from './skin';
 
 /** 搜歌手/专辑的平台数（和服务器 BROWSE_SOURCES 一致） */
 const BROWSE_SOURCES = 4;
@@ -62,30 +72,6 @@ const SOURCE_OPTIONS: Array<{ value: SearchSource; label: string }> = [
   { value: 'all', label: '全部' },
   ...SOURCES.map((source) => ({ value: source as SearchSource, label: SOURCE_LABELS[source] })),
 ];
-
-/** 标题栏右边的皮肤切换：天光（浅）/ 曜石（深） */
-function SkinSwitch({ skin, onChange }: { skin: MusicSkin; onChange: (skin: MusicSkin) => void }) {
-  const index = Math.max(0, SKINS.indexOf(skin));
-  return (
-    <div className="cl-acc-seg cl-music-skin" style={{ '--seg-count': SKINS.length } as CSSProperties} role="group" aria-label="皮肤">
-      <span className="cl-acc-seg-thumb" style={{ transform: `translateX(${index * 100}%)` }} aria-hidden />
-      {SKINS.map((id) => (
-        <button
-          key={id}
-          type="button"
-          className="cl-acc-seg-btn"
-          data-active={skin === id}
-          aria-pressed={skin === id}
-          title={id === 'clear' ? '天光：浅色的澄澈玻璃' : '曜石：曜石深黑 + 银月冷白 + 电光紫罗兰'}
-          onClick={() => onChange(id)}
-        >
-          {id === 'clear' ? <Sun size={13} aria-hidden /> : <Gem size={13} aria-hidden />}
-          <span>{SKIN_LABELS[id]}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** 标题栏右边的「我的音乐主页」：没登录是一个登录键 */
 function ProfileEntry({ user, onOpen }: { user: UnifiedUser | null; onOpen: () => void }) {
@@ -114,9 +100,27 @@ export default function MusicApp({ initialView = 'home' }: MusicAppProps) {
   useClearGlow();
   const player = useMusicPlayer();
   const lyric = useLyric(player.current);
+  const phone = useIsPhone();
   const [view, setView] = useState<View>(initialView);
   const [openPlaylist, setOpenPlaylist] = useState<string | null>(null);
   const [immersive, setImmersive] = useState(false);
+  // 手机上：播放队列面板、更新记录面板开着没有；现在是不是全屏
+  const [queueOpen, setQueueOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
+  const fullscreen = useFullscreenState();
+  const hasTrack = Boolean(player.current);
+
+  // 手机上提醒条放在底坞上方（不然会盖住顶上的标题栏）：底坞有多高 —— 有没有歌在放不一样 ——
+  // 写到 <html> 上，给全站共用的那条提醒条读（见 SiteToaster）
+  useEffect(() => {
+    if (!phone) return;
+    const root = document.documentElement;
+    // 底坞离屏幕底边 10px、页签那一行 58px，有歌在放再加一条迷你播放条 61px，提醒条和底坞之间留 12px
+    root.style.setProperty('--lyjy-toast-bottom', `calc(${hasTrack ? 141 : 80}px + env(safe-area-inset-bottom, 0px))`);
+    return () => {
+      root.style.removeProperty('--lyjy-toast-bottom');
+    };
+  }, [phone, hasTrack]);
 
   // 皮肤：样式在页面脚本跑之前就已经跟着 <html data-music-skin> 走了，这里只是把开关本身对上
   const [skin, setSkin] = useState<MusicSkin>('clear');
@@ -177,12 +181,14 @@ export default function MusicApp({ initialView = 'home' }: MusicAppProps) {
     }
   }, []);
 
-  const handleCreatePlaylist = useCallback((name: string) => {
+  const createPlaylistChecked = useCallback((name: string): boolean => {
     try {
       setLibrary(createPlaylist(library, name));
       toast(`已新建「${name}」`);
+      return true;
     } catch (error) {
       toast.error(error instanceof Error ? error.message : '新建歌单失败');
+      return false;
     }
   }, [library]);
 
@@ -194,6 +200,7 @@ export default function MusicApp({ initialView = 'home' }: MusicAppProps) {
 
   /* ---------------------------------------------------------------- 搜索 */
 
+  const inputRef = useRef<HTMLInputElement>(null);
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<SearchKind>('song');
@@ -449,123 +456,198 @@ export default function MusicApp({ initialView = 'home' }: MusicAppProps) {
     { id: 'playlists', label: '歌单', count: library.playlists.length },
   ];
 
+  /** 手机上点底下的页签。换一页就从顶上开始看；刚点开「搜索」还没搜过，光标直接放进搜索框 */
+  const selectTab = useCallback((tab: PhoneTab) => {
+    setView(tab);
+    setOpenPlaylist(null);
+    window.scrollTo({ top: 0, behavior: tab === view ? 'smooth' : 'auto' });
+    if (tab === 'search' && !query.trim()) inputRef.current?.focus();
+  }, [query, view]);
+
+  // 电脑上调到了「播放队列」那一页，窗口又缩到手机那么窄：手机上队列是面板，回到搜索这一页
+  useEffect(() => {
+    if (phone && view === 'queue') setView('search');
+  }, [phone, view]);
+
+  // 从手机变回电脑：手机上才有的面板、弹窗都关掉
+  useEffect(() => {
+    if (!phone) {
+      setQueueOpen(false);
+      setLogOpen(false);
+    }
+  }, [phone]);
+
+  const closeImmersive = () => {
+    setImmersive(false);
+    setQueueOpen(false);
+  };
+  const openQueue = useCallback(() => setQueueOpen(true), []);
+
   const activeIndex = SOURCE_OPTIONS.findIndex((option) => option.value === source);
   const searching = view === 'search' && loading;
   const hasQuery = Boolean(query.trim());
+  // 手机上搜索框只在「首页」「搜索」两页；搜歌的平台筛选只在看结果的时候（或者首页上真的筛过）才露出来
+  const showSearch = !phone || view === 'home' || view === 'search';
+  const showSourceChips = kind === 'song' && (view === 'search' ? hasQuery : view === 'home' && source !== 'all');
   const entityNoun = kind === 'artist' ? '位歌手' : '张专辑';
   const loginHref = '/login?next=%2Fmusic%2Fprofile';
 
+  /** 退出登录：和全站别的页面用的是同一个（清掉统一登录态，各站都会知道）。收藏和歌单会换回这台设备自己那一份 */
+  const logout = () => {
+    clearUnifiedUser();
+    toast.success('已退出登录');
+  };
+
   return (
-    <main className="cl-acc-desk cl-music-desk" data-cl-account data-cl-music>
+    // data-mini：手机上迷你播放条在不在，在的话页面底下多留一条的高度
+    <main className="cl-acc-desk cl-music-desk" data-cl-account data-cl-music data-mini={phone && player.current ? 'true' : undefined}>
       <AccountGlows />
       <div className="cl-acc-window cl-music-window">
+        {/* 手机上标题栏只留名字和返回：头像、皮肤都在底下的「我的」页里 */}
         <AccountBar
           title="LYJY 音乐"
-          back={{ href: '/', label: '返回首页' }}
+          back={{ href: '/', label: phone ? '返回' : '返回首页' }}
           end={
-            <>
-              {cloud.ready ? <ProfileEntry user={cloud.user} onOpen={() => setView('profile')} /> : null}
-              <SkinSwitch skin={skin} onChange={changeSkin} />
-            </>
+            phone ? undefined : (
+              <>
+                {cloud.ready ? <ProfileEntry user={cloud.user} onOpen={() => setView('profile')} /> : null}
+                <SkinSwitch skin={skin} onChange={changeSkin} />
+              </>
+            )
           }
         />
 
         <div className="cl-music-body">
-          <div className={`cl-music-top${kind === 'song' ? '' : ' cl-music-top--browse'}`}>
-            <form
-              className="cl-music-search"
-              role="search"
-              onSubmit={(event) => {
-                event.preventDefault();
-                submit();
-              }}
-            >
-              <div className="cl-acc-input cl-music-search-input">
-                <KindPicker kind={kind} onChange={changeKind} />
-                <input
-                  value={input}
-                  maxLength={60}
-                  placeholder={kindOf(kind).placeholder}
-                  aria-label={kindOf(kind).placeholder}
-                  enterKeyHint="search"
-                  autoComplete="off"
-                  onChange={(event) => setInput(event.target.value)}
-                />
-                {input ? (
-                  <button
-                    type="button"
-                    className="cl-music-clear"
-                    aria-label="清空"
-                    onClick={() => {
-                      setInput('');
-                      document.querySelector<HTMLInputElement>('.cl-music-search-input input')?.focus();
-                    }}
-                  >
-                    <X size={14} />
-                  </button>
-                ) : null}
-              </div>
-              <button type="submit" className="cl-acc-btn cl-acc-btn--primary cl-acc-btn--slot" disabled={searching}>
-                {searching ? <Loader2 size={16} className="cl-music-spin" /> : null}
-                搜索
-              </button>
-            </form>
-
-            {kind === 'song' ? (
-              <div className="cl-acc-seg cl-music-seg" style={{ '--seg-count': SOURCE_OPTIONS.length } as CSSProperties}>
-                <span className="cl-acc-seg-thumb" style={{ transform: `translateX(${activeIndex * 100}%)` }} aria-hidden />
-                {SOURCE_OPTIONS.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    className="cl-acc-seg-btn"
-                    data-active={source === option.value}
-                    aria-pressed={source === option.value}
-                    onClick={() => changeSource(option.value)}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-
-          <nav className="cl-music-tabs" aria-label="视图">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                className="cl-music-tab"
-                data-active={view === tab.id}
-                aria-current={view === tab.id ? 'page' : undefined}
-                onClick={() => {
-                  setView(tab.id);
-                  if (tab.id !== 'playlists') setOpenPlaylist(null);
+          {/* 手机上搜索框只在「首页」「搜索」两页，别的地方把位置让给内容 */}
+          {showSearch ? (
+            <div className={`cl-music-top${kind === 'song' ? '' : ' cl-music-top--browse'}`}>
+              <form
+                className="cl-music-search"
+                role="search"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  submit();
                 }}
               >
-                {tab.label}
-                {tab.count !== undefined && tab.count > 0 ? <span className="cl-music-tab-count">{tab.count}</span> : null}
-              </button>
-            ))}
-            {view === 'profile' ? <span className="cl-music-tabs-here">个人主页</span> : null}
-            <span className="cl-music-tabs-end">
-              {view === 'queue' && player.queue.length > 1 ? (
-                <button type="button" className="cl-acc-btn cl-acc-btn--sm cl-acc-btn--ghost" onClick={player.clearQueue}>
-                  清空队列
+                <div className="cl-acc-input cl-music-search-input">
+                  {/* 手机上「搜什么」不在框里挤着，是框下面一整条开关；框左边放个放大镜 */}
+                  {phone ? <Search size={17} className="cl-music-search-icon" aria-hidden /> : <KindPicker kind={kind} onChange={changeKind} />}
+                  <input
+                    ref={inputRef}
+                    value={input}
+                    maxLength={60}
+                    placeholder={kindOf(kind).placeholder}
+                    aria-label={kindOf(kind).placeholder}
+                    enterKeyHint="search"
+                    autoComplete="off"
+                    onChange={(event) => setInput(event.target.value)}
+                  />
+                  {input ? (
+                    <button
+                      type="button"
+                      className="cl-music-clear"
+                      aria-label="清空"
+                      onClick={() => {
+                        setInput('');
+                        inputRef.current?.focus();
+                      }}
+                    >
+                      <X size={14} />
+                    </button>
+                  ) : null}
+                </div>
+                {/* 手机上搜索键只留一个放大镜，把宽度让给输入的地方（键盘上的「搜索」键也能提交） */}
+                <button
+                  type="submit"
+                  className={`cl-acc-btn cl-acc-btn--primary cl-acc-btn--slot${phone ? ' cl-music-search-go' : ''}`}
+                  disabled={searching}
+                  aria-label={phone ? '搜索' : undefined}
+                >
+                  {searching ? <Loader2 size={16} className="cl-music-spin" /> : null}
+                  {phone ? <Search size={18} aria-hidden /> : null}
+                  {phone ? null : '搜索'}
                 </button>
+                {phone ? <KindPicker kind={kind} onChange={changeKind} /> : null}
+              </form>
+
+              {/* 电脑上平台是一条分段滑块；手机上挪到结果上面，是一排能横着滑的胶囊 */}
+              {!phone && kind === 'song' ? (
+                <div className="cl-acc-seg cl-music-seg" style={{ '--seg-count': SOURCE_OPTIONS.length } as CSSProperties}>
+                  <span className="cl-acc-seg-thumb" style={{ transform: `translateX(${activeIndex * 100}%)` }} aria-hidden />
+                  {SOURCE_OPTIONS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      className="cl-acc-seg-btn"
+                      data-active={source === option.value}
+                      aria-pressed={source === option.value}
+                      onClick={() => changeSource(option.value)}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
               ) : null}
-            </span>
+            </div>
+          ) : null}
+
+          {/* 电脑上是一排横着的标签；手机上是底下那五个页签（见 TabBar） */}
+          {phone ? null : (
+            <nav className="cl-music-tabs" aria-label="视图">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  className="cl-music-tab"
+                  data-active={view === tab.id}
+                  aria-current={view === tab.id ? 'page' : undefined}
+                  onClick={() => {
+                    setView(tab.id);
+                    if (tab.id !== 'playlists') setOpenPlaylist(null);
+                  }}
+                >
+                  {tab.label}
+                  {tab.count !== undefined && tab.count > 0 ? <span className="cl-music-tab-count">{tab.count}</span> : null}
+                </button>
+              ))}
+              {view === 'profile' ? <span className="cl-music-tabs-here">个人主页</span> : null}
+              <span className="cl-music-tabs-end">
+                {view === 'queue' && player.queue.length > 1 ? (
+                  <button type="button" className="cl-acc-btn cl-acc-btn--sm cl-acc-btn--ghost" onClick={player.clearQueue}>
+                    清空队列
+                  </button>
+                ) : null}
+              </span>
           </nav>
+          )}
 
           <div className="cl-music-main">
             <section className="cl-acc-card cl-music-listcard" aria-label={tabs.find((tab) => tab.id === view)?.label ?? '个人主页'}>
+              {phone && showSourceChips ? (
+                <div className="cl-music-sourcechips" role="group" aria-label="从哪些平台找">
+                  {SOURCE_OPTIONS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      className="cl-music-sourcechip"
+                      data-active={source === option.value}
+                      aria-pressed={source === option.value}
+                      onClick={() => changeSource(option.value)}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               {view === 'home' || (view === 'search' && !hasQuery) ? (
                 <div className="cl-music-intro">
                   <p className="cl-acc-eyebrow">LYJY MUSIC</p>
                   <h1 className="cl-acc-title cl-music-intro-title">搜一首歌，五个平台一起找</h1>
                   <p className="cl-acc-text">
                     {SOURCES.map((item) => SOURCE_LABELS[item]).join('、')}一起搜，同一首歌合成一条，哪个平台能放就自动从哪个平台放。
-                    搜索框左边可以换成搜歌手、搜专辑；结果太杂的时候，AI 会把最像你要的那条框出来放在最前面。
+                    {phone
+                      ? '结果太杂的时候，AI 会把最像你要的那条框出来放在最前面。'
+                      : '搜索框左边可以换成搜歌手、搜专辑；结果太杂的时候，AI 会把最像你要的那条框出来放在最前面。'}
                   </p>
                   {hot.length ? (
                     <div className="cl-music-hot">
@@ -704,32 +786,56 @@ export default function MusicApp({ initialView = 'home' }: MusicAppProps) {
               ) : null}
 
               {view === 'favorites' ? (
-                <>
-                  {cloud.ready && !cloud.user ? (
-                    <div className="cl-music-loginhint">
-                      <span>登录之后，收藏会同步到云端，换一台设备也在。</span>
-                      <Link href={loginHref} className="cl-acc-link">
-                        去登录
+                phone ? (
+                  <>
+                    <FavoritesHero
+                      rows={favoriteRows}
+                      synced={Boolean(cloud.user)}
+                      onPlayAll={() => { if (favoriteRows[0]) playRow(favoriteRows[0], favoriteRows); }}
+                    />
+                    {cloud.ready && !cloud.user ? (
+                      <Link href={loginHref} className="cl-music-loginhint cl-music-loginhint--row">
+                        <span>登录之后，收藏会同步到云端，换一台手机也在。</span>
+                        <ChevronRight size={16} aria-hidden />
                       </Link>
-                    </div>
-                  ) : null}
-                  <TrackList
-                    {...listProps}
-                    rows={favoriteRows}
-                    onPlay={(row, from) => playRow(row, favoriteRows, from)}
-                    empty="还没有收藏。搜到喜欢的歌，点行尾的红心。"
-                  />
-                </>
+                    ) : null}
+                    {favoriteRows.length ? (
+                      <TrackList {...listProps} rows={favoriteRows} onPlay={(row, from) => playRow(row, favoriteRows, from)} />
+                    ) : (
+                      <FavoritesEmpty onSearch={() => selectTab('search')} />
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {cloud.ready && !cloud.user ? (
+                      <div className="cl-music-loginhint">
+                        <span>登录之后，收藏会同步到云端，换一台设备也在。</span>
+                        <Link href={loginHref} className="cl-acc-link">
+                          去登录
+                        </Link>
+                      </div>
+                    ) : null}
+                    <TrackList
+                      {...listProps}
+                      rows={favoriteRows}
+                      onPlay={(row, from) => playRow(row, favoriteRows, from)}
+                      empty="还没有收藏。搜到喜欢的歌，点行尾的红心。"
+                    />
+                  </>
+                )
               ) : null}
-
               {view === 'playlists' && !opened ? (
-                <PlaylistsHome
-                  playlists={library.playlists}
-                  loggedIn={Boolean(cloud.user)}
-                  onCreate={handleCreatePlaylist}
-                  onOpen={setOpenPlaylist}
-                  onDelete={handleDeletePlaylist}
-                />
+                phone ? (
+                  <PlaylistsPhone playlists={library.playlists} onOpen={setOpenPlaylist} onCreate={createPlaylistChecked} />
+                ) : (
+                  <PlaylistsHome
+                    playlists={library.playlists}
+                    loggedIn={Boolean(cloud.user)}
+                    onCreate={(name) => { createPlaylistChecked(name); }}
+                    onOpen={setOpenPlaylist}
+                    onDelete={handleDeletePlaylist}
+                  />
+                )
               ) : null}
 
               {view === 'playlists' && opened ? (
@@ -749,13 +855,22 @@ export default function MusicApp({ initialView = 'home' }: MusicAppProps) {
                         播放全部
                       </button>
                     ) : null}
+                    {phone ? (
+                      <button
+                        type="button"
+                        className="cl-acc-btn cl-acc-btn--sm cl-acc-btn--ghost cl-music-pl-del"
+                        onClick={() => handleDeletePlaylist(opened.id)}
+                      >
+                        <Trash2 size={14} /> 删除歌单
+                      </button>
+                    ) : null}
                   </div>
                   <TrackList
                     {...listProps}
                     rows={playlistRows}
                     onPlay={(row, from) => playRow(row, playlistRows, from)}
                     onRemove={(track) => setLibrary(removeFromPlaylist(library, opened.id, trackKey(track)))}
-                    empty="这个歌单还是空的。去搜歌，点行尾的「加入歌单」。"
+                    empty={phone ? '这个歌单还是空的。去搜歌，点行尾的「更多」，里面可以加入歌单。' : '这个歌单还是空的。去搜歌，点行尾的「加入歌单」。'}
                   />
                 </>
               ) : null}
@@ -780,30 +895,75 @@ export default function MusicApp({ initialView = 'home' }: MusicAppProps) {
                     setOpenPlaylist(id);
                     setView('playlists');
                   }}
-                  onBrowse={() => setView('search')}
+                  onBrowse={() => selectTab('search')}
+                  compact={phone}
+                  onLogout={phone ? undefined : logout}
+                />
+              ) : null}
+
+              {view === 'profile' && phone ? (
+                // 电脑上这几样在标题栏和右下角；手机上那两个位置是底坞的，挪到这里
+                <SettingsGroup
+                  skin={skin}
+                  onSkin={changeSkin}
+                  fullscreen={fullscreen}
+                  onFullscreen={() => void (fullscreen ? exitFullscreen() : enterFullscreen())}
+                  onLog={() => setLogOpen(true)}
+                  onLogout={cloud.user ? logout : undefined}
                 />
               ) : null}
             </section>
 
-            <LyricsPanel
-              status={lyric.status}
-              lines={lyric.lines}
-              label={lyric.label}
-              hasTrack={Boolean(player.current)}
-              time={player.time}
-              onSeek={player.seek}
-            />
+            {/* 手机上歌词只在沉浸播放界面里，这一页不放 */}
+            {phone ? null : (
+              <LyricsPanel
+                status={lyric.status}
+                lines={lyric.lines}
+                label={lyric.label}
+                hasTrack={Boolean(player.current)}
+                time={player.time}
+                onSeek={player.seek}
+              />
+            )}
           </div>
         </div>
       </div>
 
-      <UpdateFab />
+      {phone ? <UpdateLog open={logOpen} onClose={() => setLogOpen(false)} /> : <UpdateFab />}
 
-      <PlayerBar
-        player={player}
-        favorite={player.current ? isFavorite(library, player.current) : false}
-        onToggleFavorite={(track) => flipFavorite(track, library)}
-        onOpenImmersive={() => setImmersive(true)}
+      {/* 手机上：迷你播放条和页签合成一块悬浮在底下的「底坞」；电脑上还是贴底的那一条玻璃 */}
+      {phone ? (
+        <div className="cl-music-dock">
+          <PlayerBar
+            player={player}
+            favorite={player.current ? isFavorite(library, player.current) : false}
+            onToggleFavorite={(track) => flipFavorite(track, library)}
+            onOpenImmersive={() => setImmersive(true)}
+            onOpenQueue={openQueue}
+          />
+          <TabBar view={view} favorites={library.favorites.length} playlists={library.playlists.length} onSelect={selectTab} />
+        </div>
+      ) : (
+        <PlayerBar
+          player={player}
+          favorite={player.current ? isFavorite(library, player.current) : false}
+          onToggleFavorite={(track) => flipFavorite(track, library)}
+          onOpenImmersive={() => setImmersive(true)}
+        />
+      )}
+
+      {/* 一进页面要问的两句：手机上先问要不要全屏，然后没登录的提醒先登录；电脑上只有后面这句 */}
+      <EntryPrompts phone={phone} loggedIn={cloud.ready ? Boolean(cloud.user) : null} loginHref="/login?next=%2Fmusic" />
+      <QueueSheet
+        open={phone && queueOpen}
+        rows={queueRows}
+        currentKey={player.currentKey}
+        playing={player.playing}
+        status={player.status}
+        onPlay={(row) => playRow(row, queueRows)}
+        onRemove={(track) => player.removeTracks([trackKey(track)])}
+        onClear={player.clearQueue}
+        onClose={() => setQueueOpen(false)}
       />
 
       {immersive && player.current ? (
@@ -812,7 +972,8 @@ export default function MusicApp({ initialView = 'home' }: MusicAppProps) {
           lyric={lyric}
           favorite={isFavorite(library, player.current)}
           onToggleFavorite={(track) => flipFavorite(track, library)}
-          onClose={() => setImmersive(false)}
+          onClose={closeImmersive}
+          onOpenQueue={phone ? openQueue : undefined}
         />
       ) : null}
     </main>

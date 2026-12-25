@@ -80,6 +80,13 @@
   --mus-veil: rgba(11, 11, 16, 0.72);
   --mus-hub: #1b1b24;
   --mus-disc: #07070a;
+  /* 手机上：吸顶的搜索区、悬浮的底坞、底部面板 */
+  --mus-sticky: rgba(17, 17, 23, 0.82);
+  --mus-dockbar: rgba(27, 27, 37, 0.86);
+  --mus-dock-line: rgba(238, 240, 247, 0.1);
+  --mus-dock-hi: rgba(255, 255, 255, 0.08);
+  --mus-dock-shadow: rgba(0, 0, 0, 0.75);
+  --mus-sheet: rgba(24, 24, 32, 0.98);
 }
 
 /* ---------- 桌面与窗口 */
@@ -214,7 +221,25 @@
     background-color: #1a1a22;
   }
 
+  :root[data-music-skin='obsidian'] [data-cl-music] .cl-music-top,
+  :root[data-music-skin='obsidian'] [data-cl-music] .cl-music-tabbar,
+  :root[data-music-skin='obsidian'] [data-cl-music] .cl-music-mini,
+  :root[data-music-skin='obsidian'] [data-cl-music] .cl-music-sheet {
+    background-color: #1a1a22;
+  }
+
   :root[data-music-skin='obsidian'] [data-cl-music] .cl-acc-btn--primary {
     background-color: var(--acc-accent);
+  }
+}
+
+/* ---------- 手机（条件见 phone.ts）：窗口直接坐在桌面上，顶上透出一点紫罗兰的光 */
+@media (max-width: 639px), (max-height: 480px) and (pointer: coarse) {
+  :root[data-music-skin='obsidian'] [data-cl-music].cl-acc-desk {
+    background-image: radial-gradient(120% 55% at 50% -12%, rgba(143, 107, 255, 0.2) 0%, transparent 62%);
+  }
+
+  :root[data-music-skin='obsidian'] [data-cl-music] .cl-music-window {
+    background: transparent;
   }
 }

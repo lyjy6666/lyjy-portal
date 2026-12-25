@@ -1,14 +1,18 @@
 'use client';
 
 /**
- * 播放条：贴在窗口底部的一块液态玻璃。左边是这首歌，中间是控制和进度，右边是音量和音质。
- * 点左边的封面进沉浸播放界面。
+ * 播放条。
+ * 电脑上：贴在窗口底部的一块液态玻璃，左边是这首歌，中间是控制和进度，右边是音量和音质。
+ * 手机上：贴在页签栏上面的迷你播放条 —— 封面和歌名（点一下进沉浸播放）、播放、下一首、队列。
+ * 音量是手机系统自己的，音质和收藏都在沉浸播放界面里，这里不放。
  */
-import { Heart, Repeat, Repeat1, SkipBack, SkipForward, Shuffle } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import { Heart, ListMusic, Music2, Repeat, Repeat1, SkipBack, SkipForward, Shuffle } from 'lucide-react';
 import { PlayButton, SeekBar, VolumeControl } from './Controls';
 import { SOURCE_LABELS, type TrackRef } from '@/lib/music/types';
 import type { MusicPlayer, RepeatMode } from './useMusicPlayer';
 import QualityMenu from './QualityMenu';
+import { useIsPhone } from './useIsPhone';
 
 const REPEAT_HINT: Record<RepeatMode, string> = {
   off: '不循环（点一下变成列表循环）',
@@ -22,9 +26,12 @@ interface PlayerBarProps {
   onToggleFavorite: (track: TrackRef) => void;
   /** 点封面：进沉浸播放界面 */
   onOpenImmersive: () => void;
+  /** 手机上点「队列」：升上播放队列面板 */
+  onOpenQueue?: () => void;
 }
 
-export default function PlayerBar({ player, favorite, onToggleFavorite, onOpenImmersive }: PlayerBarProps) {
+export default function PlayerBar({ player, favorite, onToggleFavorite, onOpenImmersive, onOpenQueue }: PlayerBarProps) {
+  const phone = useIsPhone();
   const { current } = player;
   if (!current) return null;
 
@@ -35,6 +42,47 @@ export default function PlayerBar({ player, favorite, onToggleFavorite, onOpenIm
   ]
     .filter(Boolean)
     .join(' · ');
+
+  if (phone) {
+    const total = player.duration || current.duration || 0;
+    const played = total > 0 ? Math.min(100, (player.time / total) * 100) : 0;
+    // 出错、或者「这首歌只给得出 128k」这类提示，先占着歌手那一行
+    const sub = player.error ? (
+      <span className="cl-music-player-error">{player.error}</span>
+    ) : player.notice ? (
+      <span className="cl-music-player-notice">{player.notice}</span>
+    ) : (
+      <>
+        {current.artist}
+        {player.status === 'ready' ? <i className="cl-music-player-chip">{chip}</i> : null}
+      </>
+    );
+    return (
+      <div className="cl-music-mini" role="region" aria-label="播放器">
+        <span className="cl-music-mini-line" style={{ '--pct': `${played}%` } as CSSProperties} aria-hidden />
+        <button type="button" className="cl-music-mini-open" onClick={onOpenImmersive} aria-label="展开播放器" title="展开播放器">
+          <span className="cl-music-mini-cover" aria-hidden>
+            {current.cover ? <img src={current.cover} alt="" referrerPolicy="no-referrer" /> : <Music2 size={18} />}
+          </span>
+          <span className="cl-music-player-text">
+            <span className="cl-music-player-title">
+              <strong title={current.title}>{current.title}</strong>
+            </span>
+            <span className="cl-music-player-sub">{sub}</span>
+          </span>
+        </button>
+        <PlayButton player={player} />
+        <button type="button" className="cl-music-ctl" aria-label="下一首" title="下一首" onClick={() => player.next()}>
+          <SkipForward size={20} fill="currentColor" />
+        </button>
+        {onOpenQueue ? (
+          <button type="button" className="cl-music-ctl" aria-label="播放队列" title="播放队列" onClick={onOpenQueue}>
+            <ListMusic size={20} />
+          </button>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className="cl-music-player" role="region" aria-label="播放器">

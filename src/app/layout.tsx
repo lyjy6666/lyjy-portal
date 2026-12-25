@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { Toaster } from 'sonner';
 import AnniversarySplash from '@/components/home/AnniversarySplash';
+import SiteToaster from '@/components/SiteToaster';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -48,7 +48,8 @@ export default function RootLayout({
         {children}
         {/* 500 天全屏提醒：挂在根布局，进任何页面都会弹 */}
         <AnniversarySplash />
-        <Toaster position="top-center" richColors closeButton />
+        {/* 全站的提醒条：默认在最上面；音乐页的手机版上在底坞上方（见 SiteToaster） */}
+        <SiteToaster />
       </body>
     </html>
   );

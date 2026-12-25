@@ -1,13 +1,12 @@
 'use client';
 
 /**
- * 搜什么：歌曲 / 歌手 / 专辑。放在搜索框左边，点一下展开三项。
- * 选「歌手」「专辑」时搜的是人和唱片，点进去是热门歌曲 / 整张曲目。
- * 电脑上下拉在原地；手机上改成从屏幕底部升上来的面板。
+ * 搜什么：歌曲 / 歌手 / 专辑。选「歌手」「专辑」时搜的是人和唱片，点进去是热门歌曲 / 整张曲目。
+ * 电脑上：搜索框左边的一小块，点一下原地往下展开三项。
+ * 手机上：搜索框下面一整条三段式开关，三个选项一眼都看得到，不用点开再选。
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Check, ChevronDown, Disc3, Music2, UserRound } from 'lucide-react';
-import BottomSheet from './BottomSheet';
 import { useIsPhone } from './useIsPhone';
 
 export type SearchKind = 'song' | 'artist' | 'album';
@@ -60,8 +59,7 @@ export default function KindPicker({ kind, onChange }: { kind: SearchKind; onCha
   const current = kindOf(kind);
 
   useEffect(() => {
-    // 手机上的面板自己管关闭
-    if (!open || phone) return;
+    if (!open) return;
     const close = (event: MouseEvent) => {
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
     };
@@ -74,12 +72,40 @@ export default function KindPicker({ kind, onChange }: { kind: SearchKind; onCha
       document.removeEventListener('mousedown', close);
       document.removeEventListener('keydown', onKey);
     };
-  }, [open, phone]);
+  }, [open]);
 
   const pick = (next: SearchKind) => {
     setOpen(false);
     onChange(next);
   };
+
+  if (phone) {
+    const index = Math.max(0, KIND_OPTIONS.findIndex((option) => option.id === kind));
+    return (
+      <div
+        className="cl-acc-seg cl-music-kindseg"
+        style={{ '--seg-count': KIND_OPTIONS.length } as CSSProperties}
+        role="tablist"
+        aria-label="搜索类型"
+      >
+        <span className="cl-acc-seg-thumb" style={{ transform: `translateX(${index * 100}%)` }} aria-hidden />
+        {KIND_OPTIONS.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            role="tab"
+            className="cl-acc-seg-btn"
+            aria-selected={kind === option.id}
+            data-active={kind === option.id}
+            onClick={() => pick(option.id)}
+          >
+            {ICONS[option.id]}
+            <span>{option.label}</span>
+          </button>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <span className="cl-music-kind" ref={rootRef}>
@@ -96,16 +122,11 @@ export default function KindPicker({ kind, onChange }: { kind: SearchKind; onCha
         {current.label}
         <ChevronDown size={13} className="cl-music-kind-caret" aria-hidden />
       </button>
-      {open && !phone ? (
+      {open ? (
         <span className="cl-music-menu cl-music-kind-menu" role="listbox" aria-label="搜索类型">
           <KindOptions kind={kind} onPick={pick} />
         </span>
       ) : null}
-      <BottomSheet open={open && phone} title="搜什么" onClose={() => setOpen(false)}>
-        <div role="listbox" aria-label="搜索类型">
-          <KindOptions kind={kind} onPick={pick} />
-        </div>
-      </BottomSheet>
     </span>
   );
 }

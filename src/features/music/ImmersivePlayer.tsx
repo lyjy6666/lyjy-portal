@@ -4,9 +4,12 @@
  * 沉浸播放界面：点播放条的封面进来，铺满整个窗口。
  * 背景是这张封面模糊开的一团颜色；左边是放着的时候缓缓转的唱片，右边是跟着走的歌词，
  * 底下是进度、控制和音量音质。左上角或 Esc 收起，回到原来的页面。
+ *
+ * 手机上：唱片在上、歌词在下，一列排下来；音量是系统的所以不放，音质和队列另起一行放在控制键下面；
+ * 整个界面往下拖（超过一截）就收起。
  */
-import { useEffect, useRef } from 'react';
-import { ChevronDown, Heart, Repeat, Repeat1, SkipBack, SkipForward, Shuffle } from 'lucide-react';
+import { useCallback, useEffect, useRef } from 'react';
+import { ChevronDown, Heart, ListMusic, Repeat, Repeat1, SkipBack, SkipForward, Shuffle } from 'lucide-react';
 import { SOURCE_LABELS, type TrackRef } from '@/lib/music/types';
 import { PlayButton, SeekBar, VolumeControl } from './Controls';
 import QualityMenu from './QualityMenu';
@@ -14,6 +17,8 @@ import LyricsPanel from './LyricsPanel';
 import type { LyricLine } from '@/lib/music/lrc';
 import type { LyricStatus } from './useLyric';
 import type { MusicPlayer, RepeatMode } from './useMusicPlayer';
+import { useIsPhone } from './useIsPhone';
+import { useSwipeDown } from './useSwipeDown';
 
 const REPEAT_HINT: Record<RepeatMode, string> = {
   off: '不循环（点一下变成列表循环）',
@@ -29,10 +34,13 @@ interface ImmersivePlayerProps {
   favorite: boolean;
   onToggleFavorite: (track: TrackRef) => void;
   onClose: () => void;
+  /** 手机上点「队列」：升上播放队列面板 */
+  onOpenQueue?: () => void;
 }
 
-export default function ImmersivePlayer({ player, lyric, favorite, onToggleFavorite, onClose }: ImmersivePlayerProps) {
+export default function ImmersivePlayer({ player, lyric, favorite, onToggleFavorite, onClose, onOpenQueue }: ImmersivePlayerProps) {
   const { current } = player;
+  const phone = useIsPhone();
   const rootRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
@@ -76,6 +84,28 @@ export default function ImmersivePlayer({ player, lyric, favorite, onToggleFavor
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // 往下拖：整个界面跟手往下走、越来越透；没拖过线就弹回原位
+  const onDrag = useCallback((distance: number | null) => {
+    const root = rootRef.current;
+    if (!root) return;
+    if (distance === null) {
+      root.style.transition = '';
+      root.style.transform = '';
+      root.style.opacity = '';
+      return;
+    }
+    root.style.transition = 'none';
+    root.style.transform = `translateY(${distance}px)`;
+    root.style.opacity = String(Math.max(0.25, 1 - distance / 640));
+  }, []);
+  useSwipeDown(rootRef, {
+    enabled: phone,
+    onDismiss: () => onCloseRef.current(),
+    onDrag,
+    scrollSelector: '.cl-music-lyrics-box',
+    ignore: 'input',
+  });
 
   if (!current) return null;
   const spinning = player.status === 'ready' && player.playing;
@@ -150,9 +180,11 @@ export default function ImmersivePlayer({ player, lyric, favorite, onToggleFavor
           <SeekBar player={player} className="cl-music-range--big" />
         </div>
         <div className="cl-music-full-row">
-          <div className="cl-music-full-side">
-            <VolumeControl player={player} />
-          </div>
+          {phone ? null : (
+            <div className="cl-music-full-side">
+              <VolumeControl player={player} />
+            </div>
+          )}
           <div className="cl-music-player-controls">
             <button
               type="button"
@@ -182,10 +214,22 @@ export default function ImmersivePlayer({ player, lyric, favorite, onToggleFavor
               {player.repeat === 'one' ? <Repeat1 size={16} /> : <Repeat size={16} />}
             </button>
           </div>
-          <div className="cl-music-full-side cl-music-full-side--right">
-            <QualityMenu player={player} />
-          </div>
+          {phone ? null : (
+            <div className="cl-music-full-side cl-music-full-side--right">
+              <QualityMenu player={player} />
+            </div>
+          )}
         </div>
+        {phone ? (
+          <div className="cl-music-full-tools">
+            <QualityMenu player={player} />
+            {onOpenQueue ? (
+              <button type="button" className="cl-music-ctl" aria-label="播放队列" title="播放队列" onClick={onOpenQueue}>
+                <ListMusic size={20} />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
       </footer>
     </div>
   );
