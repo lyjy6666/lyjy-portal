@@ -7512,6 +7512,7 @@ function packMovie(samples,desc,colour){
 async function exportMovie(card,signal,progress,software){
  const canvas=document.createElement('canvas');canvas.width=1920;canvas.height=1080;
  const ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:false});
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  const samples=[];
  let err,desc,color,last=Date.now(),codec;
  const fail=e=>{err=e};
@@ -7539,9 +7540,10 @@ async function exportMovie(card,signal,progress,software){
  try{
    const configs=[];
    for(const id of ['avc1.64002a','avc1.4d402a','avc1.42002a']){
-     configs.push({codec:id,width:1920,height:1080,framerate:60,bitrate:56000000,bitrateMode:'variable',latencyMode:'quality',hardwareAcceleration:software?'prefer-software':'prefer-hardware',avc:{format:'avc'}});
+     configs.push({codec:id,width:1920,height:1080,framerate:60,bitrate:80000000,bitrateMode:'constant',latencyMode:'quality',hardwareAcceleration:software?'prefer-software':'prefer-hardware',avc:{format:'avc'}});
    }
    if(!software)configs.push({...configs[0],hardwareAcceleration:'no-preference'});
+   for(const c of [...configs])configs.push({...c,bitrate:56000000,bitrateMode:'variable'});
    let config;for(const c of configs){try{if((await VideoEncoder.isConfigSupported(c)).supported){config=c;break}}catch{}}
    if(!config)throw Error('当前浏览器缺少 H.264 编码器');
    codec=new VideoEncoder({output:report,error:fail});codec.configure(config);
@@ -7832,8 +7834,12 @@ function setup(){
    b.title=titles[i];b.append(img,n);b.onclick=()=>choose(i);return b;
  }));
  fields.forEach(id=>{
-   const change=e=>{if(e.isComposing||busy)return;update();showEnd()};
-   $(id).oninput=$(id).oncompositionend=change;
+   const change=e=>{
+     if(e.isComposing||busy)return;
+     update();film.pause();still=true;paint(13.35,false);sync();
+   };
+   $(id).oninput=change;
+   $(id).oncompositionend=e=>{if(busy)return;setTimeout(()=>change({isComposing:false}),0)};
  });
  modes().forEach(b=>b.onclick=()=>{mode=b.dataset.mode;update();showEnd()});
  $('surface').onclick=$('toggle').onclick=$('preview').onclick=()=>play();
