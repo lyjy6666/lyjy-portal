@@ -73,7 +73,7 @@ export default function ChristmasTree() {
               圣诞树已换成 11 款 3D 主题的圣诞祝福生成器；之前的星屑互动版也保留在下面。
             </p>
             <div className={styles.actions}>
-              <Link href="/christmas.html" onClick={() => setOpen(false)} className={styles.primary}>
+              <Link href="/christmas-generator.html" onClick={() => setOpen(false)} className={styles.primary}>
                 打开圣诞树
               </Link>
               <Link
