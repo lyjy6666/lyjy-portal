@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Mic, MicOff, Check, Trash2, Plus, Sparkles, Clock, AlertTriangle, ChevronUp, Calendar, X, ChevronDown, RefreshCw, Download, Upload, User, LogOut, BookOpen } from 'lucide-react';
 import * as mammoth from 'mammoth';
 import { ConfettiExplosion } from '@/components/ConfettiExplosion';
-import { setUnifiedUser, getUnifiedUser, clearUnifiedUser } from '@/lib/unifiedAuth';
+import { setUnifiedUser, getUnifiedUser, clearUnifiedUser, vipOf } from '@/lib/unifiedAuth';
 import CalendarDialog from '@/components/CalendarDialog';
 import AIGrader from '@/components/AIGrader';
 import HomeworkPlanner from '@/components/HomeworkPlanner';
@@ -411,7 +411,7 @@ export default function HomeworkPage() {
         setCurrentUser(data.user);
         localStorage.setItem('homeworkUser', JSON.stringify(data.user));
         try {
-          setUnifiedUser({ id: data.user.id, username: data.user.username, email: data.user.email ?? null, token: data.token });
+          setUnifiedUser({ id: data.user.id, username: data.user.username, email: data.user.email ?? null, token: data.token, ...vipOf(data.user, getUnifiedUser()) });
         } catch {}
         setShowAuthDialog(false);
         setAuthUsername('');
@@ -525,7 +525,7 @@ export default function HomeworkPage() {
         setCurrentUser(data.user);
         localStorage.setItem('homeworkUser', JSON.stringify(data.user));
         try {
-          setUnifiedUser({ id: data.user.id, username: data.user.username, email: data.user.email ?? null, token: data.token });
+          setUnifiedUser({ id: data.user.id, username: data.user.username, email: data.user.email ?? null, token: data.token, ...vipOf(data.user, getUnifiedUser()) });
         } catch {}
         setShowAuthDialog(false);
         setAuthUsername('');

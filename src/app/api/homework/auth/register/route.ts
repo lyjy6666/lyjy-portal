@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
     const id = Number(newUser.id);
     return NextResponse.json({
       success: true,
-      user: { id, username: newUser.username, email: newUser.email },
+      user: { id, username: newUser.username, email: newUser.email, isVip: false, vipExpiresAt: null },
       token: signHomeworkToken(id),
     });
   } catch (error) {

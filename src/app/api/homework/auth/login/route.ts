@@ -14,7 +14,10 @@ export async function POST(request: NextRequest) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username)) {
       return NextResponse.json({ error: '请用邮箱登录；老账号请先绑定邮箱' }, { status: 400 });
     }
-    const users = await sql`SELECT id, username, password FROM users WHERE email = ${username.toLowerCase()}`;
+    const users = await sql`
+      SELECT id, username, password, is_vip, vip_expires_at
+      FROM users WHERE email = ${username.toLowerCase()}
+    `;
 
     if (users.length === 0) {
       return NextResponse.json({ error: '用户不存在' }, { status: 401 });
@@ -39,9 +42,13 @@ export async function POST(request: NextRequest) {
     }
 
     const id = Number(user.id);
+    // 会员状态从数据库带回来：全站以这份为准，换设备、清了浏览器数据也不会丢
+    const vipExpiresAt = user.vip_expires_at ? new Date(user.vip_expires_at).toISOString() : null;
+    const exp = vipExpiresAt ? new Date(vipExpiresAt).getTime() : Number.NaN;
+    const isVip = Number.isNaN(exp) ? Boolean(user.is_vip) : exp > Date.now();
     return NextResponse.json({
       success: true,
-      user: { id, username: user.username },
+      user: { id, username: user.username, isVip, vipExpiresAt },
       token: signHomeworkToken(id),
     });
   } catch (error) {
