@@ -24,6 +24,16 @@ export default function ChristmasTree() {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
+    const preview = new URLSearchParams(window.location.search).get('christmas') === 'preview';
+    try {
+      if (!preview && sessionStorage.getItem('lyjy_christmas_popup_seen') === '1') return;
+      sessionStorage.setItem('lyjy_christmas_popup_seen', '1');
+    } catch {}
+    setOpen(true);
+  }, [enabled]);
+
+  useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
@@ -70,18 +80,11 @@ export default function ChristmasTree() {
             <p className={styles.eyebrow}>MERRY CHRISTMAS · 2026</p>
             <h2 className={styles.title}>圣诞快乐</h2>
             <p className={styles.desc}>
-              圣诞树已换成 11 款 3D 主题的圣诞祝福生成器；之前的星屑互动版也保留在下面。
+              点亮一棵属于冬天的圣诞树，也可以写下祝福送给想送的人。
             </p>
             <div className={styles.actions}>
               <Link href="/christmas-generator.html" onClick={() => setOpen(false)} className={styles.primary}>
-                打开圣诞树
-              </Link>
-              <Link
-                href="/christmas/galaxy-tree.html"
-                onClick={() => setOpen(false)}
-                className={styles.secondary}
-              >
-                星屑互动版（保留）
+                进入圣诞树
               </Link>
             </div>
           </div>

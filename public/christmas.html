@@ -207,7 +207,7 @@ footer{margin-top:clamp(14px,2.7vh,35px)}.close{position:absolute;top:11px;right
 <button id="expand" title="全屏" aria-label="全屏"><svg><use href="#full"/></svg></button>
 </div></div>
 <div class="meta"><span><svg><use href="#spark"/></svg><span id="scene"></span></span><span class="spec">1080P <b>·</b> 60 FPS</span></div>
-<div id="gallery" aria-label="影片主题，共 11 款" role="group"></div>
+<div id="gallery" aria-label="影片主题，共 9 款" role="group"></div>
 </section>
 <section class="paper">
 <canvas id="sprig" width="540" height="330" aria-hidden="true"></canvas>
@@ -7769,13 +7769,19 @@ function showEnd(refresh=false){
  film.pause();const redraw=!still||refresh;still=true;
  paint(13.35,redraw);sync()
 }
-function choose(i){
- if(busy)return;
+let switching=false,switchToken=0;
+async function choose(i){
+ if(busy||switching)return;
+ if(engine&&scene===i){film.pause();showEnd(false);return}
+ switching=true;const token=++switchToken;
  film.pause();clearSaved();
- themes().forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ themes().forEach((b,j)=>{b.setAttribute('aria-pressed',i===j);b.disabled=true});
+ $('loading').textContent='正在切换场景…';$('loading').hidden=false;
+ await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,16)));
+ if(token!==switchToken){switching=false;return}
  try{loadScene(i);update();showEnd(true);
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('view').animate([{opacity:.64},{opacity:1}],{duration:285,easing:'ease-out'});
- }catch(e){fail(e)}finally{$('loading').hidden=true}
+ }catch(e){fail(e)}finally{$('loading').hidden=true;themes().forEach(b=>b.disabled=false);switching=false}
 }
 function sync(){
  const paused=film.paused,kind=paused?'play':'pause';
@@ -7821,7 +7827,7 @@ async function save(){
  finally{lock(false);controller=null}
 }
 function setup(){
- $('gallery').replaceChildren(...names.map((n,i)=>{
+ $('gallery').replaceChildren(...names.slice(0,9).map((n,i)=>{
    const b=document.createElement('button'),img=new Image();img.alt='';img.src='data:image/jpeg;base64,'+thumbs[i];
    b.title=titles[i];b.append(img,n);b.onclick=()=>choose(i);return b;
  }));
