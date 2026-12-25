@@ -17,6 +17,7 @@ import {
   SPLASH_LATER_KEY,
   SPLASH_NEVER_KEY,
   isAnniversaryPath,
+  isSplashWindow,
   memoryAfterLeave,
   readFlag,
   shouldShowSplash,
@@ -136,6 +137,8 @@ export default function AnniversarySplash() {
     };
 
     if (SIMULATE) {
+      // 模拟模式也遵守日期截止：12/25 之后全站不再弹 500 天邀请
+      if (!isSplashWindow(Date.now())) return;
       if (reset || !readFlag(localStore(), SPLASH_NEVER_KEY))
         delayTimer = window.setTimeout(reveal, DELAY);
     } else if (
