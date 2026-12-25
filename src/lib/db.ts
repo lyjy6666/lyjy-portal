@@ -139,3 +139,29 @@ export function ensureProMetaTable(): Promise<void> {
   }
   return proMetaReady;
 }
+
+// ---------------------------------------------------------------------------
+// 音乐收藏 / 歌单：同样是懒建表，由 /api/music/library 首次请求触发。
+// 一个用户一行，整份库存成 JSONB；写入时带着 version 做乐观锁（CAS），
+// 两台设备各改各的不会互相覆盖，冲突时回 409 让前端合并后重试。
+// ---------------------------------------------------------------------------
+let musicLibraryReady: Promise<void> | null = null;
+
+export function ensureMusicLibraryTable(): Promise<void> {
+  if (!musicLibraryReady) {
+    musicLibraryReady = (async () => {
+      await sql`
+        CREATE TABLE IF NOT EXISTS music_libraries (
+          user_id    BIGINT PRIMARY KEY,
+          data       JSONB NOT NULL DEFAULT '{}'::jsonb,
+          version    INT NOT NULL DEFAULT 1,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+    })().catch((err) => {
+      musicLibraryReady = null;
+      throw err;
+    });
+  }
+  return musicLibraryReady;
+}

@@ -156,6 +156,11 @@ export const serviceCategories: ServiceCategory[] = [
         '免费影视资源页聚合多条公开采集线路，可搜索电影与电视剧，并按评分、年份或名称排序。',
         '选中影片后可直接在页面内切换线路播放，片源与速度以各线路实际状态为准。',
       ] },
+    { id: 'music', name: '免费音乐', icon: 'fa-music', color: 'pink', url: '/music', desc: '五个平台一起搜歌，自动换源播放', badge: 'Beta',
+      details: [
+        '免费音乐页把酷我、咪咕、网易、QQ、酷狗五个平台的搜索结果合在一起，同一首歌只显示一条。',
+        '哪个平台能放就从哪个平台放，歌词跟着进度滚动；收藏和歌单先保存在当前浏览器里。',
+      ] },
     { id: 'radio', name: '城市深夜电台 · 声音星系', shortName: '深夜电台', icon: 'fa-tower-cell', color: 'indigo', url: '#', desc: '城市深夜电台 · 声音星系，正在筹备中', badge: '施工中', soon: true,
       details: ['城市深夜电台 · 声音星系仍在筹备中，开放后会在这里提供可直接收听的入口。'] },
     { id: 'video', name: '视频播放器', icon: 'fa-photo-film', color: 'orange', url: '#', desc: '该项目已下架', badge: '已下架', soon: true, unavailable: '视频播放器已下架',

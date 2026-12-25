@@ -1,0 +1,220 @@
+/**
+ * 免费音乐的「曜石」皮肤。
+ *
+ * 曜石深黑做底，银月冷白做文字和唱片，电光紫罗兰只用来点「正在播放」的声波和强调。
+ * <html data-music-skin="obsidian"> 时生效（页面开头那段脚本和标题栏上的开关控制它）。
+ * 这里只换令牌、以及登录页样式表（clearAccount.css）里写死的几处浅色，布局不重写。
+ * 选择器的优先级比 [data-cl-account] 高，所以同样的窗口、按钮、输入框一换令牌就跟着变。
+ */
+:root[data-music-skin='obsidian'] [data-cl-music] {
+  color-scheme: dark;
+
+  /* 银月冷白：三个层级 */
+  --acc-ink-1: #eef0f7;
+  --acc-ink-2: #aeb4c4;
+  --acc-ink-3: #80869a;
+
+  /* 电光紫罗兰：唯一的强调色 */
+  --acc-accent: #8f6bff;
+  --acc-accent-hover: #a488ff;
+  --acc-accent-soft: rgba(143, 107, 255, 0.16);
+  --acc-emerald: #5fd9ae;
+  --acc-emerald-soft: rgba(95, 217, 174, 0.13);
+  --acc-danger: #ff7b7b;
+  --acc-danger-soft: rgba(255, 123, 123, 0.12);
+  --acc-gold: #e5b962;
+  --acc-gold-soft: rgba(229, 185, 98, 0.16);
+  --acc-hover: rgba(238, 240, 247, 0.05);
+
+  /* Z0 桌面：曜石黑上三团很淡的光 —— 月光的银、紫罗兰、深蓝 */
+  --acc-glow-sky: rgba(190, 200, 235, 0.13);
+  --acc-glow-sun: rgba(143, 107, 255, 0.17);
+  --acc-glow-mint: rgba(70, 96, 200, 0.13);
+
+  /* Z1 阅读卡：比桌面浅一层，一圈冷白的细边 */
+  --acc-card: rgba(255, 255, 255, 0.035);
+  --acc-card-border: rgba(238, 240, 247, 0.075);
+  --acc-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px -14px rgba(0, 0, 0, 0.5);
+  --acc-inner: rgba(238, 240, 247, 0.04);
+  --acc-divider: rgba(238, 240, 247, 0.09);
+
+  /* 唱片：没有封面时的底，外面一圈银月冷白的细边 */
+  --acc-lens:
+    radial-gradient(92% 132% at 14% 96%, rgba(143, 107, 255, 0.22) 0%, rgba(143, 107, 255, 0.05) 52%, transparent 80%),
+    radial-gradient(88% 126% at 82% 8%, rgba(120, 140, 220, 0.18) 0%, rgba(120, 140, 220, 0.05) 52%, transparent 80%),
+    linear-gradient(166deg, #1c1b27 0%, #131318 54%, #191822 100%);
+  --acc-lens-shadow:
+    0 0 0 1.5px rgba(238, 240, 247, 0.58),
+    0 0 0 3px rgba(11, 11, 16, 0.9),
+    0 0 0 4px rgba(238, 240, 247, 0.16),
+    0 14px 34px -16px rgba(0, 0, 0, 0.7);
+
+  /* 窗口投在曜石上的影子 */
+  --acc-win-shadow:
+    0 36px 80px -22px rgba(0, 0, 0, 0.72),
+    0 10px 24px -10px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(238, 240, 247, 0.085),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+
+  /* Z3 液态玻璃：黑玻璃，静透明，亮棱换成一圈冷白 */
+  --acc-track: rgba(238, 240, 247, 0.075);
+  --acc-track-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.4);
+  --acc-thumb: rgba(255, 255, 255, 0.07);
+  --acc-thumb-h: rgba(255, 255, 255, 0.12);
+  --acc-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 4px 12px -4px rgba(0, 0, 0, 0.34);
+  --acc-rim: linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.03) 44%, rgba(255, 255, 255, 0.05) 60%, rgba(255, 255, 255, 0.2) 100%);
+  --acc-rim-accent: linear-gradient(135deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.06) 40%, rgba(255, 255, 255, 0.04) 62%, rgba(255, 255, 255, 0.22) 100%);
+  --acc-glow: rgba(170, 140, 255, 0.5);
+  --acc-glow-white: rgba(255, 255, 255, 0.14);
+
+  /* 音乐页自己的小令牌 */
+  --mus-rgb: 143, 107, 255;
+  --mus-chip: rgba(238, 240, 247, 0.07);
+  --mus-chip-strong: rgba(238, 240, 247, 0.11);
+  --mus-pop: rgba(24, 24, 32, 0.96);
+  --mus-scrim: rgba(8, 8, 12, 0.5);
+  /* 「正在播放」的声波：电光紫罗兰，带一点光晕 */
+  --mus-wave: #a281ff;
+  --mus-wave-glow: drop-shadow(0 0 3px rgba(143, 107, 255, 0.8));
+  /* 沉浸播放：封面的颜色上盖一层曜石黑，文字是银月冷白；唱片是黑胶 */
+  --mus-veil: rgba(11, 11, 16, 0.72);
+  --mus-hub: #1b1b24;
+  --mus-disc: #07070a;
+}
+
+/* ---------- 桌面与窗口 */
+:root[data-music-skin='obsidian'] [data-cl-music].cl-acc-desk {
+  background-color: #0b0b10;
+}
+
+:root[data-music-skin='obsidian'] [data-cl-music].cl-acc-desk::after {
+  opacity: 0.04;
+}
+
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-acc-window {
+  background: rgba(17, 17, 23, 0.72);
+}
+
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-acc-bar {
+  background: rgba(17, 17, 23, 0.62);
+  box-shadow:
+    inset 0 -1px 0 var(--acc-divider),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-music-player {
+  background: rgba(19, 19, 26, 0.74);
+}
+
+/* ---------- 胶囊、输入框、焦点 */
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-acc-chip {
+  background: var(--mus-chip);
+}
+
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-acc-input:focus-within {
+  background-color: #17171f;
+  box-shadow:
+    0 0 0 1.5px var(--acc-accent),
+    0 4px 12px rgba(var(--mus-rgb), 0.18);
+}
+
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-acc-input > input:-webkit-autofill {
+  box-shadow: 0 0 0 1000px #17171f inset;
+  -webkit-text-fill-color: var(--acc-ink-1);
+}
+
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-acc-btn:focus-visible,
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-acc-seg-btn:focus-visible,
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-acc-link:focus-visible {
+  outline-color: rgba(var(--mus-rgb), 0.8);
+}
+
+/* ---------- 主按钮：实心的紫罗兰，光也是紫的 */
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-acc-btn--primary {
+  box-shadow:
+    0 1px 2px rgba(var(--mus-rgb), 0.35),
+    0 8px 20px -8px rgba(var(--mus-rgb), 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-acc-btn--primary::after {
+  background: radial-gradient(60% 90% at 50% 100%, rgba(var(--mus-rgb), 0.45), transparent 72%);
+}
+
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-acc-btn--primary:hover:not(:disabled) {
+  background-color: var(--acc-accent-hover);
+  box-shadow:
+    0 2px 4px rgba(var(--mus-rgb), 0.35),
+    0 12px 26px -10px rgba(var(--mus-rgb), 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-music-play {
+  box-shadow:
+    0 1px 2px rgba(var(--mus-rgb), 0.35),
+    0 8px 20px -8px rgba(var(--mus-rgb), 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* ---------- 正在放的那一行：声波是紫罗兰的，封面外也点一圈 */
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-music-row--current .cl-music-cover {
+  box-shadow:
+    0 0 0 1.5px rgba(143, 107, 255, 0.7),
+    0 4px 12px -4px rgba(143, 107, 255, 0.45);
+}
+
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-music-lyric--on {
+  text-shadow: 0 0 18px rgba(143, 107, 255, 0.35);
+}
+
+/* ---------- AI 最匹配的那一框：电光紫罗兰的边，外面一圈很淡的光 */
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-music-pick {
+  box-shadow:
+    0 0 0 4px rgba(143, 107, 255, 0.08),
+    0 18px 44px -22px rgba(143, 107, 255, 0.55),
+    var(--acc-card-shadow);
+}
+
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-music-pick-play {
+  box-shadow:
+    0 1px 2px rgba(var(--mus-rgb), 0.35),
+    0 8px 20px -8px rgba(var(--mus-rgb), 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* ---------- 沉浸播放：唱片外一圈银月冷白，背景是封面的颜色压进曜石里 */
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-music-full-disc {
+  box-shadow:
+    0 0 0 1.5px rgba(238, 240, 247, 0.5),
+    0 0 0 3px rgba(11, 11, 16, 0.9),
+    0 0 0 4px rgba(238, 240, 247, 0.12),
+    0 36px 80px -28px rgba(143, 107, 255, 0.5);
+}
+
+:root[data-music-skin='obsidian'] [data-cl-music] .cl-music-full-hub {
+  background: #17171f;
+  box-shadow:
+    0 0 0 1.5px rgba(238, 240, 247, 0.6),
+    inset 0 0 0 3px rgba(11, 11, 16, 0.9);
+}
+
+/* ---------- 系统开了「减少透明」时的兜底：登录页那里写死成了浅色 */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-music-skin='obsidian'] [data-cl-music] .cl-acc-btn,
+  :root[data-music-skin='obsidian'] [data-cl-music] .cl-acc-seg-thumb,
+  :root[data-music-skin='obsidian'] [data-cl-music] .cl-acc-window {
+    background-color: #1a1a22;
+  }
+
+  :root[data-music-skin='obsidian'] [data-cl-music] .cl-music-player {
+    background-color: #1a1a22;
+  }
+
+  :root[data-music-skin='obsidian'] [data-cl-music] .cl-acc-bar {
+    background-color: #1a1a22;
+  }
+
+  :root[data-music-skin='obsidian'] [data-cl-music] .cl-acc-btn--primary {
+    background-color: var(--acc-accent);
+  }
+}

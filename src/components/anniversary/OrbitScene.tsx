@@ -13,6 +13,7 @@ import {
   type MotionValue,
 } from 'framer-motion';
 import {
+  ANNIVERSARY_SERVICES,
   CATEGORY_COLORS,
   LINES,
   LINE,
@@ -28,7 +29,6 @@ import {
   type StepId,
 } from '@/data/anniversary';
 import { MERGE_DAY, dayOffset, formatDate } from '@/data/anniversaryDates';
-import { flattenServices } from '@/data/services';
 import { Callout, PosterFrame } from './PosterFrame';
 import ui from './ui.module.css';
 import styles from './Orbit.module.css';
@@ -583,9 +583,10 @@ function BurstTile({ label, color, p, i }: { label: string; color: string; p: Mo
   );
 }
 
-/** 合并之后的门户：圆环长出来，节点按首页的分类着色，一个一个亮起 */
+/** 合并之后的门户：圆环长出来，节点按首页的分类着色，一个一个亮起。画的是纪念日那天的 23 个 */
 function RingOverlay({ p }: { p: MotionValue<number> }) {
-  const services = useMemo(() => flattenServices(), []);
+  // 纪念日之后新加的入口不在这份清单里：这一页讲的是那一天，和 RING_STAGES 的「23 个」对得上
+  const services = ANNIVERSARY_SERVICES;
   const opacity = useTransform(p, [at(6, 0.08), at(6, 0.3)], [0, 1]);
   const scale = useTransform(p, [at(6, 0.08), at(6, 0.42)], [0.9, 1]);
   const ringLen = useTransform(p, [at(6, 0.12), at(6, 0.5)], [0, 1]);

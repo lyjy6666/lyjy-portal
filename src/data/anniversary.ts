@@ -137,14 +137,24 @@ const on = (date: string) => SNAPSHOTS.filter((s) => s.date === date);
 const between = (after: string, before: string) =>
   SNAPSHOTS.filter((s) => s.date > after && s.date < before);
 
+/**
+ * 纪念日（2026-12-18）之后才加的入口。
+ * 纪念日页面讲的是那一天的门户，故事和视频里说的「23 个入口」也是那天的数，所以这里不数它们；
+ * 首页的圆环照常数全部。以后再加入口、anniversary.test.ts 提醒你的时候，把 id 记到这里就行。
+ */
+const AFTER_ANNIVERSARY = new Set(['music']);
+
+/** 纪念日那天的入口清单。纪念日页面上的圆环画的就是这一份，和下面的 services 同源 */
+export const ANNIVERSARY_SERVICES = flattenServices().filter((service) => !AFTER_ANNIVERSARY.has(service.id));
+
 export const ARCHIVE = {
   snapshots: SNAPSHOTS.length,
   playable: PLAYABLE.length,
   /** 全部存档的条目数之和，绝大多数是依赖包 */
   files: SNAPSHOTS.reduce((n, s) => n + s.files, 0),
   lines: LINES.length,
-  /** 与首页圆环保持一致：直接数 services.ts */
-  services: flattenServices().length,
+  /** 纪念日那天的入口数：直接数 services.ts，去掉纪念日之后才加的 */
+  services: ANNIVERSARY_SERVICES.length,
 };
 
 export const STORY_FACTS = {

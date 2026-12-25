@@ -33,7 +33,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-CN">
+    // suppressHydrationWarning：免费音乐页在 hydration 之前会先往 <html> 上写上次的皮肤（data-music-skin），
+    // 这是有意为之，免得深色皮肤的用户先闪一下浅色；React 只需要别把它当成不匹配来报
+    <html lang="zh-CN" suppressHydrationWarning>
       <head>
         {/*
           FontAwesome 改为站内自托管：原先走 cdn.jsdelivr.net，该 CDN 在部分网络下

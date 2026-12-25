@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import Link from 'next/link';
 import {
   ANNIVERSARY_DAY,
+  ANNIVERSARY_SERVICES,
   CATEGORY_COLORS,
   RELEASES,
   SITE_START,
@@ -11,7 +12,6 @@ import {
   STORY,
 } from '@/data/anniversary';
 import { formatDate } from '@/data/anniversaryDates';
-import { flattenServices } from '@/data/services';
 import { Content, default as Shell } from './Shell';
 import Sky from './Sky';
 import TopBar from './TopBar';
@@ -143,7 +143,8 @@ function Hero({
   seconds: number;
   playable: boolean;
 }) {
-  const services = useMemo(() => flattenServices(), []);
+  // 纪念日之后新加的入口不在这份清单里：这一页的圆环讲的是那一天的 23 个
+  const services = ANNIVERSARY_SERVICES;
 
   return (
     <section className={styles.hero}>
