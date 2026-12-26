@@ -1,0 +1,716 @@
+/* 500 天纪念日 · 全站邀请弹窗
+ *
+ * 分层（见 app-craft-clear）：遮罩 → 毛玻璃外壳（浮窗）→ 安静的正文
+ *   → 只有主按钮、关闭钮、勾选框是液态玻璃，玻璃不叠玻璃。
+ * 间距全部走 4/8px；电脑上是居中的卡片，手机上（< 520px）是贴底的抽屉。
+ */
+
+.sheet {
+  /* 4/8px 间距 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* 配色：正文只有墨色和灰；暖光只给主角数字，蓝光是追光，翡翠是「不再弹出」的确认 */
+  --ink: #f2f5fa;
+  --ink-2: #b6c2d5;
+  --ink-3: #93a0b4;
+  --warm: 252 211 77;
+  --blue: 125 211 252;
+  --jade: 110 231 183;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* 45° 的 1px 亮棱：左上和右下亮、中间暗，切出玻璃的薄边 */
+  --rim: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 78%) 0%,
+    rgb(255 255 255 / 12%) 44%,
+    rgb(255 255 255 / 5%) 60%,
+    rgb(255 255 255 / 62%) 100%
+  );
+  /* 2.5% 左右的微噪点：毛玻璃不加这个，会有一种塑料的平滑感 */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  --sans: "Noto Sans SC", "Source Han Sans SC", sans-serif;
+
+  position: fixed;
+  z-index: 10101;
+  top: 50%;
+  left: 50%;
+  width: min(440px, calc(100vw - var(--sp-8)));
+  max-height: calc(100dvh - var(--sp-8));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  isolation: isolate;
+  padding: var(--sp-6);
+  transform: translate(-50%, -50%);
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: var(--sp-8);
+  background-color: rgb(13 18 26 / 76%);
+  /* 这里只写不带前缀的 backdrop-filter：前缀和不带前缀的两个都写，构建时会把两个一起去掉 */
+  backdrop-filter: blur(32px) saturate(140%);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 30%),
+    0 32px 80px -24px rgb(0 0 0 / 80%);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  animation: sheet-in 220ms var(--ease) both;
+}
+
+/* 微噪点铺在外壳上、正文下面 */
+.sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: var(--grain);
+  background-size: 120px 120px;
+  opacity: 0.03;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+.sheet[data-state='closed'] {
+  animation-name: sheet-out;
+  animation-duration: 180ms;
+  animation-timing-function: ease;
+}
+
+/* 焦点进来时先落在窗口本身；窗口不是控件，描边只留给按钮和勾选框
+   （站点全局有一句 :focus-visible 会给所有焦点元素描 2px 蓝边，这里要压过它） */
+.sheet:focus-visible {
+  outline: none;
+}
+
+/* 遮罩要盖住站内所有浮动的控件（最高的到 10050），不然弹窗开着的时候它们还能点 */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10100;
+  background-color: rgb(4 8 16 / 62%);
+  animation: fade-in 220ms ease both;
+}
+
+.overlay[data-state='closed'] {
+  animation-name: fade-out;
+  animation-duration: 180ms;
+}
+
+/* ---------- 顶行：左边的说明，右边的关闭钮 ---------- */
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  min-height: 32px;
+}
+
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  user-select: none;
+}
+
+.kickerDot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background-color: currentColor;
+  opacity: 0.6;
+}
+
+.kickerDate {
+  font-family: var(--an-plex-mono), ui-monospace, monospace;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- 标题：大数字和一句话踩在同一条字底线上 ---------- */
+
+.title {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--sp-3);
+  margin: var(--sp-5) 0 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+
+/* 全窗唯一的一处光：主角数字后面那一点暖光 */
+.halo {
+  position: absolute;
+  z-index: -1;
+  top: calc(var(--sp-5) * -1);
+  left: calc(var(--sp-5) * -1);
+  width: 180px;
+  height: 110px;
+  background: radial-gradient(closest-side, rgb(var(--warm) / 16%), rgb(var(--warm) / 0%));
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+/* 大数字用轻细的笔画；左拉 2px，抵消数字左边自带的空隙，和下面的字左缘齐平 */
+.hero {
+  font-family: var(--an-fraunces), var(--sans);
+  font-size: 56px;
+  font-weight: 360;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  margin-left: -2px;
+  color: #f8fafc;
+}
+
+.lede {
+  margin: var(--sp-3) 0 0;
+  max-width: 30em;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+/* ---------- 两个数字：不画框，只用 5% 的色调差托住 ---------- */
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4);
+  margin: var(--sp-5) 0 0;
+  padding: var(--sp-4);
+  /* 同心圆角：外壳 32px 减去到这里的 24px 内距 */
+  border-radius: var(--sp-2);
+  background-color: rgb(var(--blue) / 5%);
+}
+
+.fact {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.factValue {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-1);
+  margin: 0;
+}
+
+.factValue b {
+  font-family: var(--an-fraunces), var(--sans);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.factValue span {
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.factLabel {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+/* ---------- 按钮 ---------- */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-6);
+}
+
+/* 液态玻璃（表镜无色）：静止时近乎透明，只有一圈 1px 的亮棱；
+   指针划过或按下的瞬间，才在玻璃里亮起一抹追着指针走的蓝光 */
+.glass {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  height: 48px;
+  /* 底抬 1px：中文字形略微下坠 */
+  padding: 0 22px 1px;
+  border: 0;
+  border-radius: 999px;
+  background-color: rgb(255 255 255 / 5.5%);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    background-color 0.2s ease,
+    transform 0.16s var(--ease);
+}
+
+/* 箭头右移 1px：三角形左边宽右边尖，按框居中会显得偏左 */
+.glass svg {
+  width: 18px;
+  height: 18px;
+  transform: translateX(1px);
+}
+
+.rim,
+.glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.rim {
+  z-index: 1;
+  padding: 1px;
+  background-image: var(--rim);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  mask-repeat: no-repeat;
+}
+
+.glow {
+  z-index: -1;
+  opacity: 0;
+  background: radial-gradient(
+    112px circle at var(--mx, 50%) var(--my, 50%),
+    rgb(var(--blue) / 30%) 0%,
+    rgb(var(--blue) / 0%) 72%
+  );
+  transition: opacity 0.2s ease;
+}
+
+.glass:hover .glow,
+.glass:active .glow {
+  opacity: 1;
+}
+
+.glass:hover {
+  background-color: rgb(255 255 255 / 9%);
+}
+
+.glass:active {
+  transform: scale(0.965);
+}
+
+.glass:focus-visible {
+  outline: 2px solid rgb(var(--blue) / 80%);
+  outline-offset: 3px;
+}
+
+.primary {
+  background-image: linear-gradient(rgb(var(--blue) / 9%), rgb(var(--blue) / 3%));
+}
+
+.close {
+  width: 32px;
+  height: 32px;
+  padding: 0 0 1px;
+  border-radius: 50%;
+  background-color: rgb(255 255 255 / 4%);
+  color: var(--ink-2);
+}
+
+.close svg {
+  width: 16px;
+  height: 16px;
+  transform: none;
+}
+
+.close:hover {
+  color: var(--ink);
+}
+
+/* 「稍后再说」：安静的文字按钮 */
+.later {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding: 0 var(--sp-4) 1px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    transform 0.16s var(--ease);
+}
+
+.later:hover {
+  background-color: rgb(255 255 255 / 5%);
+  color: var(--ink);
+}
+
+.later:active {
+  transform: scale(0.96);
+}
+
+.later:focus-visible {
+  outline: 2px solid rgb(var(--blue) / 80%);
+  outline-offset: 3px;
+}
+
+/* ---------- 底行：「不再弹出」 ---------- */
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 32px;
+  margin-top: var(--sp-5);
+}
+
+.opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 32px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  font-weight: 400;
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.2s ease;
+}
+
+.opt:hover {
+  color: var(--ink-2);
+}
+
+/* 原生的勾选框是透明的，盖在手画的方框上：键盘和读屏软件照常能用 */
+.check {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  transform: translateY(-50%);
+  opacity: 0;
+  cursor: pointer;
+}
+
+.box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background-color: rgb(255 255 255 / 5.5%);
+  color: #06281c;
+  transition: background-color 0.2s ease;
+}
+
+.box svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 0.16s ease,
+    transform 0.18s var(--ease);
+}
+
+.check:checked + .box {
+  background-color: rgb(var(--jade) / 92%);
+}
+
+.check:checked + .box svg {
+  opacity: 1;
+  transform: none;
+}
+
+.check:focus-visible + .box {
+  outline: 2px solid rgb(var(--jade) / 80%);
+  outline-offset: 3px;
+}
+
+/* 勾上的一瞬间，勾选框周围绽开 8 粒翡翠色的小花 */
+.box::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.check:checked + .box::after {
+  animation: burst 520ms var(--ease) both;
+}
+
+.hint {
+  margin: 0;
+  color: rgb(var(--jade) / 92%);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  animation: fade-in 200ms ease both;
+}
+
+/* ---------- 动效：开合都在 0.2s 上下，原地缩放 ---------- */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes sheet-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.97);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sheet-down {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes burst {
+  from {
+    box-shadow:
+      0 -12px 0 0 rgb(var(--jade) / 0%),
+      8px -8px 0 0 rgb(var(--jade) / 0%),
+      12px 0 0 0 rgb(var(--jade) / 0%),
+      8px 8px 0 0 rgb(var(--jade) / 0%),
+      0 12px 0 0 rgb(var(--jade) / 0%),
+      -8px 8px 0 0 rgb(var(--jade) / 0%),
+      -12px 0 0 0 rgb(var(--jade) / 0%),
+      -8px -8px 0 0 rgb(var(--jade) / 0%);
+  }
+  35% {
+    box-shadow:
+      0 -11px 0 1px rgb(var(--jade) / 95%),
+      8px -8px 0 1px rgb(var(--jade) / 80%),
+      11px 0 0 1px rgb(var(--jade) / 95%),
+      8px 8px 0 1px rgb(var(--jade) / 80%),
+      0 11px 0 1px rgb(var(--jade) / 95%),
+      -8px 8px 0 1px rgb(var(--jade) / 80%),
+      -11px 0 0 1px rgb(var(--jade) / 95%),
+      -8px -8px 0 1px rgb(var(--jade) / 80%);
+  }
+  to {
+    box-shadow:
+      0 -18px 0 -1px rgb(var(--jade) / 0%),
+      13px -13px 0 -1px rgb(var(--jade) / 0%),
+      18px 0 0 -1px rgb(var(--jade) / 0%),
+      13px 13px 0 -1px rgb(var(--jade) / 0%),
+      0 18px 0 -1px rgb(var(--jade) / 0%),
+      -13px 13px 0 -1px rgb(var(--jade) / 0%),
+      -18px 0 0 -1px rgb(var(--jade) / 0%),
+      -13px -13px 0 -1px rgb(var(--jade) / 0%);
+  }
+}
+
+/* ---------- 手机：贴底的抽屉，主按钮通栏，「稍后再说」和「不再弹出」同一行 ---------- */
+
+@media (max-width: 519.98px) {
+  .sheet {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    /* 每一行都点名：「稍后再说」和「不再弹出」永远在同一行 */
+    grid-template-areas:
+      'head head'
+      'title title'
+      'lede lede'
+      'facts facts'
+      'primary primary'
+      'opt later'
+      'hint hint';
+    column-gap: var(--sp-3);
+    width: auto;
+    max-height: calc(100dvh - var(--sp-8));
+    padding: var(--sp-5) var(--sp-5) calc(var(--sp-5) + env(safe-area-inset-bottom));
+    transform: none;
+    border-radius: 28px 28px 0 0;
+    border-bottom: 0;
+    animation-name: sheet-up;
+  }
+
+  .sheet[data-state='closed'] {
+    animation-name: sheet-down;
+  }
+
+  .head {
+    grid-area: head;
+  }
+
+  .title {
+    grid-area: title;
+  }
+
+  .lede {
+    grid-area: lede;
+  }
+
+  .facts {
+    grid-area: facts;
+  }
+
+  /* 「稍后再说」和「不再弹出」排到同一行：让这一组散开，各自成为格子里的一项 */
+  .actions,
+  .foot {
+    display: contents;
+  }
+
+  .primary {
+    grid-area: primary;
+    width: 100%;
+    margin-top: var(--sp-6);
+  }
+
+  .opt {
+    grid-area: opt;
+    align-self: center;
+    margin-top: var(--sp-5);
+  }
+
+  .later {
+    grid-area: later;
+    justify-self: end;
+    align-self: center;
+    margin-top: var(--sp-5);
+    margin-right: calc(var(--sp-3) * -1);
+  }
+
+  .hint {
+    grid-area: hint;
+    margin-top: var(--sp-2);
+  }
+}
+
+/* ---------- 无障碍 ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .sheet,
+  .overlay[data-state='closed'],
+  .sheet[data-state='closed'] {
+    animation-duration: 1ms;
+  }
+
+  .glass,
+  .glow,
+  .later,
+  .opt,
+  .box,
+  .box svg {
+    transition: none;
+  }
+
+  .check:checked + .box::after {
+    animation: none;
+  }
+}
+
+/* 系统要求降低透明度时，外壳换成实底，按钮也实一点 */
+@media (prefers-reduced-transparency: reduce) {
+  .sheet {
+    background-color: #0d121a;
+    backdrop-filter: none;
+  }
+
+  .glass,
+  .box {
+    background-color: rgb(255 255 255 / 12%);
+  }
+}

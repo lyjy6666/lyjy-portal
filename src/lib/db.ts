@@ -72,8 +72,96 @@ export async function initDb() {
       ) THEN
         ALTER TABLE users ADD COLUMN vip_expires_at TIMESTAMPTZ;
       END IF;
+      -- 全站邮箱登录：老账号可以为空，之后凭用户名+密码+邮箱验证码绑定
+      IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'users' AND column_name = 'email'
+      ) THEN
+        ALTER TABLE users ADD COLUMN email TEXT UNIQUE;
+      END IF;
     END $$;
   `;
 
+  // 全站邮箱验证码：注册 / 老账号绑定邮箱 / 500 天奖励共用
+  await sql`
+    CREATE TABLE IF NOT EXISTS email_codes (
+      email TEXT NOT NULL,
+      purpose TEXT NOT NULL,
+      code TEXT NOT NULL,
+      sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      used_at TIMESTAMPTZ,
+      PRIMARY KEY (email, purpose)
+    )
+  `;
+
+  // 500 天纪念奖励：邮箱验证码 + 永久会员标记。
+  // 独立于 users 表，避免给现有账号体系加必填字段；领取成功后会同步写一个 users 记录。
+  await sql`
+    CREATE TABLE IF NOT EXISTS reward_500_members (
+      email TEXT PRIMARY KEY,
+      code TEXT NOT NULL,
+      code_sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      claimed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
   console.log('Database tables initialized');
+}
+
+// ---------------------------------------------------------------------------
+// 作业系统 Pro 版旁路表：懒建表 + 进程内缓存
+//
+// initDb() 全项目无调用点，不能依赖它；这里由 /api/homework/pro/meta 首次请求触发，
+// 保证 Pro 版部署后无需人工跑 SQL 即可使用。
+// 刻意不加外键：线上 tasks 由 scripts/init-db.js 建立且存在 schema 漂移，
+// 孤儿 meta 由 GET 时的 JOIN tasks 过滤，行为等价且零 DDL 风险。
+// ---------------------------------------------------------------------------
+let proMetaReady: Promise<void> | null = null;
+
+export function ensureProMetaTable(): Promise<void> {
+  if (!proMetaReady) {
+    proMetaReady = (async () => {
+      await sql`
+        CREATE TABLE IF NOT EXISTS homework_pro_meta (
+          task_id    BIGINT PRIMARY KEY,
+          user_id    BIGINT NOT NULL,
+          meta       JSONB NOT NULL DEFAULT '{}'::jsonb,
+          version    INT NOT NULL DEFAULT 1,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+      await sql`CREATE INDEX IF NOT EXISTS idx_hpm_user ON homework_pro_meta(user_id)`;
+    })().catch((err) => {
+      proMetaReady = null; // 失败允许下次重试
+      throw err;
+    });
+  }
+  return proMetaReady;
+}
+
+// ---------------------------------------------------------------------------
+// 音乐收藏 / 歌单：同样是懒建表，由 /api/music/library 首次请求触发。
+// 一个用户一行，整份库存成 JSONB；写入时带着 version 做乐观锁（CAS），
+// 两台设备各改各的不会互相覆盖，冲突时回 409 让前端合并后重试。
+// ---------------------------------------------------------------------------
+let musicLibraryReady: Promise<void> | null = null;
+
+export function ensureMusicLibraryTable(): Promise<void> {
+  if (!musicLibraryReady) {
+    musicLibraryReady = (async () => {
+      await sql`
+        CREATE TABLE IF NOT EXISTS music_libraries (
+          user_id    BIGINT PRIMARY KEY,
+          data       JSONB NOT NULL DEFAULT '{}'::jsonb,
+          version    INT NOT NULL DEFAULT 1,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+    })().catch((err) => {
+      musicLibraryReady = null;
+      throw err;
+    });
+  }
+  return musicLibraryReady;
 }
