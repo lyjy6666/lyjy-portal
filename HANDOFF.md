@@ -188,7 +188,7 @@ public/
 |---|---|
 | `AnniversarySplash.tsx` | 500 天邀请弹窗，挂在根布局；窗口 `12/18 20:00` ～ `12/24`，12/25 起停；模拟模式也遵守截止 |
 | `VersionDialog.tsx` | 更新记录；`SITE_RELEASES[0]` 为 V9.1，`CURRENT_VERSION` 自动取版本号；导出 `SiteUpdateLog` / `CURRENT_DATE` 供手机底部面板复用 |
-| `NextVersionDialog.tsx` | 下一代预告（AI 资讯 / 免费音乐方向；注：免费音乐已 Beta 上线，该弹窗文案尚未同步，见第 13 节） |
+| `NextVersionDialog.tsx` | 更新预告：顶部滑块切「V9.5 更新」「远期规划」两页；V9.5 确定上线广东高考英语听说模拟平台（VIP）、全站更多功能手机端适配，有望更新免费音乐 2.0；远期规划 AI 资讯；底部催更按钮 |
 | `StatisticsModal.tsx` | 访问统计弹窗，圆环风格 |
 | `MobileDesktopHint.tsx` / `MobileNoticeDialog.tsx` / `MobileBlockNotice.tsx` | 手机识别、圆环偏差提示、全站唯一「仅电脑版可访问」灰显拦截 |
 | `ChristmasTree.tsx` | 圣诞树首页入口：开启后自动弹一次 + 右下角小树按钮（在四个 FAB 上方，不挡客服） |
