@@ -1,7 +1,7 @@
 'use client';
 
 import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react';
-import { Apple, ArrowDownToLine, ArrowRight, AudioLines, Boxes, Brain, Clapperboard, Compass, Copy, Dice5, FilePen, Gamepad2, GraduationCap, House, PackageOpen, RadioTower, Search, ShieldCheck, Sparkles, Timer, Video, Wrench, PanelsTopLeft, Clock, MessageCircle, type LucideIcon } from 'lucide-react';
+import { Apple, ArrowDownToLine, ArrowRight, AudioLines, BookOpen, Boxes, Brain, Clapperboard, Compass, Copy, Dice5, FilePen, Gamepad2, GraduationCap, House, Music, PackageOpen, RadioTower, Search, ShieldCheck, Sparkles, Star, Timer, Video, Wrench, PanelsTopLeft, Clock, MessageCircle, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import type { ServiceItem } from '@/data/services';
 import { isSunset, sunsetLabel } from '@/lib/sunset';
@@ -22,6 +22,8 @@ const icons: Record<string, LucideIcon> = {
   'fa-play': Clapperboard, 'fa-gamepad': Gamepad2, 'fa-download': ArrowDownToLine,
   'fa-file-pen': FilePen,
   'fa-clock': Clock, 'fa-comments': MessageCircle,
+  // 后来新加的服务（番茄钟、免费音乐、GitHub Picks）的图标名之前没登记，一直显示成兜底的指南针
+  'fa-book-open-reader': BookOpen, 'fa-music': Music, 'fa-star': Star,
 };
 
 export const accents: Record<string, string> = {

@@ -11,6 +11,10 @@ import MobileDesktopHint from '@/components/home/MobileDesktopHint';
 import MobileNoticeDialog from '@/components/home/MobileNoticeDialog';
 import MobileBlockNotice from '@/components/home/MobileBlockNotice';
 import ChristmasTree from '@/components/home/ChristmasTree';
+import PhoneHome from '@/components/home/PhoneHome';
+import { useIsPhone } from '@/features/music/useIsPhone';
+import { PHONE_RULE } from '@/features/music/phone';
+import './home-phone.css';
 import { isMobileDevice } from '@/components/home/useIsMobile';
 import { generateRandomStatsData, type WebsiteStats } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -22,6 +26,8 @@ export default function PortalHome() {
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('ring');
   const [ready, setReady] = useState(false);
   const [isCompact, setIsCompact] = useState(false);
+  // 手机（和音乐、影视页用的是同一条判断）：换成手机桌面式的新布局，不再用列表
+  const phone = useIsPhone();
   // 用户手动切过布局时尊重选择：手机默认列表，但点切换按钮仍能进圆环
   const [forceRing, setForceRing] = useState(false);
   const [ringWarnOpen, setRingWarnOpen] = useState(false);
@@ -92,7 +98,8 @@ export default function PortalHome() {
               <span className="weather-toast-countdown absolute bottom-0 left-0 h-[3px] w-full origin-left bg-gradient-to-r from-sky-400 to-cyan-300" />
             </div>
           ),
-          { duration: 5000, position: 'top-right' }
+          // 手机版的顶上是标题栏和搜索条，天气卡放到下面、底坞的上方
+          { duration: 5000, position: window.matchMedia(PHONE_RULE).matches ? 'bottom-center' : 'top-right' }
         );
       } catch {
         // 天气是附加提示，失败静默，不影响首页
@@ -154,11 +161,14 @@ export default function PortalHome() {
   return (
     <div className="relative min-h-screen overflow-x-hidden">
       <Background />
-      {/* 手机浏览器提示：可关闭；开启浏览器「访问桌面版」后 UA 变化，提示自动消失 */}
-      <MobileDesktopHint />
+      {/* 手机浏览器提示：可关闭；开启浏览器「访问桌面版」后 UA 变化，提示自动消失。
+          手机版首页已经适配好，就不再劝人家去用电脑版了（受限的服务点的时候另有说明） */}
+      {!phone && <MobileDesktopHint />}
 
-      {!ready ? (
-        // 布局偏好只能在客户端读取，先用静态圆环骨架占位，避免首屏跳变
+      {phone ? (
+        <PhoneHome dynamicNumber={dynamicNumber} onOpenStats={sharedProps.onOpenStats} />
+      ) : !ready ? (
+        // 布局偏好只能在客户端读取，先用静态骨架占位，避免首屏跳变
         <div className="portal-ring-page" aria-busy="true">
           <div className="portal-ring-stage">
             <span className="portal-orbit portal-orbit--track" aria-hidden="true" />
@@ -168,6 +178,19 @@ export default function PortalHome() {
               <h1 className="portal-core-title">LYJY导航系统</h1>
               <span className="portal-core-rule" aria-hidden="true" />
               <p className="portal-core-desc">正在载入导航…</p>
+            </div>
+          </div>
+          {/* 手机上脚本还没跑起来的时候，按手机桌面的样子占位；电脑上看不到这一块 */}
+          <div className="ph-skel" aria-hidden="true">
+            <div className="ph-skel-brand" />
+            <div className="ph-skel-search" />
+            <div className="ph-skel-grid">
+              {Array.from({ length: 8 }, (_, i) => (
+                <span key={i} className="ph-skel-tile" style={{ '--i': i } as React.CSSProperties}>
+                  <i />
+                  <b />
+                </span>
+              ))}
             </div>
           </div>
         </div>
