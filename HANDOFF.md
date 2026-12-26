@@ -47,6 +47,9 @@ git status --short       # 每次动手前必看
 
 动手前先跑 `git status -sb` 和 `git log -10 --oneline`。最近的重要提交（由新到旧）：
 
+- `94491ab feat: 手机端整体改版与影视资源 V4.0`
+- `62390a7 docs: 按旧版滑块样式重写 V9.5 预告并同步 V9.1/V4.0`
+- `01845ea docs: 扩写完整项目交接日志`
 - `7d433dd feat: LYJY 音乐手机版全面适配（V2.0）`
 - `6c6479d feat: 账号中心改版`
 - `68446a3 feat: 免费音乐上线`
@@ -63,23 +66,7 @@ git status --short       # 每次动手前必看
 - `fab7244 fix: 采集站测速更贴合真实网络`
 - `82b461d feat: GitHub Picks 加入 Arke 并调整周榜`
 
-**当前工作区有另一个 Agent 正在改的文件（不要覆盖、不要一起提交）：**
-
-```
- M src/app/globals.css              # 从全局样式中拆出影视手机样式（约 -249 行）
- M src/app/movie/page.tsx           # 影视手机端 App 化（+1789 / -995 行级别）
- M src/app/page.tsx                 # 手机改用 PhoneHome，天气 toast 位置调整
- M src/components/SiteToaster.tsx   # 音乐/影视/手机首页 toast 移到底坞上方、深色主题
- M src/components/home/NextVersionDialog.tsx  # 拆出 NextVersionPreview 供手机底部面板复用
- M src/components/home/shared.tsx   # 补番茄钟/免费音乐/GitHub Picks 图标映射
-?? src/app/home-phone.css
-?? src/app/movie/movie-phone.css
-?? src/components/home/PhoneHome.tsx
-?? src/components/ui/BottomSheet.css
-?? src/components/ui/BottomSheet.tsx
-```
-
-这是手机端整体改版：导航首页改成桌面式 `PhoneHome` + 通用 `BottomSheet`，影视页 App 化，`SiteToaster` 避开底坞，`shared.tsx` 补图标映射。继续改这些文件前先读 diff；V9.1 更新记录已单独提交（见第 8.1 节）。
+**当前工作区状态：干净**（手机端整体改版已由 `94491ab` 提交，V9.1 / V9.5 口径由 `62390a7` 提交）。三个 Agent 再同时开工时，每次动手前仍要重新 `git status --short` 对账，发现别人未提交改动就退回各自文件域。
 
 ---
 
