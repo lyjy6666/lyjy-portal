@@ -9,7 +9,7 @@
 
 LYJY Portal 是一个 **Next.js 16 + React 19 + TypeScript + Tailwind 4** 的统一门户，把格式转换、搜索、作业管理、番茄钟、语音朗读、免费影视、免费音乐、GitHub Picks、500 天纪念日、圣诞祝福生成器等整合到单一域名下。首页以「银河圆环 / 列表」双布局为入口，所有子站共享全站登录、会员口径、提醒条和视觉体系。
 
-项目从 `2025-08-04` 单个 `index.html` 起步，`2026-06-29` 合并为统一门户（V4.0），`2026-12-18` 满 500 天，`2026-12-25` 发布 V9.0 与圣诞树。当前首页共 **24 个入口**（含免费音乐），500 天纪念日数据层固定记录那天的 **23 个入口**。
+项目从 `2025-08-04` 单个 `index.html` 起步，`2026-06-29` 合并为统一门户（V4.0），`2026-12-18` 满 500 天，`2026-12-25` 发布 V9.0 与圣诞树，`2026-12-26` 发布 V9.1 手机端整体改版。当前首页共 **24 个入口**（含免费音乐），500 天纪念日数据层固定记录那天的 **23 个入口**。
 
 ---
 
@@ -67,14 +67,19 @@ git status --short       # 每次动手前必看
 
 ```
  M src/app/globals.css              # 从全局样式中拆出影视手机样式（约 -249 行）
- M src/app/movie/page.tsx           # 影视手机端大改（+1789 / -995 行级别）
- M src/components/SiteToaster.tsx   # 影视手机版 toast 移到底坞上方、深色主题
+ M src/app/movie/page.tsx           # 影视手机端 App 化（+1789 / -995 行级别）
+ M src/app/page.tsx                 # 手机改用 PhoneHome，天气 toast 位置调整
+ M src/components/SiteToaster.tsx   # 音乐/影视/手机首页 toast 移到底坞上方、深色主题
+ M src/components/home/NextVersionDialog.tsx  # 拆出 NextVersionPreview 供手机底部面板复用
+ M src/components/home/shared.tsx   # 补番茄钟/免费音乐/GitHub Picks 图标映射
+?? src/app/home-phone.css
 ?? src/app/movie/movie-phone.css
+?? src/components/home/PhoneHome.tsx
 ?? src/components/ui/BottomSheet.css
 ?? src/components/ui/BottomSheet.tsx
 ```
 
-这是影视手机端二次适配 + 通用底部弹层。继续改 `/movie` 前先读这些 diff。
+这是手机端整体改版：导航首页改成桌面式 `PhoneHome` + 通用 `BottomSheet`，影视页 App 化，`SiteToaster` 避开底坞，`shared.tsx` 补图标映射。继续改这些文件前先读 diff；V9.1 更新记录已单独提交（见第 8.1 节）。
 
 ---
 
@@ -182,7 +187,7 @@ public/
 | 组件 | 作用 |
 |---|---|
 | `AnniversarySplash.tsx` | 500 天邀请弹窗，挂在根布局；窗口 `12/18 20:00` ～ `12/24`，12/25 起停；模拟模式也遵守截止 |
-| `VersionDialog.tsx` | 更新记录；`SITE_RELEASES[0]` 为 V9.0，`CURRENT_VERSION` 自动取版本号 |
+| `VersionDialog.tsx` | 更新记录；`SITE_RELEASES[0]` 为 V9.1，`CURRENT_VERSION` 自动取版本号；导出 `SiteUpdateLog` / `CURRENT_DATE` 供手机底部面板复用 |
 | `NextVersionDialog.tsx` | 下一代预告（AI 资讯 / 免费音乐方向；注：免费音乐已 Beta 上线，该弹窗文案尚未同步，见第 13 节） |
 | `StatisticsModal.tsx` | 访问统计弹窗，圆环风格 |
 | `MobileDesktopHint.tsx` / `MobileNoticeDialog.tsx` / `MobileBlockNotice.tsx` | 手机识别、圆环偏差提示、全站唯一「仅电脑版可访问」灰显拦截 |
@@ -255,11 +260,11 @@ public/
 ### 8.1 版本与客服口径（必须同步）
 
 - `src/components/home/VersionDialog.tsx`
-  - `SITE_RELEASES[0]` 为 **V9.0**（5 条重点），`latest: true` 只加在第一条。
+  - `SITE_RELEASES[0]` 为 **V9.1**（6 条重点，围绕手机端），`latest: true` 只加在第一条；V9.0 为上一版。
   - `CURRENT_VERSION = SITE_RELEASES[0].version`，页脚 / HUD / 500 天弹窗都跟随它。
 - `src/data/csAgents.ts`
   - 客服知识库，包含专员设定、版本历史、VIP 权益、500 天暗号「500天纪念奖励」等。
-  - 当前最新条目已同步 V9.0，页脚版本号 V9.0。
+  - 当前最新条目已同步 V9.1，页脚版本号 V9.1。
   - 搜索专员段「纯前端、不经过本站服务器、不需要登录」是产品定位，别误改。
 - 改版本号或更新记录时，两处一起改，条目控制在 5–8 条。
 
@@ -346,6 +351,14 @@ public/
 - 已加入 `Koimsurai/Arke`（Rust + GPUI Windows 文件管理器，23,465 stars，AGPL-3.0），并新增 `featuredRank` 字段控制周榜顺序：REA 1、Arke 2、Argus 3；卡片标签显示「周榜1/2/3」。
 - 数据格式注释在文件头部，`featured` 表示进精选候选池，`featuredRank` 数字越小越靠前。
 
+### 9.8 手机端整体改版（V9.1，其他 Agent 进行中）
+
+- 通用底部面板 `src/components/ui/BottomSheet.tsx` + `.css`：portal 到 `<body>`，深色玻璃，支持点外/Esc/下拉关闭，锁滚动与焦点还原；`head` / `foot` 可自定义。
+- 手机导航首页 `src/components/home/PhoneHome.tsx` + `src/app/home-phone.css`：顶部标题和搜索条直达搜索页 Pro；可用服务做 App 图标网格，点开先在 `BottomSheet` 看介绍与所有版本入口；最后一个「更多服务」文件夹收纳受限/筹备/已下线服务；底坞为统计、客服、更新、我的；更新记录与更新预告从底部面板打开（复用 `SiteUpdateLog` / `NextVersionPreview`）。
+- `src/app/page.tsx` 用 `useIsPhone()` + `PHONE_RULE` 在浏览器端判断手机，手机直接渲染 `PhoneHome`，不再弹「建议使用电脑版」；天气 toast 在手机上也放到底坞上方。
+- 影视页 `/movie` 手机版 App 化：底坞五页签（首页/分类/搜索/历史/设置）、底部筛选面板、最近搜索与正在热更、迷你播放条（关掉播放页仍继续播）、进页面全屏引导（「暂不用」静默一周）、横屏兜底与提醒条自动避让。
+- `SiteToaster.tsx` 在音乐 / 影视 / 手机首页都把提醒条放到底坞上方并切深色主题；`shared.tsx` 补齐 `fa-book-open-reader` / `fa-music` / `fa-star` 图标映射。
+
 ---
 
 ## 10. 公共样式与视觉体系
@@ -356,7 +369,7 @@ public/
   - 统计弹窗、教程聚光灯、Pro 入口按钮与版本说明（约 887–1330 行）
   - 下一代预告弹窗动画、通用动效底座（Spotlight / Border Beam / Scroll Reveal / TiltCard / CountUp / Typewriter，约 1334–1490 行）
   - 影视资源深色玻璃风格（免责声明 `.ds-*`、设置 `.set-*`、筛选 `.movie-*`、手机端 `.movie-fs-*`、横屏层 `.movie-player.is-landscape` 等）
-  - **注意**：当前并行 Agent 正在把影视手机样式拆到 `src/app/movie/movie-phone.css`，`globals.css` 已减少约 249 行，务必先读 diff。
+  - **注意**：当前并行 Agent 正在把影视手机样式拆到 `src/app/movie/movie-phone.css`、手机首页样式放到 `src/app/home-phone.css`，`globals.css` 已减少约 249 行，务必先读 diff。
 - `src/components/fx/Fx.tsx` + `globals.css` 末尾「通用视觉动效」区提供通用动效能力。
 - 图标：FontAwesome 已本地化到 `public/vendor/fontawesome/css/all.min.css`（曾在部分网络下 CDN 连接失败导致纯图标按钮消失，不要改回 CDN）。
 - CSS Module 坑：**不要写裸元素选择器**（如 `kbd`），否则该路由直接 500；要写成 `.某类 kbd`。

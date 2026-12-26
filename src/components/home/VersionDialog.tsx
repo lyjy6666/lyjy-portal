@@ -126,9 +126,21 @@ function PreviewFold() {
 /** 站点版本历史（越靠前越新） */
 const SITE_RELEASES: Release[] = [
   {
+    version: 'V9.1',
+    date: '2026.12.26',
+    latest: true,
+    items: [
+      '手机导航首页改成桌面式：顶部标题与搜索条、应用图标网格、更多服务文件夹和底部底坞；不再劝手机用户改用电脑版。',
+      '手机版更新记录、更新预告、服务详情与更多服务改用底部面板，支持下拉收起。',
+      '免费影视资源手机版 App 化：五个底坞页签、底部筛选面板、最近搜索与正在热更，以及可继续播放的迷你播放条。',
+      '手机看片新增全屏引导与横屏兜底，提醒条自动避开底坞和迷你播放条。',
+      '免费音乐手机版适配（V2.0），支持天光 / 曜石皮肤与底坞上方提醒。',
+      '补齐番茄钟、免费音乐、GitHub Picks 的图标映射，不再显示兜底图标。',
+    ],
+  },
+  {
     version: 'V9.0',
     date: '2026.12.25',
-    latest: true,
     items: [
       '首页新增圣诞树弹窗：9 款 3D 粒子主题，可写祝福、配乐并导出 MP4。',
       '免费音乐上线（Beta）：五个平台一起搜歌，支持队列、歌词、收藏与歌单。',
@@ -274,7 +286,12 @@ const SITE_RELEASES: Release[] = [
 
 /** 对外展示的最新版本号 / 日期：跟随更新记录第一条，避免写死 */
 export const CURRENT_VERSION = SITE_RELEASES[0].version;
-const CURRENT_DATE = SITE_RELEASES[0].date;
+export const CURRENT_DATE = SITE_RELEASES[0].date;
+
+/** 更新记录的内容本身（不含弹窗外壳）：手机版首页把它放进底部面板里 */
+export function SiteUpdateLog() {
+  return <UpdateTimeline releases={SITE_RELEASES} effects />;
+}
 
 export default function VersionDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
