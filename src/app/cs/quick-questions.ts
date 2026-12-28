@@ -56,6 +56,7 @@ export const QUICK_QUESTIONS: Record<CsAgentId, string[]> = {
     '能导入其他平台的歌单吗？',
   ],
   product: [
+    '产品下载 PRO 中心怎么用？',
     '产品下载后怎么校验？',
     'Windows Toolbox 怎么更新？',
     '校园助手怎么导入名单？',

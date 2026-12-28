@@ -60,7 +60,7 @@ LYJY导航系统是一个综合工具门户，把多个自建子站聚合到一�
 - **效率工具**：格式转换工具箱（原版 /toolbox 已于 2026-10-25 关停，现只剩 Pro 版 /toolbox/pro）、作业管理系统（Pro 版 /homework/pro 已上线，原版 /homework 并存不关停）、番茄钟·自习室（/pomodoro，V2.0 全新重构，原版已下线）、语音朗读（/tts）、**GitHub Picks**（/github-picks/index.html，站主亲手挑选的开源项目精选，单文件静态站、在站内直接打开）
 - **娱乐休闲**：免费影视资源(/movie，V4.0)、**免费音乐(/music，Beta，五平台搜歌)**、城市深夜电台(筹备中)；**视频播放器已下线**（/video 与外链版都不再提供）
 - **趣味应用**：斗地主、水果游戏、大富翁计分器、老人训练题（第三方外链），以及站内自研的**垂直管制 · 电梯调度模拟器**（/games/vertical-control/index.html，点开即玩，无需外链）
-- **产品下载**：强力锁、Windows Toolbox（应用版 v1.1.21 / 网页版）、校园助手、试卷批注助手、**自动签到助手**（/product/auto-checkin，Python 源码包）、**AI 聊天**（/product/aichat，Windows 免安装版 + Android APK 双版本）。格式转换工具箱桌面版已下线。
+- **产品下载**：新版聚合中心 **/product/pro**（分类筛选 + 搜索，详情 /product/pro/<slug>），收录强力锁、Windows Toolbox（应用版 v1.1.21 / 网页版）、校园助手、试卷批注助手、**自动签到助手**（/product/auto-checkin，Python 源码包）、**AI 聊天**（/product/aichat，Windows 免安装版 + Android APK 双版本）。格式转换工具箱桌面版已下线。
 
 ## 导航首页（/）怎么用
 - **圆环布局**：多个服务节点均匀环绕，按 5 个分类绘制彩色弧线与分类名；左侧图例可悬停高亮对应分类。
@@ -510,12 +510,17 @@ LYJY导航系统是一个综合工具门户，把多个自建子站聚合到一�
     shortName: '产品下载',
     icon: 'fa-download',
     gradient: 'from-indigo-500 to-violet-600',
-    route: '/product/qianglilock',
-    desc: '强力锁、Windows Toolbox、校园助手、试卷批注、自动签到、AI 聊天',
+    route: '/product/pro',
+    desc: '产品下载 PRO 中心：强力锁、Windows Toolbox、校园助手、试卷批注、自动签到、AI 聊天',
     greeting:
       '你好！我是「下载专区」的专属客服 📦\n\n这里有强力锁、Windows Toolbox（应用版 v1.1.21 / 网页版）、校园助手、试卷批注助手，以及新上架的自动签到助手和 AI 聊天（Windows / 安卓双版本）。安装、版本、SHA-256 校验、报毒问题都可以问我。\n\n请问想了解哪个？',
-    keywords: ['下载', '强力锁', '锁屏', 'Windows Toolbox', '调校工具箱', 'exe', 'zip', 'apk', '安装', 'SHA', '校验', '网盘', '夸克', '.NET', '报毒', 'SmartScreen', '校园助手', '试卷批注', 'papermark', '漏洞', '自动签到', '签到助手', 'AI 聊天', 'aichat', 'Flutter', 'OpenAI 兼容', '源码包', 'Windows 版'],
-    knowledge: `# 你的专长：下载专区（/product/...）
+    keywords: ['下载', '强力锁', '锁屏', 'Windows Toolbox', '调校工具箱', 'exe', 'zip', 'apk', '安装', 'SHA', '校验', '网盘', '夸克', '.NET', '报毒', 'SmartScreen', '校园助手', '试卷批注', 'papermark', '漏洞', '自动签到', '签到助手', 'AI 聊天', 'aichat', 'Flutter', 'OpenAI 兼容', '源码包', 'Windows 版', 'product pro', '产品下载 pro', '下载中心', '下载专区'],
+    knowledge: `# 你的专长：下载专区 / 产品下载 PRO（/product/pro 与 /product/<slug>）
+
+## 新版产品下载 PRO 中心（/product/pro）
+- **/product/pro 已上线**：产品聚合页，按「全部产品 / 系统工具 / 学习教学 / 效率自动化 / AI 工具」分类，支持关键词搜索；卡片显示图标、平台、状态（可下载 / 已下线）、版本、文件大小与两条特色，点卡片进 /product/pro/<slug> 详情页。
+- 详情页有功能预览、下载入口、SHA-256 校验与同分类相关产品；数据与旧的 /product/<slug> 同源于 src/data/products.ts，都是同一批产品。
+- **别和 /toolbox/pro 混淆**：/product/pro 是桌面产品下载中心，/toolbox/pro 是网页版格式转换工具箱，两个「pro」不是一回事。用户说「/product/pro 不存在」时，如实告知已上线并给出地址。
 
 ## 重要：旧版本安全漏洞通知（真实，务必如实告知）
 - **Windows Toolbox（调校工具箱）旧版本（v1.1.20 及更早）存在严重安全漏洞**，请用户立即更新到最新版 **v1.1.21**，旧版本请勿继续使用。
