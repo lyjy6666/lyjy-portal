@@ -135,6 +135,11 @@ export const serviceCategories: ServiceCategory[] = [
       // 刻意不设 sunset：V7.0 预告承诺「新旧两版并存，请放心使用」
       oldNote: 'Glass 版、Pro 版、原版并存 · 数据互通',
     },
+    { id: 'gd-english-speaking', name: '广东高考英语听说模拟平台', shortName: '英语听说模拟', icon: 'fa-graduation-cap', color: 'cyan', url: '#', desc: '在线模拟练习与口语打分，邀请码内测中', badge: '邀请码内测', soon: true, unavailable: '邀请码内测中，暂未全面开放',
+      details: [
+        '面向广东高考英语听说的模拟练习平台：直接在网页里练听说题，完成后会给出口语打分，方便对照改进。',
+        '目前凭邀请码内测，尚未全面开放；正式上线后仅 VIP 用户可用，具体时间以站内更新预告为准。',
+      ] },
     { id: 'pomodoro', name: '番茄钟·自习室', icon: 'fa-book-open-reader', color: 'orange', url: '/pomodoro', desc: '全新重构：专注计时、今日计划、白噪音与记录', badge: 'V2.0',
       details: [
         '番茄钟·自习室把专注计时、今日计划、白噪音与专注记录放在同一个页面。',

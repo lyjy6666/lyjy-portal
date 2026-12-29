@@ -142,7 +142,7 @@ const between = (after: string, before: string) =>
  * 纪念日页面讲的是那一天的门户，故事和视频里说的「23 个入口」也是那天的数，所以这里不数它们；
  * 首页的圆环照常数全部。以后再加入口、anniversary.test.ts 提醒你的时候，把 id 记到这里就行。
  */
-const AFTER_ANNIVERSARY = new Set(['music']);
+const AFTER_ANNIVERSARY = new Set(['music', 'gd-english-speaking']);
 
 /** 纪念日那天的入口清单。纪念日页面上的圆环画的就是这一份，和下面的 services 同源 */
 export const ANNIVERSARY_SERVICES = flattenServices().filter((service) => !AFTER_ANNIVERSARY.has(service.id));

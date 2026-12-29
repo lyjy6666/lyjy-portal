@@ -18,9 +18,9 @@ import {
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import styles from './NextVersionDialog.module.css';
 
-/** 更新预告：顶部滑块切两页（V9.5 更新 / 远期规划） */
+/** 更新预告：顶部滑块切三页（V9.5 更新 / V10.0 / 远期规划） */
 
-const PAGES = ['V9.5 更新', '远期规划'];
+const PAGES = ['V9.5 更新', 'V10.0', '远期规划'];
 const NUDGE_KEY = 'nudgeSentNext';
 
 /** 主打栏目（确定上线）——最醒目的大卡片 */
@@ -130,7 +130,7 @@ export function NextVersionPreview({ open = true, inSheet = false }: { open?: bo
             <p className={styles.subtitle}>把下一步，提前给你看。</p>
           </div>
         </div>
-        <span className={styles.versionBadge}>V9.5</span>
+        <span className={styles.versionBadge}>{PAGES[page]}</span>
       </div>
 
       <div className={styles.tabs} role="tablist" aria-label="更新预告分类">
@@ -207,6 +207,36 @@ export function NextVersionPreview({ open = true, inSheet = false }: { open?: bo
         </section>
 
         <section className={styles.panel} role="tabpanel" aria-label={PAGES[1]}>
+          <p className={styles.meta}>
+            <Sparkles size={13} aria-hidden="true" />
+            <span className={styles.metaStrong}>V10.0</span>
+            <span className={styles.metaDot} aria-hidden="true" />
+            <span>过年附近重磅上线</span>
+          </p>
+
+          <article className={`${styles.hero} ${styles['hero--future']}`}>
+            <div className={styles.heroHead}>
+              <div className={styles.heroIcon} aria-hidden="true">
+                <Sparkles size={25} strokeWidth={1.9} />
+              </div>
+              <div className={styles.heroCopy}>
+                <h3 className={styles.heroTitle}>LYJY 导航系统大焕新</h3>
+                <div className={styles.tags}>
+                  <span className={`${styles.tag} ${styles.tagStrong}`}>
+                    <span className={styles.metaDot} aria-hidden="true" />
+                    重磅上线
+                  </span>
+                  <span className={`${styles.tag} ${styles.tagMuted}`}>过年附近</span>
+                </div>
+              </div>
+            </div>
+            <p className={styles.heroDesc}>
+              lyjy导航系统将迎来大焕新，部分内容将会有大变动，敬请期待！
+            </p>
+          </article>
+        </section>
+
+        <section className={styles.panel} role="tabpanel" aria-label={PAGES[2]}>
           <p className={styles.meta}>
             <Sparkles size={13} aria-hidden="true" />
             <span className={styles.metaStrong}>远期规划</span>
