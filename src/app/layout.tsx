@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import AnniversarySplash from '@/components/home/AnniversarySplash';
+import InviteCodeDialog from '@/components/home/InviteCodeDialog';
 import SiteToaster from '@/components/SiteToaster';
 import './globals.css';
 
@@ -50,6 +51,7 @@ export default function RootLayout({
         <AnniversarySplash />
         {/* 全站的提醒条：默认在最上面；音乐页的手机版上在底坞上方（见 SiteToaster） */}
         <SiteToaster />
+        <InviteCodeDialog />
       </body>
     </html>
   );
