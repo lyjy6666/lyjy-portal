@@ -8,6 +8,7 @@ import type { ServiceItem } from '@/data/services';
 import { resolveService } from '@/lib/serviceNav';
 import { isSunset, sunsetDateLabel } from '@/lib/sunset';
 import { accentStyle, ServiceAction, ServiceBadges, ServiceIcon, ServiceVersions } from './shared';
+import { GD_ENGLISH_INVITE_EVENT } from './InviteCodeDialog';
 
 /**
  * 「查看详情」抽屉。
@@ -39,7 +40,8 @@ export default function ServiceDetailDrawer({ service, onClose }: ServiceDetailD
   const target = shown ? resolveService(shown) : null;
   const paragraphs = shown ? (shown.details?.length ? shown.details : [shown.desc]) : [];
   const badges = shown?.badge ? (Array.isArray(shown.badge) ? shown.badge : [shown.badge]) : [];
-  const status = shown?.unavailable ? '已下线' : shown?.soon ? '筹备中' : '正常运行';
+  const isInviteBeta = shown?.badge === '邀请码内测' || (Array.isArray(shown?.badge) && shown.badge.includes('邀请码内测'));
+  const status = isInviteBeta ? '邀请码内测' : shown?.unavailable ? '已下线' : shown?.soon ? '筹备中' : '正常运行';
   const sunsetNote = shown?.sunset
     ? isSunset(shown)
       ? `原版已于${sunsetDateLabel(shown.sunset)}关停，请使用 Pro 版`
@@ -111,7 +113,7 @@ export default function ServiceDetailDrawer({ service, onClose }: ServiceDetailD
                   </div>
                   <div>
                     <dt>当前状态</dt>
-                    <dd data-status={shown.unavailable ? 'off' : shown.soon ? 'soon' : 'on'}>{status}</dd>
+                    <dd data-status={isInviteBeta ? 'soon' : shown.unavailable ? 'off' : shown.soon ? 'soon' : 'on'}>{status}</dd>
                   </div>
                   {badges.length > 0 && (
                     <div>
@@ -146,6 +148,19 @@ export default function ServiceDetailDrawer({ service, onClose }: ServiceDetailD
               <div className="flex flex-wrap items-center justify-center gap-2.5">
                 {/* 首页只留主入口的服务，其它版本在这里才选得到 */}
                 {shown.pro ? <ServiceVersions service={shown} /> : <ServiceAction service={shown} />}
+                {shown.id === 'gd-english-speaking' && (
+                  <button
+                    type="button"
+                    className="portal-enter"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      window.dispatchEvent(new Event(GD_ENGLISH_INVITE_EVENT));
+                    }}
+                  >
+                    输入邀请码
+                  </button>
+                )}
               </div>
               {shown.upgradeHref && (
                 <Link

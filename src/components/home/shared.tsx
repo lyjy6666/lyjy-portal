@@ -9,7 +9,6 @@ import { resolveService } from '@/lib/serviceNav';
 import { useIsMobile } from './useIsMobile';
 import { isMobileLimited, mobileLimitText, notifyMobileBlocked } from './mobileGuard';
 import { useServiceNav } from './useServiceNav';
-import { GD_ENGLISH_INVITE_EVENT } from './InviteCodeDialog';
 
 const icons: Record<string, LucideIcon> = {
   'fa-house-signal': House, 'fa-magnifying-glass-chart': Search,
@@ -51,24 +50,6 @@ export function ServiceAction({
   const limited = isMobileLimited(service, useIsMobile());
 
   if (target.mode === 'soon') {
-    if (service.id === 'gd-english-speaking') {
-      return (
-        <button
-          type="button"
-          className={className}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            window.dispatchEvent(new Event(GD_ENGLISH_INVITE_EVENT));
-          }}
-        >
-          <span className="inline-flex items-center gap-1 whitespace-nowrap">
-            输入邀请码
-            <ArrowRight size={14} className="shrink-0" aria-hidden="true" />
-          </span>
-        </button>
-      );
-    }
     return <span className="portal-unavailable">{target.message ?? '正在筹备中，敬请期待'}</span>;
   }
 
