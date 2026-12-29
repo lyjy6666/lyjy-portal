@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ChartLine, Headset, List, Sparkles } from 'lucide-react';
+import { ChartLine, Compass, Headset, List, Sparkles } from 'lucide-react';
 import { servicesFor, type ServiceItem } from '@/data/services';
 import { useIsMobile } from './useIsMobile';
 import { isMobileLimited, mobileLimitText, notifyMobileBlocked } from './mobileGuard';
@@ -23,6 +23,7 @@ type ListLayoutProps = {
   onOpenVersion: () => void;
   onSwitchLayout: () => void;
   onOpenNextPreview: () => void;
+  onOpenGuide: () => void;
 };
 
 const colorClasses: Record<string, { bg: string; border: string; text: string; from: string; btn: string; hover: string }> = {
@@ -59,6 +60,7 @@ function ServiceRow({ service, categoryId, mobile }: { service: ServiceItem; cat
         // 行内已有按钮/链接时让它们自己处理，避免双跳转。
         role={navigable ? 'button' : undefined}
         tabIndex={navigable ? 0 : undefined}
+        data-guide-target={service.id}
         onClick={(e) => {
           if (!navigable) return;
           if ((e.target as HTMLElement).closest('a, button')) return;
@@ -131,7 +133,7 @@ function ServiceRow({ service, categoryId, mobile }: { service: ServiceItem; cat
   );
 }
 
-export default function ListLayout({ dynamicNumber, onOpenStats, onOpenVersion, onSwitchLayout, onOpenNextPreview }: ListLayoutProps) {
+export default function ListLayout({ dynamicNumber, onOpenStats, onOpenVersion, onSwitchLayout, onOpenNextPreview, onOpenGuide }: ListLayoutProps) {
   const mobile = useIsMobile();
   const { categories } = useMemo(() => servicesFor(), []);
   const [decorationChars, setDecorationChars] = useState<string[]>([]);
@@ -162,7 +164,7 @@ export default function ListLayout({ dynamicNumber, onOpenStats, onOpenVersion, 
       <motion.div className="portal-top-badge hidden sm:flex [@media(max-height:559px)]:hidden! absolute top-8 right-8 bg-black/40 backdrop-blur-md px-4 py-2 rounded-lg border border-blue-500/50 text-blue-400 items-center gap-2" custom={1} initial="hidden" animate="visible" variants={fadeInUpVariant}>
         <span className="text-sm">系统运行中: {dynamicNumber}</span>
         <span aria-hidden="true" style={{ width: 12 }} />
-        <AuthEntry />
+        <span data-guide-target="auth" className="inline-flex"><AuthEntry /></span>
       </motion.div>
 
       <motion.div className="mb-12 text-center [@media(max-height:559px)]:mb-3!" custom={0} initial="hidden" animate="visible" variants={fadeInUpVariant}>
@@ -173,6 +175,9 @@ export default function ListLayout({ dynamicNumber, onOpenStats, onOpenVersion, 
       <motion.div className="mb-8 w-full max-w-xl px-4 text-center [@media(max-height:559px)]:mb-3!" custom={2} initial="hidden" animate="visible" variants={fadeInUpVariant}>
         <div className="bg-black/30 backdrop-blur-sm border border-blue-500/30 rounded-lg p-4 shadow-lg shadow-blue-500/10 [@media(max-height:559px)]:p-2!">
           <p className="text-blue-100 text-base sm:text-lg font-light leading-relaxed">欢迎使用LYJY导航系统，请选择您需要访问的服务</p>
+          <button type="button" onClick={onOpenGuide} className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-200 transition hover:bg-sky-500/20">
+            <Compass size={14} aria-hidden="true" />第一次来？30 秒新手引导
+          </button>
         </div>
       </motion.div>
 
@@ -234,13 +239,13 @@ export default function ListLayout({ dynamicNumber, onOpenStats, onOpenVersion, 
         </div>
         {/* 手机端右上角徽标是 hidden sm:flex，登录入口在这里补一份 */}
         <div className="sm:hidden mt-4 flex justify-center">
-          <AuthEntry />
+          <span data-guide-target="auth" className="inline-flex"><AuthEntry /></span>
         </div>
       </footer>
 
       <div className="portal-fabs fixed bottom-4 left-4 right-4 z-40 flex flex-row justify-center gap-2 sm:left-auto sm:right-6 sm:flex-col [@media(max-height:559px)]:left-4! [@media(max-height:559px)]:right-4! [@media(max-height:559px)]:flex-row!" style={accentStyle('blue')}>
         <button type="button" onClick={onOpenStats} className="portal-fab" aria-label="查看网站统计数据"><ChartLine size={20} /></button>
-        <button type="button" onClick={() => window.open('/cs', '_blank')} className="portal-fab" aria-label="智能客服"><Headset size={20} /></button>
+        <button type="button" data-guide-target="help" onClick={() => window.open('/cs', '_blank')} className="portal-fab" aria-label="智能客服"><Headset size={20} /></button>
         <button type="button" onClick={onOpenVersion} className="portal-fab" aria-label="更新记录"><Sparkles size={20} /></button>
         <button type="button" onClick={onSwitchLayout} className="portal-fab" aria-label="切换圆环布局"><List size={20} /></button>
       </div>

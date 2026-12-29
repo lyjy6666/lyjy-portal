@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import AuthEntry from './AuthEntry';
-import { BookOpen, ChartLine, Headset, History, LayoutGrid, Sparkles } from 'lucide-react';
+import { BookOpen, ChartLine, Compass, Headset, History, LayoutGrid, Sparkles } from 'lucide-react';
 import { servicesFor, type ServiceItem } from '@/data/services';
 import GalaxyRing from './GalaxyRing';
 import ServiceNode from './ServiceNode';
@@ -30,6 +30,7 @@ type RingLayoutProps = {
   onOpenVersion: () => void;
   onSwitchLayout: () => void;
   onOpenNextPreview: () => void;
+  onOpenGuide: () => void;
 };
 
 export default function RingLayout({
@@ -38,6 +39,7 @@ export default function RingLayout({
   onOpenVersion,
   onSwitchLayout,
   onOpenNextPreview,
+  onOpenGuide,
 }: RingLayoutProps) {
   const [hideInactive, setHideInactive] = useState(false);
   // V7.0 正式版：所有用户默认看到完整清单。
@@ -132,7 +134,10 @@ export default function RingLayout({
         <span className="portal-hud-dot" />
         SYS {String(dynamicNumber).padStart(4, '0')}
         <span className="portal-hud-sep" aria-hidden="true" />
-        <AuthEntry />
+        <span data-guide-target="auth" className="inline-flex"><AuthEntry /></span>
+        <button type="button" onClick={onOpenGuide} className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-500/10 px-2.5 py-1 text-[11px] font-medium text-sky-200 transition hover:bg-sky-500/20" title="第一次来？看看新手引导">
+          <Compass size={13} aria-hidden="true" />新手引导
+        </button>
       </div>
 
       <div className="portal-legend" onMouseLeave={() => setActiveCategory(null)}>
@@ -295,7 +300,7 @@ export default function RingLayout({
 
       <div className="fixed bottom-4 left-4 right-4 z-40 flex flex-row justify-center gap-2 sm:left-auto sm:right-6 sm:flex-col [@media(max-height:559px)]:left-4! [@media(max-height:559px)]:right-4! [@media(max-height:559px)]:flex-row!">
         <button type="button" onClick={onOpenStats} className="portal-fab" aria-label="查看网站统计数据"><ChartLine size={20} /></button>
-        <button type="button" onClick={() => window.open('/cs', '_blank')} className="portal-fab" aria-label="智能客服"><Headset size={20} /></button>
+        <button type="button" data-guide-target="help" onClick={() => window.open('/cs', '_blank')} className="portal-fab" aria-label="智能客服"><Headset size={20} /></button>
         <button type="button" onClick={onOpenVersion} className="portal-fab" aria-label="更新记录"><History size={20} /></button>
         <button type="button" onClick={onSwitchLayout} className="portal-fab" aria-label="返回旧布局"><LayoutGrid size={20} /></button>
       </div>

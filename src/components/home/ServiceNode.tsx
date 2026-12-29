@@ -87,6 +87,7 @@ function ServiceNode({
             onMouseEnter={handleEnter}
             onFocus={handleEnter}
             aria-label={`${service.name}，${service.desc}`}
+            data-guide-target={service.id}
           >
             <ServiceIcon icon={service.icon} size={22} />
           </button>

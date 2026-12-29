@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent as Re
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { ArrowRight, ChartLine, ChevronLeft, Compass, Headset, History, LayoutGrid, Monitor, Search, Sparkles, TriangleAlert, UserRound } from 'lucide-react';
+import { ArrowRight, BookOpen, ChartLine, ChevronLeft, Compass, Headset, History, LayoutGrid, Monitor, Search, Sparkles, TriangleAlert, UserRound } from 'lucide-react';
 import BottomSheet from '@/components/ui/BottomSheet';
 import MoeIcpBadge from '@/components/MoeIcpBadge';
 import { CURRENT_DATE, CURRENT_VERSION, SiteUpdateLog } from '@/components/home/VersionDialog';
@@ -24,6 +24,7 @@ type PhoneHomeProps = {
   dynamicNumber: number;
   /** 打开「网站访问统计」（那个弹窗本身在手机上就是满屏的，沿用电脑版那个） */
   onOpenStats: () => void;
+  onOpenGuide: () => void;
 };
 
 type TileStatus = 'ok' | 'limited' | 'soon';
@@ -108,6 +109,7 @@ function Tile({ service, mobile, index, onTap }: {
       type="button"
       className={status === 'ok' ? 'ph-tile' : `ph-tile ph-tile--${status}`}
       style={tileStyle(service, index)}
+      data-guide-target={service.id}
       onClick={() => onTap(service)}
       onContextMenu={(event: ReactMouseEvent<HTMLButtonElement>) => event.preventDefault()}
     >
@@ -240,7 +242,7 @@ function DetailFoot({ service, status, onGo }: { service: ServiceItem; status: T
  *   - 底下一排底坞：统计、客服、更新、我的（更新记录、更新预告在手机上是从底下升起来的面板）
  * 哪些服务在手机上受限仍然由 mobileGuard 说了算，这里只是换了一种摆法。
  */
-export default function PhoneHome({ dynamicNumber, onOpenStats }: PhoneHomeProps) {
+export default function PhoneHome({ dynamicNumber, onOpenStats, onOpenGuide }: PhoneHomeProps) {
   const router = useRouter();
   const open = useServiceNav();
   // 首页是在浏览器里判断完「是不是手机」之后才渲染这个布局的，不会在服务器上输出，
@@ -376,6 +378,7 @@ export default function PhoneHome({ dynamicNumber, onOpenStats }: PhoneHomeProps
       <main className="ph-body">
         <div className="ph-sec">
           <h2 className="ph-sec-title">全部应用<span className="ph-sec-count">{apps.length}</span></h2>
+          <button type="button" className="ph-guide-entry" onClick={onOpenGuide}><BookOpen size={13} aria-hidden="true" />新手引导</button>
         </div>
         <div className="ph-grid">
           {apps.map((service, index) => (
@@ -406,9 +409,9 @@ export default function PhoneHome({ dynamicNumber, onOpenStats }: PhoneHomeProps
       <nav className="ph-dock" aria-label="快捷入口">
         <div className="ph-dock-inner">
           <button type="button" className="ph-tab" onClick={onOpenStats}><ChartLine size={22} aria-hidden="true" />统计</button>
-          <button type="button" className="ph-tab" onClick={() => router.push('/cs')}><Headset size={22} aria-hidden="true" />客服</button>
+          <button type="button" className="ph-tab" data-guide-target="help" onClick={() => router.push('/cs')}><Headset size={22} aria-hidden="true" />客服</button>
           <button type="button" className="ph-tab" onClick={() => setVersionOpen(true)}><History size={22} aria-hidden="true" />更新</button>
-          <button type="button" className="ph-tab" onClick={openAccount} aria-label={user ? '进入个人主页' : '登录'}>
+          <button type="button" className="ph-tab" data-guide-target="auth" onClick={openAccount} aria-label={user ? '进入个人主页' : '登录'}>
             {user ? <span className="ph-avatar">{initials}</span> : <UserRound size={22} aria-hidden="true" />}
             我的
           </button>

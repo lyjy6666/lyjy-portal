@@ -12,6 +12,7 @@ import MobileNoticeDialog from '@/components/home/MobileNoticeDialog';
 import MobileBlockNotice from '@/components/home/MobileBlockNotice';
 import ChristmasTree from '@/components/home/ChristmasTree';
 import PhoneHome from '@/components/home/PhoneHome';
+import NewUserGuide, { NEW_USER_GUIDE_KEY } from '@/components/home/NewUserGuide';
 import { useIsPhone } from '@/features/music/useIsPhone';
 import { PHONE_RULE } from '@/features/music/phone';
 import './home-phone.css';
@@ -34,6 +35,7 @@ export default function PortalHome() {
   const [showStatsModal, setShowStatsModal] = useState(false);
   const [showVersionModal, setShowVersionModal] = useState(false);
   const [showNextModal, setShowNextModal] = useState(false);
+  const [showNewUserGuide, setShowNewUserGuide] = useState(false);
   const [statsData, setStatsData] = useState<WebsiteStats[]>([]);
   const [dynamicNumber, setDynamicNumber] = useState(0);
 
@@ -59,6 +61,46 @@ export default function PortalHome() {
     const newData = generateRandomStatsData();
     localStorage.setItem('websiteStatsData', JSON.stringify(newData));
     setStatsData(newData);
+  }, []);
+
+  useEffect(() => {
+    let seen = false;
+    try { seen = localStorage.getItem(NEW_USER_GUIDE_KEY) === '1'; } catch { /* 隐私模式下忽略 */ }
+    if (seen) return;
+
+    let cancelled = false;
+    let revealed = false;
+    let timer = 0;
+    let observer: MutationObserver | null = null;
+    const reveal = () => {
+      if (cancelled || revealed) return;
+      try {
+        if (localStorage.getItem(NEW_USER_GUIDE_KEY) === '1') {
+          observer?.disconnect();
+          return;
+        }
+      } catch { /* 隐私模式下忽略 */ }
+      // 不让新手引导盖住手机说明、圣诞树等已经打开的弹窗。
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
+        return;
+      }
+      revealed = true;
+      observer?.disconnect();
+      window.clearTimeout(timer);
+      setShowNewUserGuide(true);
+    };
+    // 圣诞树等弹窗可能一直开着；等它真正关闭后再接新手引导，而不是几次重试后就放弃。
+    observer = new MutationObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(reveal, 180);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    timer = window.setTimeout(reveal, 1400);
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+      window.clearTimeout(timer);
+    };
   }, []);
 
   // 每次进入导航系统首页弹一次天气提示（温度 + 关怀语 + 跳转天气页按钮），显示 5 秒
@@ -153,6 +195,7 @@ export default function PortalHome() {
     onOpenStats: () => setShowStatsModal(true),
     onOpenVersion: () => setShowVersionModal(true),
     onOpenNextPreview: () => setShowNextModal(true),
+    onOpenGuide: () => setShowNewUserGuide(true),
   };
 
   // 窄屏/矮屏默认用列表；但用户手动切到圆环时以选择为准（刷新后回到默认列表）
@@ -166,7 +209,7 @@ export default function PortalHome() {
       {!phone && <MobileDesktopHint />}
 
       {phone ? (
-        <PhoneHome dynamicNumber={dynamicNumber} onOpenStats={sharedProps.onOpenStats} />
+        <PhoneHome dynamicNumber={dynamicNumber} onOpenStats={sharedProps.onOpenStats} onOpenGuide={sharedProps.onOpenGuide} />
       ) : !ready ? (
         // 布局偏好只能在客户端读取，先用静态骨架占位，避免首屏跳变
         <div className="portal-ring-page" aria-busy="true">
@@ -215,6 +258,7 @@ export default function PortalHome() {
         onClose={() => setRingWarnOpen(false)}
       />
       <NextVersionDialog open={showNextModal} onOpenChange={setShowNextModal} />
+      <NewUserGuide open={showNewUserGuide} onOpenChange={setShowNewUserGuide} />
       <ChristmasTree />
     </div>
   );
