@@ -1,18 +1,24 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { CheckCircle2, KeyRound, Loader2 } from 'lucide-react';
+import { CheckCircle2, KeyRound, Loader2, LogIn } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { getUnifiedUser, onAuthChange, type UnifiedUser } from '@/lib/unifiedAuth';
 
 export const GD_ENGLISH_INVITE_EVENT = 'lyjy:gd-english-invite';
-const STORAGE_KEY = 'lyjy_gd_english_invite_ok';
 
-/** 广东高考英语听说模拟平台 · 邀请码内测弹窗 */
+/** 广东高考英语听说模拟平台 · 邀请码内测弹窗（先登录，一码一次） */
 export default function InviteCodeDialog() {
   const [open, setOpen] = useState(false);
+  const [user, setUser] = useState<UnifiedUser | null>(null);
   const [code, setCode] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'ok' | 'error'>('idle');
   const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    setUser(getUnifiedUser());
+    return onAuthChange(() => setUser(getUnifiedUser()));
+  }, []);
 
   useEffect(() => {
     const onOpen = () => setOpen(true);
@@ -20,34 +26,41 @@ export default function InviteCodeDialog() {
     return () => window.removeEventListener(GD_ENGLISH_INVITE_EVENT, onOpen);
   }, []);
 
+  const storageKey = user ? `lyjy_gd_english_invite_ok_${user.id}` : '';
+
   useEffect(() => {
     if (!open) return;
+    setState('idle');
+    setMessage('');
     try {
-      if (localStorage.getItem(STORAGE_KEY) === '1') {
+      if (storageKey && localStorage.getItem(storageKey) === '1') {
         setState('ok');
         setMessage('邀请码已验证，内测资格已记录。');
       }
     } catch {
       /* 隐私模式下忽略 */
     }
-  }, [open]);
+  }, [open, storageKey]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (state === 'sending') return;
+    if (state === 'sending' || !user?.token) return;
     setState('sending');
     setMessage('');
     try {
       const res = await fetch('/api/gd-english-speaking/invite', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${user.token}`,
+        },
         body: JSON.stringify({ code }),
       });
-      const data = (await res.json()) as { ok?: boolean; message?: string };
+      const data = (await res.json()) as { ok?: boolean; code?: string; message?: string };
       if (data.ok) {
         setState('ok');
-        setMessage('邀请码验证通过，内测资格已记录；平台开放后会在这里提供入口。');
-        try { localStorage.setItem(STORAGE_KEY, '1'); } catch { /* 忽略 */ }
+        setMessage('邀请码验证通过并已核销，内测资格已记录；平台开放后会在这里提供入口。');
+        try { localStorage.setItem(storageKey, '1'); } catch { /* 忽略 */ }
       } else {
         setState('error');
         setMessage(data.message ?? '邀请码无效，请核对后重试');
@@ -67,7 +80,7 @@ export default function InviteCodeDialog() {
             广东高考英语听说模拟平台 · 邀请码内测
           </DialogTitle>
           <DialogDescription className="text-xs leading-relaxed text-slate-400">
-            输入 16 位邀请码验证内测资格。目前仅凭邀请码体验，正式上线后仅 VIP 用户可用。
+            需先登录，再输入 16 位邀请码验证内测资格；每个邀请码仅限使用一次，正式上线后仅 VIP 用户可用。
           </DialogDescription>
         </DialogHeader>
 
@@ -76,6 +89,18 @@ export default function InviteCodeDialog() {
             <CheckCircle2 size={28} className="mx-auto text-emerald-300" />
             <p className="mt-2 text-sm font-medium text-emerald-100">验证成功</p>
             <p className="mt-1 text-xs leading-relaxed text-emerald-200/80">{message}</p>
+          </div>
+        ) : !user?.token ? (
+          <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 p-4 text-center">
+            <p className="text-sm font-medium text-amber-100">请先登录</p>
+            <p className="mt-1 text-xs leading-relaxed text-amber-200/75">登录后才能核销邀请码，避免被他人冒领。</p>
+            <a
+              href="/login?next=%2F"
+              onClick={() => setOpen(false)}
+              className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/20 px-4 py-2 text-xs font-semibold text-amber-100 transition hover:bg-amber-500/30"
+            >
+              <LogIn size={14} /> 去登录
+            </a>
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-3">

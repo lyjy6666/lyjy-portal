@@ -165,3 +165,27 @@ export function ensureMusicLibraryTable(): Promise<void> {
   }
   return musicLibraryReady;
 }
+
+// ---------------------------------------------------------------------------
+// 广东高考英语听说模拟平台 · 邀请码一次性核销。
+// code_hash 为主键，保证同一个码只能被核销一次；used_by 记录核销用户。
+// ---------------------------------------------------------------------------
+let gdEnglishInvitesReady: Promise<void> | null = null;
+
+export function ensureGdEnglishInvitesTable(): Promise<void> {
+  if (!gdEnglishInvitesReady) {
+    gdEnglishInvitesReady = (async () => {
+      await sql`
+        CREATE TABLE IF NOT EXISTS gd_english_invites (
+          code_hash TEXT PRIMARY KEY,
+          used_by    BIGINT NOT NULL,
+          used_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+    })().catch((err) => {
+      gdEnglishInvitesReady = null;
+      throw err;
+    });
+  }
+  return gdEnglishInvitesReady;
+}
