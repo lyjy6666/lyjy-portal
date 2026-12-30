@@ -198,6 +198,13 @@ export function useMusicPlayer() {
   const noticeTimerRef = useRef<number | null>(null);
   /** 换音质的交接进行到第几步了：换歌、再点一次音质，都会让路上那一次作废 */
   const swapTokenRef = useRef(0);
+  /** 手动重试或卡死后重取地址时跳过服务端缓存（fresh=1） */
+  const forceFreshRef = useRef(false);
+  /** 上一次加载开始时间（初始缓冲宽限期用）与当前主音轨 key */
+  const loadStartedAtRef = useRef(0);
+  const loadedKeyRef = useRef('');
+  /** 播放进度停滞统计：连续多少毫秒 currentTime 没动过、这条歌自动恢复过几次 */
+  const stallTrackRef = useRef({ time: -1, stuckMs: 0, recoveries: 0 });
   /** 交接时老的会先停一下：那一下「暂停」不算数 */
   const swapHoldRef = useRef(false);
   /** 正在放的那条流实际的音质（要高品但平台只给得出 128k 时，它还是 standard） */
@@ -296,12 +303,25 @@ export function useMusicPlayer() {
       }
       nextRef.current(false);
     };
+    const onCanPlay = () => {
+      if (live.current.status === 'loading') setStatus('ready');
+    };
+    const onPlaying = () => {
+      // 真正出声了才算放出来；清掉缓冲期的错误和停滞计数
+      setPlaying(true);
+      setStatus('ready');
+      setError('');
+      stallTrackRef.current.stuckMs = 0;
+    };
     const onError = () => {
       if (!audio.currentSrc) return;
-      // 放着放着断了多半是地址过期：重新取一次；再不行就换下一首
+      // 放着放着断了多半是地址过期：换一条新地址重取一次；再不行就换下一首
       if (!retriedRef.current) {
         retriedRef.current = true;
+        forceFreshRef.current = true;
         autoplayRef.current = live.current.playing;
+        loadStartedAtRef.current = Date.now();
+        setStatus('loading');
         nonceRef.current += 1;
         setNonce(nonceRef.current);
         return;
@@ -311,17 +331,58 @@ export function useMusicPlayer() {
       scheduleSkip();
     };
 
+    // 卡死看门狗：音频本来在放/缓冲，却连续 10 秒进度一动不动就换地址重取；再卡就换下一首，不再无限转圈
+    const watchdog = window.setInterval(() => {
+      if (swapHoldRef.current || audio.paused || !audio.currentSrc) return;
+      const st = live.current.status;
+      if (st !== 'loading' && st !== 'ready') return;
+      if (st === 'ready' && !live.current.playing) return;
+
+      const cur = audio.currentTime || 0;
+      if (Math.abs(cur - stallTrackRef.current.time) > 0.15) {
+        stallTrackRef.current.time = cur;
+        stallTrackRef.current.stuckMs = 0;
+        return;
+      }
+      if (st === 'loading' && Date.now() - loadStartedAtRef.current < 12000) return;
+
+      stallTrackRef.current.stuckMs += 3000;
+      if (stallTrackRef.current.stuckMs < 10000) return;
+      stallTrackRef.current.stuckMs = 0;
+      stallTrackRef.current.time = cur;
+      stallTrackRef.current.recoveries += 1;
+
+      if (stallTrackRef.current.recoveries <= 1) {
+        forceFreshRef.current = true;
+        autoplayRef.current = true;
+        loadStartedAtRef.current = Date.now();
+        setStatus('loading');
+        nonceRef.current += 1;
+        setNonce(nonceRef.current);
+        return;
+      }
+      stallTrackRef.current.recoveries = 0;
+      setStatus('error');
+      setError('这条线路一直缓冲不出来，马上换下一首');
+      scheduleSkip();
+    }, 3000);
+
     audio.addEventListener('timeupdate', onTime);
     audio.addEventListener('loadedmetadata', onMeta);
     audio.addEventListener('durationchange', onMeta);
+    audio.addEventListener('canplay', onCanPlay);
+    audio.addEventListener('playing', onPlaying);
     audio.addEventListener('play', onPlay);
     audio.addEventListener('pause', onPause);
     audio.addEventListener('ended', onEnded);
     audio.addEventListener('error', onError);
     return () => {
+      window.clearInterval(watchdog);
       audio.removeEventListener('timeupdate', onTime);
       audio.removeEventListener('loadedmetadata', onMeta);
       audio.removeEventListener('durationchange', onMeta);
+      audio.removeEventListener('canplay', onCanPlay);
+      audio.removeEventListener('playing', onPlaying);
       audio.removeEventListener('play', onPlay);
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('ended', onEnded);
@@ -475,27 +536,44 @@ export function useMusicPlayer() {
     setTime(0);
     setDuration(current.duration ?? 0);
 
-    fetchPlayUrl(current, live.current.quality)
+    const controller = new AbortController();
+    const fresh = forceFreshRef.current;
+    forceFreshRef.current = false;
+    const key = trackKey(current);
+    if (loadedKeyRef.current !== key) {
+      loadedKeyRef.current = key;
+      retriedRef.current = false;
+      stallTrackRef.current.recoveries = 0;
+    }
+    loadStartedAtRef.current = Date.now();
+    stallTrackRef.current.time = 0;
+    stallTrackRef.current.stuckMs = 0;
+
+    fetchPlayUrl(current, live.current.quality, controller.signal, fresh)
       .then((res) => {
         if (token !== tokenRef.current) return;
-        retriedRef.current = false;
         audio.src = res.url;
         adoptStream(res, audio);
-        setStatus('ready');
+        // 注意：这里不急着把 status 改成 ready，等 <audio> canplay / playing 真的缓冲好再放行转圈
         if (autoplayRef.current) {
           void audio.play().catch(() => {
+            if (token !== tokenRef.current) return;
             setPlaying(false);
+            setStatus('ready');
             setError('浏览器拦住了自动播放，点一下播放就好');
           });
+        } else {
+          setStatus('ready');
         }
         autoplayRef.current = true;
       })
       .catch((err: Error) => {
-        if (token !== tokenRef.current) return;
+        if (token !== tokenRef.current || controller.signal.aborted) return;
         setStatus('error');
         setError(err.message || '没取到播放地址');
         scheduleSkip();
       });
+    return () => controller.abort();
   }, [current, nonce, clearSkipTimer, scheduleSkip, adoptStream]);
 
   // 换音质：不重新取整首歌，只在旁边准备好再交接。
@@ -641,6 +719,8 @@ export function useMusicPlayer() {
     const audio = audioRef.current;
     if (!audio || live.current.count === 0) return;
     if (live.current.status === 'idle' || live.current.status === 'error') {
+      forceFreshRef.current = true;
+      stallTrackRef.current.recoveries = 0;
       autoplayRef.current = true;
       bump();
       return;

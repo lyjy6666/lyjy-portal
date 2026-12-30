@@ -11,7 +11,7 @@
 import { fetchJson, markFailed, memo, memoGet, memoSet, recentlyFailed, UpstreamError, verifyAudio, within } from './http';
 import { arr, rec, str } from './json';
 import { mergeAlbums, mergeAlbumTracks, mergeArtists, type MergedAlbum, type MergedArtist } from './browse';
-import { artistKey, mergedKey, mergeResults, pickMatch, titleKey, trackKey, type MergedItem } from './track';
+import { artistKey, mergedKey, mergeResults, pickMatch, titleKey, titleLoose, trackKey, type MergedItem } from './track';
 import { kugou } from './sources/kugou';
 import { kuwo } from './sources/kuwo';
 import { migu } from './sources/migu';
@@ -41,8 +41,11 @@ const SEARCH_TTL = 10 * 60 * 1000;
 const LYRIC_TTL = 30 * 60 * 1000;
 const LYRIC_MISS_TTL = 3 * 60 * 1000;
 const URL_TTL = 5 * 60 * 1000;
-const FAIL_TTL = 45 * 1000;
+/** 失败只记 10 秒：避免一阵网络抖动把一首歌罚站 45 秒，同时仍防自动连跳把上游刷爆 */
+const FAIL_TTL = 10 * 1000;
 const STEP_TIMEOUT = 9000;
+/** 整次取地址的总预算：控制在 Netlify 函数默认超时（约 10s）以内，超时就干净报错让前端重试/换源 */
+const RESOLVE_BUDGET_MS = 8500;
 
 /** 这些平台的音频 CDN 都支持 https。站点是 https，浏览器不放 http 的音频，所以拿到 http 地址就换壳 */
 const TLS_HOSTS = ['kuwo.cn', 'music.126.net', 'nf.migu.cn', 'qq.com', 'kugou.com', 'kgimg.com', 'kglink.cn'];
@@ -111,50 +114,99 @@ async function getUrlFrom(source: SourceId, track: TrackRef, quality: Quality): 
   return resolved;
 }
 
+/**
+ * 换平台兜底找同一首时，比合并搜索再放宽一点：
+ * 不同平台同一首歌（尤其 Live 现场版）时长常差 20 秒以上，严格卡 20 秒会把能播的候选全筛掉。
+ * 要求歌名（去括号）与主唱名对得上，时长差在 90 秒内，且优先时长最接近的一条。
+ */
+function pickLooseFallbackMatch(tracks: TrackRef[], want: TrackRef): TrackRef | null {
+  const exact = pickMatch(tracks, want);
+  if (exact) return exact;
+  const titleKeyLoose = titleLoose(want.title);
+  const artist = artistKey(want.artist);
+  if (!titleKeyLoose || !artist) return null;
+  let best: TrackRef | null = null;
+  let bestDiff = Number.POSITIVE_INFINITY;
+  for (const t of tracks) {
+    if (titleLoose(t.title) !== titleKeyLoose) continue;
+    const ta = artistKey(t.artist);
+    if (!(ta === artist || ta.includes(artist) || artist.includes(ta))) continue;
+    const diff = want.duration && t.duration ? Math.abs(want.duration - t.duration) : 30;
+    if (diff > 90) continue;
+    if (diff < bestDiff) { best = t; bestDiff = diff; }
+  }
+  return best;
+}
+
 /** 到 source 按歌名歌手找同一首，再向它要地址。找不到或要不到就抛错 */
 async function resolveVia(source: SourceId, track: TrackRef, quality: Quality): Promise<ResolvedUrl> {
   const keyword = `${track.title} ${track.artist}`.trim();
   const { items } = await searchSource(source, keyword, 1);
-  const match = pickMatch(items, track);
+  const match = pickLooseFallbackMatch(items, track);
   if (!match) throw new UpstreamError(`${SOURCE_LABELS[source]}上没找到同一首`);
   const resolved = await getUrlFrom(source, match, quality);
   return { ...resolved, via: `fallback→${resolved.via}`, servedBy: source };
 }
 
-async function resolveUncached(track: TrackRef, quality: Quality): Promise<ResolvedUrl> {
-  let lastError: unknown = null;
-  // 要高品、而这歌不是酷我的：别的平台只有 128k，先到酷我找同一首的 320k
-  if (quality === 'high' && track.source !== 'kuwo') {
-    try {
-      return await resolveVia('kuwo', track, 'high');
-    } catch (error) {
-      lastError = error;
-    }
-  }
-  try {
-    return await getUrlFrom(track.source, track, quality);
-  } catch (error) {
-    lastError = error;
-  }
-  // 自己的平台不给：到酷我/咪咕/网易按歌名歌手找同一首
-  for (const source of FALLBACK_SOURCES) {
-    if (source === track.source) continue;
-    try {
-      return await resolveVia(source, track, quality);
-    } catch (error) {
-      lastError = error;
-    }
-  }
-  throw lastError instanceof Error ? lastError : new UpstreamError('没取到播放地址');
+function withBudget<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new UpstreamError('这首歌取播放地址响应超时，点重试或换一首试试')), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
-export async function resolveTrack(track: TrackRef, quality: Quality): Promise<ResolvedUrl> {
-  const key = `${trackKey(track)}:${quality}`;
-  if (recentlyFailed(`url:${key}`)) throw new UpstreamError('这首歌刚才没取到地址，稍等一下再试');
-  const cached = memoGet<ResolvedUrl>(`url:${key}`);
-  if (cached) return cached;
+/**
+ * 并行竞速取地址（不再一条路死等十几秒再换下一条）：
+ * 1. 这首歌自带的平台坐标 + 搜索结果里已知的其它平台坐标（alts）同时直接试，零搜索耗时；
+ * 2. 延时 300ms 起，把酷我 / 咪咕 / 网易的关键词换源也放进来一起竞速，谁先给完整音频用谁；
+ * 3. 总预算 8.5 秒，超时就干净报错，绝不让请求挂着转圈几十秒。
+ */
+async function resolveUncached(track: TrackRef, quality: Quality, alts: TrackRef[] = []): Promise<ResolvedUrl> {
+  const direct: TrackRef[] = [];
+  const seenDirect = new Set<string>();
+  for (const c of [track, ...alts]) {
+    const k = trackKey(c);
+    if (seenDirect.has(k)) continue;
+    seenDirect.add(k);
+    direct.push(c);
+  }
+
+  const branches: Promise<ResolvedUrl>[] = direct.map((c) =>
+    getUrlFrom(c.source, c, quality).then((resolved) => ({
+      ...resolved,
+      servedBy: resolved.servedBy ?? c.source,
+      via: trackKey(c) === trackKey(track) ? resolved.via : `alt→${resolved.via}`,
+    })),
+  );
+
+  // 高品优先酷我 320k；其它平台搜同一首作为兜底，稍微错开一点时间少打上游
+  const fallbackOrder: SourceId[] = quality === 'high' ? ['kuwo', 'migu', 'netease'] : FALLBACK_SOURCES;
+  fallbackOrder.forEach((source, idx) => {
+    const delayMs = 300 + idx * 250;
+    branches.push(new Promise<void>((r) => setTimeout(r, delayMs)).then(() => resolveVia(source, track, quality)));
+  });
+
   try {
-    const resolved = await resolveUncached(track, quality);
+    return await withBudget(Promise.any(branches), RESOLVE_BUDGET_MS);
+  } catch {
+    throw new UpstreamError('这首歌的几个音源暂时都没拿到地址，请点重试或换一首');
+  }
+}
+
+export async function resolveTrack(
+  track: TrackRef,
+  quality: Quality,
+  opts: { alts?: TrackRef[]; force?: boolean } = {},
+): Promise<ResolvedUrl> {
+  const key = `${trackKey(track)}:${quality}`;
+  if (!opts.force) {
+    if (recentlyFailed(`url:${key}`)) throw new UpstreamError('这首歌刚才没拿到地址，等几秒或点重试再试');
+    const cached = memoGet<ResolvedUrl>(`url:${key}`);
+    if (cached) return cached;
+  }
+  try {
+    const resolved = await resolveUncached(track, quality, opts.alts ?? []);
     // 地址带过期时间的就存到过期前半分钟；不带的按 5 分钟算
     const ttl = resolved.expiresAt
       ? Math.min(URL_TTL, Math.max(60 * 1000, resolved.expiresAt - Date.now() - 30 * 1000))

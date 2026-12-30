@@ -2,6 +2,7 @@
  * 页面这边调本站接口（/api/music/*）的小工具。
  */
 import { isHttpUrl, qualityFromParams, safeId, trackToParams } from '@/lib/music/params';
+import { altSourcesFor } from '@/lib/music/altCoords';
 import { isSourceId, SOURCE_LABELS, type LyricResult, type Quality, type SourceId, type TrackRef } from '@/lib/music/types';
 import type { MergedItem } from '@/lib/music/track';
 import { normalizeLibrary, type MusicLibrary } from './library';
@@ -68,10 +69,21 @@ export interface PlayUrl {
   quality: Quality;
 }
 
-export function fetchPlayUrl(track: TrackRef, quality: Quality): Promise<PlayUrl> {
+export function fetchPlayUrl(track: TrackRef, quality: Quality, signal?: AbortSignal, fresh = false): Promise<PlayUrl> {
   const params = trackToParams(track);
   params.set('quality', quality);
-  return getJson<{ url?: string; servedBy?: SourceId; quality?: Quality }>(`/api/music/url?${params.toString()}`).then((data) => {
+  if (fresh) params.set('fresh', '1');
+  const alts = altSourcesFor(track).map((t) => ({
+    source: t.source,
+    id: t.id,
+    title: t.title,
+    artist: t.artist,
+    ...(t.album ? { album: t.album } : {}),
+    ...(t.duration ? { duration: t.duration } : {}),
+    ...(t.extra ? { extra: t.extra } : {}),
+  }));
+  if (alts.length) params.set('alts', JSON.stringify(alts));
+  return getJson<{ url?: string; servedBy?: SourceId; quality?: Quality }>(`/api/music/url?${params.toString()}`, signal).then((data) => {
     if (!data.url) throw new Error('没取到播放地址');
     return { url: data.url, servedBy: data.servedBy ?? track.source, quality: qualityFromParams(data.quality) };
   });

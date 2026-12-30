@@ -160,13 +160,17 @@ export function sizeMatchesDuration(size: number, duration?: number): boolean {
   return size >= 150_000;
 }
 
-/** 量一下这个地址背后有没有一首完整的歌。量不出来（CDN 不理 HEAD、超时）就当没问题，不因为量不到而误杀 */
+/**
+ * 量一下这个地址背后有没有一首完整的歌（主要防半截试听/提示音）。
+ * 注意播放的是用户浏览器（在国内），不是这台服务器：服务器在海外机房 HEAD 国内 CDN 被拒或超时很常见，
+ * 所以只有明确拿到 200 且文件过小才判假；403/405 或超时都当作可放，交给前端播放看门狗兜底。
+ */
 export async function verifyAudio(url: string, duration?: number): Promise<boolean> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 6000);
+  const timer = setTimeout(() => controller.abort(), 2500);
   try {
     const res = await fetch(url, { method: 'HEAD', headers: { 'User-Agent': UA_PC }, signal: controller.signal });
-    if (!res.ok) return false;
+    if (!res.ok) return res.status !== 404 && res.status !== 410;
     const size = Number(res.headers.get('content-length'));
     if (!Number.isFinite(size) || size <= 0) return true;
     return sizeMatchesDuration(size, duration);

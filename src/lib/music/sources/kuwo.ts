@@ -214,18 +214,32 @@ export const kuwo: SourceAdapter = {
 
   async getUrl(track, quality) {
     const rid = encodeURIComponent(track.id);
-    let lastError: unknown = new UpstreamError('酷我拿不到地址');
-    for (const step of [() => mobiUrl(rid, quality), () => nxinxzUrl(rid, quality), () => nianxinUrl(rid)]) {
-      try {
-        const resolved = await step();
+    const checked = (promise: Promise<ResolvedUrl>) =>
+      promise.then(async (resolved) => {
         // 文件大小要和时长对得上：对不上的多半是被塞了半截试听或提示音
         if (!(await verifyAudio(resolved.url, track.duration))) throw new UpstreamError('酷我给的不是完整音频');
         return resolved;
-      } catch (error) {
-        lastError = error;
-      }
+      });
+
+    // mobi 在国内住宅网络最快最稳，先给它 350ms 先发优势；超过 350ms 没成功（如 Netlify 海外机房被卡），
+    // 就和两个解析器并发一起跑，谁先给出完整音频用谁，不再一个个串行等 8 秒超时。
+    const mobiP = checked(mobiUrl(rid, quality));
+    void mobiP.catch(() => {});
+    const gotEarly = await Promise.race([
+      mobiP.then((value) => ({ ok: true as const, value }), () => ({ ok: false as const })),
+      new Promise<{ ok: false }>((resolve) => setTimeout(() => resolve({ ok: false }), 350)),
+    ]);
+    if (gotEarly.ok) return gotEarly.value;
+
+    try {
+      return await Promise.any([
+        mobiP,
+        checked(nxinxzUrl(rid, quality)),
+        checked(nianxinUrl(rid)),
+      ]);
+    } catch {
+      throw new UpstreamError('酷我这条路没拿到完整地址');
     }
-    throw lastError instanceof Error ? lastError : new UpstreamError(String(lastError));
   },
 
   async getLyric(track) {

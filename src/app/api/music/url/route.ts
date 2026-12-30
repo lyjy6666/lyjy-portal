@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveTrack } from '@/lib/music';
 import { qualityFromParams, trackFromParams } from '@/lib/music/params';
+import { toTrack } from '@/features/music/library';
+import type { TrackRef } from '@/lib/music/types';
 
 export const runtime = 'nodejs';
+export const maxDuration = 26;
 
 /**
  * 免费音乐·取播放地址。歌曲坐标由 search 接口给，原样带回来：
  *   ?source=kuwo&id=228908&title=晴天&artist=周杰伦&quality=standard&extra=…
- * 本平台拿不到时会在服务器这边换平台找同一首，servedBy 会说明最后是谁给的。
+ * 可选 alts：搜索结果里同一首歌在其它平台的已知坐标（JSON 数组），换源时不用再重新搜；
+ * fresh=1 表示重试或卡死后重取，跳过缓存和失败冷却，直接换一条新路。
  */
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
@@ -17,8 +21,22 @@ export async function GET(request: NextRequest) {
   }
   const quality = qualityFromParams(params.get('quality'));
 
+  const alts: TrackRef[] = [];
+  const rawAlts = params.get('alts');
+  if (rawAlts && rawAlts.length <= 16000) {
+    try {
+      const parsed: unknown = JSON.parse(rawAlts);
+      if (Array.isArray(parsed)) {
+        for (const item of parsed.slice(0, 5)) {
+          const t = toTrack(item);
+          if (t && (t.source !== track.source || t.id !== track.id)) alts.push(t);
+        }
+      }
+    } catch { /* alts 解析失败忽略，走普通换源 */ }
+  }
+
   try {
-    const resolved = await resolveTrack(track, quality);
+    const resolved = await resolveTrack(track, quality, { alts, force: params.get('fresh') === '1' });
     return NextResponse.json({
       url: resolved.url,
       expiresAt: resolved.expiresAt,

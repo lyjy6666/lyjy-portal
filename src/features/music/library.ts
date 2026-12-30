@@ -5,6 +5,7 @@
  * 数据结构两边完全一样：有版本号、一首歌只用「平台 + id」当键、每次改动都更新 updatedAt。
  */
 import { trackFromParams } from '@/lib/music/params';
+import { rememberSources } from '@/lib/music/altCoords';
 import { preferredSource, trackKey, type MergedItem } from '@/lib/music/track';
 import { SOURCES, type SourceId, type TrackRef } from '@/lib/music/types';
 
@@ -210,6 +211,7 @@ export function rowsOf(items: Array<MergedItem | TrackRef>): TrackRow[] {
   const rows: TrackRow[] = [];
   for (const item of items) {
     if ('sources' in item) {
+      rememberSources(item.sources);
       const track = mergedToTrack(item);
       if (!track) continue;
       const sources: Partial<Record<SourceId, TrackRef>> = {};
