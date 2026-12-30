@@ -24,6 +24,17 @@ export type InviteResult =
   | { ok: true }
   | { ok: false; reason: 'invalid' | 'used' | 'error' };
 
+/** 该用户是否已核销过任意一张邀请码 */
+export async function hasRedeemedGdEnglishInvite(uid: number): Promise<boolean> {
+  try {
+    await ensureGdEnglishInvitesTable();
+    const rows = (await sql`SELECT code_hash FROM gd_english_invites WHERE used_by = ${uid} LIMIT 1`) as unknown as Array<{ code_hash: string }>;
+    return rows.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export async function consumeGdEnglishInvite(raw: string, uid: number): Promise<InviteResult> {
   const code = raw.trim().toUpperCase();
   if (!/^[A-Z0-9]{16}$/.test(code)) return { ok: false, reason: 'invalid' };

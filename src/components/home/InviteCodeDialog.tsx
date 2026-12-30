@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { CheckCircle2, KeyRound, Loader2, LogIn } from 'lucide-react';
+import { CheckCircle2, ExternalLink, KeyRound, Loader2, LogIn } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { getUnifiedUser, onAuthChange, type UnifiedUser } from '@/lib/unifiedAuth';
 
@@ -14,6 +14,7 @@ export default function InviteCodeDialog() {
   const [code, setCode] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'ok' | 'error'>('idle');
   const [message, setMessage] = useState('');
+  const [enterUrl, setEnterUrl] = useState<string | null>(null);
 
   useEffect(() => {
     setUser(getUnifiedUser());
@@ -29,18 +30,27 @@ export default function InviteCodeDialog() {
   const storageKey = user ? `lyjy_gd_english_invite_ok_${user.id}` : '';
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !user?.token) return;
+    let cancelled = false;
     setState('idle');
     setMessage('');
-    try {
-      if (storageKey && localStorage.getItem(storageKey) === '1') {
-        setState('ok');
-        setMessage('邀请码已验证，内测资格已记录。');
-      }
-    } catch {
-      /* 隐私模式下忽略 */
-    }
-  }, [open, storageKey]);
+    fetch('/api/gd-english-speaking/invite', {
+      headers: { Authorization: `Bearer ${user.token}` },
+      cache: 'no-store',
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { verified?: boolean; enterUrl?: string | null } | null) => {
+        if (cancelled) return;
+        if (data?.verified) {
+          setState('ok');
+          setEnterUrl(data.enterUrl || null);
+          setMessage('你的账号已核销过邀请码，可直接进入平台。');
+          try { localStorage.setItem(storageKey, '1'); } catch { /* 忽略 */ }
+        }
+      })
+      .catch(() => { /* 网络失败时忽略，仍可手动输入 */ });
+    return () => { cancelled = true; };
+  }, [open, storageKey, user?.token]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -56,10 +66,11 @@ export default function InviteCodeDialog() {
         },
         body: JSON.stringify({ code }),
       });
-      const data = (await res.json()) as { ok?: boolean; code?: string; message?: string };
+      const data = (await res.json()) as { ok?: boolean; code?: string; message?: string; enterUrl?: string | null };
       if (data.ok) {
         setState('ok');
-        setMessage('邀请码验证通过并已核销，内测资格已记录；平台开放后会在这里提供入口。');
+        setEnterUrl(data.enterUrl || null);
+        setMessage(data.enterUrl ? '邀请码验证通过，现在可以直接进入平台练习。' : '邀请码验证通过并已核销，内测资格已记录；平台入口配置完成后会在这里提供。');
         try { localStorage.setItem(storageKey, '1'); } catch { /* 忽略 */ }
       } else {
         setState('error');
@@ -85,10 +96,27 @@ export default function InviteCodeDialog() {
         </DialogHeader>
 
         {state === 'ok' ? (
-          <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-4 text-center">
-            <CheckCircle2 size={28} className="mx-auto text-emerald-300" />
-            <p className="mt-2 text-sm font-medium text-emerald-100">验证成功</p>
-            <p className="mt-1 text-xs leading-relaxed text-emerald-200/80">{message}</p>
+          <div className="space-y-3">
+            <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-4 text-center">
+              <CheckCircle2 size={28} className="mx-auto text-emerald-300" />
+              <p className="mt-2 text-sm font-medium text-emerald-100">验证成功</p>
+              <p className="mt-1 text-xs leading-relaxed text-emerald-200/80">{message}</p>
+            </div>
+            {enterUrl && (
+              <div className="space-y-2">
+                <a
+                  href={enterUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/25 py-2.5 text-sm font-semibold text-emerald-50 transition hover:bg-emerald-500/35"
+                >
+                  进入英语听说模拟平台 <ExternalLink size={15} />
+                </a>
+                <p className="text-center text-[11px] leading-relaxed text-slate-400">
+                  需在新标签页打开并授权麦克风；首次进入后 30 天内再次打开无需重复验证。
+                </p>
+              </div>
+            )}
           </div>
         ) : !user?.token ? (
           <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 p-4 text-center">
