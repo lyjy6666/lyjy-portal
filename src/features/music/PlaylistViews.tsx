@@ -5,7 +5,7 @@
  * 歌单里面的歌复用 TrackList，在 MusicApp 里画。
  */
 import { useState } from 'react';
-import { ListMusic, Play, Trash2 } from 'lucide-react';
+import { Download, ListMusic, Play, Trash2 } from 'lucide-react';
 import { PLAYLIST_NAME_MAX, type Playlist } from './library';
 
 interface PlaylistsHomeProps {
@@ -15,9 +15,11 @@ interface PlaylistsHomeProps {
   onCreate: (name: string) => void;
   onOpen: (id: string) => void;
   onDelete: (id: string) => void;
+  /** 打开「导入外部歌单」弹窗 */
+  onOpenImport?: () => void;
 }
 
-export default function PlaylistsHome({ playlists, loggedIn = false, onCreate, onOpen, onDelete }: PlaylistsHomeProps) {
+export default function PlaylistsHome({ playlists, loggedIn = false, onCreate, onOpen, onDelete, onOpenImport }: PlaylistsHomeProps) {
   const [name, setName] = useState('');
 
   return (
@@ -45,6 +47,15 @@ export default function PlaylistsHome({ playlists, loggedIn = false, onCreate, o
           新建
         </button>
       </form>
+
+      {onOpenImport ? (
+        <div className="cl-music-list-tools">
+          <button type="button" className="cl-acc-btn cl-acc-btn--sm cl-acc-btn--ghost" onClick={onOpenImport}>
+            <Download size={14} aria-hidden /> 导入外部歌单
+          </button>
+          <span className="cl-acc-note">粘贴歌单链接，或扫码导入网易 / QQ 的「我喜欢的音乐」</span>
+        </div>
+      ) : null}
 
       {playlists.length ? (
         <ul className="cl-music-list">

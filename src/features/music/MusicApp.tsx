@@ -56,6 +56,8 @@ import PickCard, { PICK_IDLE, type PickState } from './PickCard';
 import ProfileView from './ProfileView';
 import TabBar, { type PhoneTab, type View } from './TabBar';
 import QueueSheet from './QueueSheet';
+import PlaylistImportDialog from './PlaylistImportDialog';
+import PlaylistExportBar from './PlaylistExportBar';
 import UpdateFab, { UpdateLog } from './UpdateFab';
 import SkinSwitch from './SkinSwitch';
 import { FavoritesEmpty, FavoritesHero, PlaylistsPhone, SettingsGroup } from './PhoneViews';
@@ -103,6 +105,7 @@ export default function MusicApp({ initialView = 'home' }: MusicAppProps) {
   const phone = useIsPhone();
   const [view, setView] = useState<View>(initialView);
   const [openPlaylist, setOpenPlaylist] = useState<string | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
   const [immersive, setImmersive] = useState(false);
   // 手机上：播放队列面板、更新记录面板开着没有；现在是不是全屏
   const [queueOpen, setQueueOpen] = useState(false);
@@ -196,6 +199,32 @@ export default function MusicApp({ initialView = 'home' }: MusicAppProps) {
     setLibrary(deletePlaylist(library, id));
     setOpenPlaylist((current) => (current === id ? null : current));
     toast('歌单已删除');
+  }, [library]);
+
+  /** 把外部导入的曲目落成一张歌单（或追加到已有歌单），一次写入保留原始顺序并自动云同步 */
+  const handleImportTracks = useCallback((name: string, tracks: TrackRef[], targetId?: string) => {
+    try {
+      if (targetId) {
+        const { library: next, added } = addToPlaylist(library, targetId, tracks);
+        if (!next.playlists.some((p) => p.id === targetId)) return { ok: false, message: '找不到要追加的歌单' };
+        setLibrary(next);
+        const listName = next.playlists.find((p) => p.id === targetId)?.name || name;
+        const skipped = tracks.length - added;
+        return {
+          ok: true,
+          playlistId: targetId,
+          message: skipped > 0 ? `已向「${listName}」加入 ${added} 首新歌（跳过 ${skipped} 首重复或超上限曲目）` : `已向「${listName}」加入 ${added} 首歌`,
+        };
+      }
+      const created = createPlaylist(library, name);
+      const id = created.playlists[created.playlists.length - 1].id;
+      const { library: next } = addToPlaylist(created, id, tracks);
+      const count = next.playlists.find((p) => p.id === id)?.tracks.length ?? tracks.length;
+      setLibrary(next);
+      return { ok: true, playlistId: id, message: `已导入歌单「${name}」（${count} 首）` };
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : '导入失败' };
+    }
   }, [library]);
 
   /* ---------------------------------------------------------------- 搜索 */
@@ -786,7 +815,9 @@ export default function MusicApp({ initialView = 'home' }: MusicAppProps) {
               ) : null}
 
               {view === 'favorites' ? (
-                phone ? (
+                <>
+                  <PlaylistExportBar tracks={library.favorites} title="我喜欢的音乐" />
+                {phone ? (
                   <>
                     <FavoritesHero
                       rows={favoriteRows}
@@ -823,10 +854,12 @@ export default function MusicApp({ initialView = 'home' }: MusicAppProps) {
                     />
                   </>
                 )
+                }
+                </>
               ) : null}
               {view === 'playlists' && !opened ? (
                 phone ? (
-                  <PlaylistsPhone playlists={library.playlists} onOpen={setOpenPlaylist} onCreate={createPlaylistChecked} />
+                  <PlaylistsPhone playlists={library.playlists} onOpen={setOpenPlaylist} onCreate={createPlaylistChecked} onOpenImport={() => setImportOpen(true)} />
                 ) : (
                   <PlaylistsHome
                     playlists={library.playlists}
@@ -834,6 +867,7 @@ export default function MusicApp({ initialView = 'home' }: MusicAppProps) {
                     onCreate={(name) => { createPlaylistChecked(name); }}
                     onOpen={setOpenPlaylist}
                     onDelete={handleDeletePlaylist}
+                    onOpenImport={() => setImportOpen(true)}
                   />
                 )
               ) : null}
@@ -865,6 +899,7 @@ export default function MusicApp({ initialView = 'home' }: MusicAppProps) {
                       </button>
                     ) : null}
                   </div>
+                  <PlaylistExportBar tracks={opened.tracks} title={opened.name} />
                   <TrackList
                     {...listProps}
                     rows={playlistRows}
@@ -976,6 +1011,15 @@ export default function MusicApp({ initialView = 'home' }: MusicAppProps) {
           onOpenQueue={phone ? openQueue : undefined}
         />
       ) : null}
+
+      <PlaylistImportDialog
+        open={importOpen}
+        phone={phone}
+        playlists={playlistOptions}
+        onClose={() => setImportOpen(false)}
+        onImport={handleImportTracks}
+        onOpenPlaylist={(id) => { setView('playlists'); setOpenPlaylist(id); }}
+      />
     </main>
   );
 }

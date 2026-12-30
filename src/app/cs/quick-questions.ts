@@ -51,9 +51,9 @@ export const QUICK_QUESTIONS: Record<CsAgentId, string[]> = {
   ],
   music: [
     '免费音乐有哪些音源？',
-    '歌词和歌单怎么同步？',
+    '怎么导入其他平台的歌单？',
+    '怎么把「我喜欢的音乐」复制成文字？',
     '手机版怎么用？',
-    '能导入其他平台的歌单吗？',
   ],
   product: [
     '产品下载 PRO 中心怎么用？',

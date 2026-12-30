@@ -16,9 +16,19 @@ import { useIsPhone } from './useIsPhone';
 /** LYJY 音乐的版本历史（越靠前越新） */
 export const MUSIC_RELEASES: Release[] = [
   {
+    version: 'V2.1',
+    date: '2026-12-30',
+    latest: true,
+    tag: '歌单导入',
+    items: [
+      '外部歌单导入：粘贴网易、QQ、酷狗、酷我、咪咕的歌单链接或搜关键词就能整单导入，可新建歌单或追加去重。',
+      '网易云、QQ 音乐支持扫码登录（或粘贴 Cookie）直接导入「我喜欢的音乐」和个人歌单，24 小时加密凭证可随时退出清除。',
+      '「我喜欢的音乐」和每张歌单支持一键复制歌名歌手，也能复制或下载 CSV 表格。',
+    ],
+  },
+  {
     version: 'V2.0',
     date: '2026-12-26',
-    latest: true,
     tag: '手机版',
     items: [
       'LYJY 音乐手机端重磅升级，界面完美适配，更加美观，操作简便轻快，原来已发现的显示 bug 全部修复。',

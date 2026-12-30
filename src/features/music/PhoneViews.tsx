@@ -9,7 +9,7 @@
  * 进页面时问的那两句（要不要全屏、请先登录）在 EntryPrompts.tsx 里
  */
 import { useState } from 'react';
-import { ChevronRight, Heart, History, ListMusic, LogOut, Maximize, Palette, Play, Plus, Search, Sparkles } from 'lucide-react';
+import { ChevronRight, Download, Heart, History, ListMusic, LogOut, Maximize, Palette, Play, Plus, Search, Sparkles } from 'lucide-react';
 import type { Release } from '@/components/UpdateTimeline';
 import { PLAYLIST_NAME_MAX, type Playlist, type TrackRow } from './library';
 import type { MusicSkin } from './skin';
@@ -67,11 +67,12 @@ export function FavoritesEmpty({ onSearch }: { onSearch: () => void }) {
 /* ================================================================ 歌单 */
 
 /** 歌单页：一个「新建歌单」的格子 + 每个歌单一张方卡。新建是点出来的底部面板，不在页面上摆一个输入框 */
-export function PlaylistsPhone({ playlists, onOpen, onCreate }: {
+export function PlaylistsPhone({ playlists, onOpen, onCreate, onOpenImport }: {
   playlists: Playlist[];
   onOpen: (id: string) => void;
   /** 建成功了返回 true（名字重复这类会由调用方提示） */
   onCreate: (name: string) => boolean;
+  onOpenImport?: () => void;
 }) {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
@@ -93,6 +94,14 @@ export function PlaylistsPhone({ playlists, onOpen, onCreate }: {
             <span>新建歌单</span>
           </button>
         </li>
+        {onOpenImport ? (
+          <li>
+            <button type="button" className="cl-music-plnew cl-music-plimport" onClick={onOpenImport}>
+              <Download size={26} strokeWidth={2} aria-hidden />
+              <span>导入歌单</span>
+            </button>
+          </li>
+        ) : null}
         {playlists.map((list) => (
           <li key={list.id}>
             <button type="button" className="cl-music-plcard" onClick={() => onOpen(list.id)} aria-label={`打开歌单「${list.name}」`}>

@@ -5016,3 +5016,591 @@
     gap: var(--sp-1);
   }
 }
+
+/* ================================================================ 歌单导入与导出 */
+[data-cl-music] .cl-music-list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--acc-divider);
+}
+
+[data-cl-music] .cl-music-exportbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+
+[data-cl-music] .cl-music-exportbar-note {
+  font-size: 12px;
+  color: var(--acc-ink-3);
+}
+
+[data-cl-music] .cl-music-import-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--mus-scrim);
+  backdrop-filter: blur(6px);
+}
+
+[data-cl-music] .cl-music-import-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(680px, 100%);
+  max-height: min(86vh, 840px);
+  border-radius: 22px;
+  background: var(--mus-sheet);
+  color: var(--acc-ink-1);
+  box-shadow: var(--acc-win-shadow, 0 24px 60px rgba(15, 25, 40, 0.25));
+  border: 1px solid var(--acc-card-border);
+  overflow: hidden;
+}
+
+[data-cl-music] .cl-music-import-modalhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--acc-divider);
+}
+
+[data-cl-music] .cl-music-import-modalhead h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--acc-ink-1);
+}
+
+[data-cl-music] .cl-music-import-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--acc-ink-2);
+  cursor: pointer;
+}
+
+[data-cl-music] .cl-music-import-close:hover {
+  background: var(--acc-hover);
+}
+
+[data-cl-music] .cl-music-import-modalbody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-4) var(--sp-5);
+}
+
+[data-cl-music] .cl-music-import-modalfoot {
+  padding: var(--sp-3) var(--sp-5);
+  border-top: 1px solid var(--acc-divider);
+}
+
+[data-cl-music] .cl-music-import-bodyinner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+[data-cl-music] .cl-music-import-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--acc-inner);
+}
+
+[data-cl-music] .cl-music-import-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--acc-ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+[data-cl-music] .cl-music-import-tab.is-active {
+  background: var(--acc-card);
+  color: var(--acc-accent);
+  box-shadow: 0 1px 4px rgba(15, 30, 50, 0.08);
+}
+
+[data-cl-music] .cl-music-import-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+[data-cl-music] .cl-music-import-hint,
+[data-cl-music] .cl-music-import-note,
+[data-cl-music] .cl-music-import-muted {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--acc-ink-3);
+}
+
+[data-cl-music] .cl-music-import-hint {
+  color: var(--acc-ink-2);
+}
+
+[data-cl-music] .cl-music-import-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+[data-cl-music] .cl-music-import-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--acc-card-border);
+  background: var(--acc-inner);
+  color: var(--acc-ink-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+[data-cl-music] .cl-music-import-pill.is-active {
+  border-color: var(--acc-accent);
+  background: var(--acc-accent-soft);
+  color: var(--acc-accent);
+  font-weight: 600;
+}
+
+[data-cl-music] .cl-music-import-textarea,
+[data-cl-music] .cl-music-import-input,
+[data-cl-music] .cl-music-import-select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--acc-divider);
+  background: var(--acc-card);
+  color: var(--acc-ink-1);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+
+[data-cl-music] .cl-music-import-textarea {
+  resize: vertical;
+  min-height: 78px;
+}
+
+[data-cl-music] .cl-music-import-input:focus,
+[data-cl-music] .cl-music-import-textarea:focus,
+[data-cl-music] .cl-music-import-select:focus {
+  outline: none;
+  border-color: var(--acc-accent);
+}
+
+[data-cl-music] .cl-music-import-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+[data-cl-music] .cl-music-import-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-cl-music] .cl-music-import-searchbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+[data-cl-music] .cl-music-import-searchbar .cl-music-import-input {
+  flex: 1;
+  min-width: 0;
+}
+
+[data-cl-music] .cl-music-import-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 310px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+[data-cl-music] .cl-music-import-mylist {
+  max-height: 290px;
+  margin-top: var(--sp-2);
+}
+
+[data-cl-music] .cl-music-import-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--acc-card-border);
+  background: var(--acc-inner);
+  color: var(--acc-ink-1);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+[data-cl-music] .cl-music-import-card:hover {
+  background: var(--acc-hover);
+}
+
+[data-cl-music] .cl-music-import-cover {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  background: var(--mus-chip);
+  color: var(--acc-ink-3);
+  overflow: hidden;
+}
+
+[data-cl-music] .cl-music-import-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+[data-cl-music] .cl-music-import-card-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+[data-cl-music] .cl-music-import-card-text strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--acc-ink-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-cl-music] .cl-music-import-card-text small {
+  font-size: 11px;
+  color: var(--acc-ink-3);
+}
+
+[data-cl-music] .cl-music-import-src {
+  flex: none;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--acc-accent-soft);
+  color: var(--acc-accent);
+}
+
+[data-cl-music] .cl-music-import-heart {
+  color: #e5484d;
+}
+
+[data-cl-music] .cl-music-import-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--acc-inner);
+}
+
+[data-cl-music] .cl-music-import-segbtn {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--acc-ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+[data-cl-music] .cl-music-import-segbtn.is-active {
+  background: var(--acc-card);
+  color: var(--acc-accent);
+}
+
+[data-cl-music] .cl-music-import-subtabs {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: 12px;
+}
+
+[data-cl-music] .cl-music-import-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: var(--acc-ink-3);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+[data-cl-music] .cl-music-import-subtab.is-active {
+  color: var(--acc-accent);
+  font-weight: 600;
+}
+
+[data-cl-music] .cl-music-import-qrbox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: var(--sp-3) 0;
+  text-align: center;
+}
+
+[data-cl-music] .cl-music-import-qrframe {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 190px;
+  height: 190px;
+  border-radius: 16px;
+  background: #ffffff;
+  padding: 10px;
+  box-sizing: border-box;
+  box-shadow: 0 4px 18px rgba(15, 25, 40, 0.12);
+}
+
+[data-cl-music] .cl-music-import-qrimg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+[data-cl-music] .cl-music-import-qrcaption {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--acc-ink-1);
+}
+
+[data-cl-music] .cl-music-import-qrcaption[data-status="error"],
+[data-cl-music] .cl-music-import-qrcaption[data-status="expired"] {
+  color: var(--acc-danger);
+}
+
+[data-cl-music] .cl-music-import-note {
+  max-width: 420px;
+}
+
+[data-cl-music] .cl-music-import-accountbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--acc-emerald-soft);
+}
+
+[data-cl-music] .cl-music-import-accountname {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--acc-emerald);
+  min-width: 0;
+}
+
+[data-cl-music] .cl-music-import-accountops {
+  display: inline-flex;
+  gap: 6px;
+}
+
+[data-cl-music] .cl-music-import-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+[data-cl-music] .cl-music-import-back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--acc-accent);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+[data-cl-music] .cl-music-import-preview-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+[data-cl-music] .cl-music-import-preview-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--acc-ink-1);
+}
+
+[data-cl-music] .cl-music-import-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+[data-cl-music] .cl-music-import-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--acc-ink-2);
+}
+
+[data-cl-music] .cl-music-import-warn {
+  margin: 0;
+  font-size: 12px;
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.12);
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+
+[data-cl-music] .cl-music-import-tracks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 230px;
+  overflow-y: auto;
+  border: 1px solid var(--acc-divider);
+  border-radius: 12px;
+}
+
+[data-cl-music] .cl-music-import-track {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--acc-divider);
+  font-size: 12px;
+}
+
+[data-cl-music] .cl-music-import-track:last-child {
+  border-bottom: 0;
+}
+
+[data-cl-music] .cl-music-import-num {
+  flex: none;
+  width: 22px;
+  color: var(--acc-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-cl-music] .cl-music-import-song {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+[data-cl-music] .cl-music-import-song strong {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--acc-ink-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-cl-music] .cl-music-import-song small {
+  font-size: 11px;
+  color: var(--acc-ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-cl-music] .cl-music-import-more {
+  margin-top: -4px;
+}
+
+[data-cl-music] .cl-music-import-error {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--acc-danger);
+}
+
+[data-cl-music] .cl-music-import-center {
+  text-align: center;
+  padding: var(--sp-3) 0;
+}
+
+[data-cl-music] .cl-music-import-footbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+@media (max-width: 639px), (max-height: 480px) and (pointer: coarse) {
+  [data-cl-music] .cl-music-plimport {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border: 1.5px dashed var(--acc-accent);
+    background: var(--acc-accent-soft);
+    color: var(--acc-accent);
+    min-height: 132px;
+    gap: 8px;
+  }
+
+  [data-cl-music] .cl-music-import-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  [data-cl-music] .cl-music-import-tab {
+    font-size: 12px;
+    padding: 7px 4px;
+  }
+
+  [data-cl-music] .cl-music-import-list {
+    max-height: 34vh;
+  }
+
+  [data-cl-music] .cl-music-import-tracks {
+    max-height: 26vh;
+  }
+
+  [data-cl-music] .cl-music-import-accountbar {
+    flex-wrap: wrap;
+  }
+}
