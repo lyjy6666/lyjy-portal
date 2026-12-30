@@ -1,247 +1,327 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import Link from 'next/link';
 import {
-  BookOpen,
-  Check,
+  ArrowRight,
+  ChevronLeft,
+  Coffee,
   Compass,
+  GraduationCap,
   Headset,
-  MousePointer2,
+  History,
+  Music,
+  Play,
+  Search,
   Sparkles,
-  Trophy,
   UserRound,
+  Wrench,
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { servicesFor, type ServiceItem } from '@/data/services';
-import { resolveService } from '@/lib/serviceNav';
-import { isSunset, sunsetDateLabel } from '@/lib/sunset';
-import { ServiceIcon } from './shared';
 import styles from './NewUserGuide.module.css';
 
 export const NEW_USER_GUIDE_KEY = 'lyjy_new_user_guide_seen_v1';
 
 type GuideStep = {
   id: string;
-  category: string;
   eyebrow: string;
   title: string;
-  summary: string;
   description: string;
-  objective: string;
-  target: string;
-  status: string;
-  entry: string;
-  badges: string[];
-  note?: string;
-  icon?: LucideIcon;
-  serviceIcon?: string;
+  tip?: string;
+  target?: string;
+  focusTarget?: string;
+  icon: LucideIcon;
+  final?: boolean;
 };
-
-const serviceBadges = (service: ServiceItem) => service.badge ? (Array.isArray(service.badge) ? service.badge : [service.badge]) : [];
-
-const serviceStatus = (service: ServiceItem) => {
-  if (service.unavailable) return '已下线';
-  if (service.soon) return '筹备中';
-  if (service.external) return '外部网站';
-  if (service.pro) return isSunset(service) ? 'Pro 版可用' : '可访问';
-  return '可访问';
-};
-
-const serviceNote = (service: ServiceItem) => {
-  if (service.alert) return service.alert;
-  if (service.oldNote) return service.oldNote;
-  if (isSunset(service)) return `原版已于${sunsetDateLabel(service.sunset)}关停，请使用${service.pro?.label ?? '新版'}。`;
-  return undefined;
-};
-
-const SERVICE_STEPS: GuideStep[] = servicesFor().flat.map((service, index) => ({
-  id: service.id,
-  category: service.categoryName ?? '未分类',
-  eyebrow: `项目 ${String(index + 1).padStart(2, '0')} · ${service.categoryName ?? '未分类'}`,
-  title: service.name,
-  summary: service.desc,
-  description: service.details?.join('\n') ?? '',
-  objective: service.soon || service.unavailable ? '点击了解这个项目' : `点击发光的「${service.shortName ?? service.name}」入口`,
-  target: `[data-guide-target="${service.id}"]`,
-  status: serviceStatus(service),
-  entry: service.pro?.label ?? resolveService(service).label,
-  badges: serviceBadges(service),
-  note: serviceNote(service),
-  serviceIcon: service.icon,
-}));
 
 const STEPS: GuideStep[] = [
-  ...SERVICE_STEPS,
+  {
+    id: 'home',
+    eyebrow: '01 · 首页',
+    title: '这个是首页',
+    description: '鼠标悬停后即可查看详情，找到想用的服务后点击就能进入。',
+    tip: '把鼠标移到首页图标上，再点击出现的「查看详情」继续。',
+    target: '[data-guide-target="home"]',
+    focusTarget: '[data-guide-target="detail"]',
+    icon: Compass,
+  },
+  {
+    id: 'search',
+    eyebrow: '02 · 搜索',
+    title: '这个是搜索页',
+    description: '聚合 23 个搜索引擎，随时切换，也可以直接输入网址。',
+    tip: '把鼠标停在搜索图标上 3 秒，自动进入下一步。',
+    target: '[data-guide-target="search"]',
+    icon: Search,
+  },
+  {
+    id: 'toolbox',
+    eyebrow: '03 · 格式转换',
+    title: '这个是格式转换工具箱',
+    description: '图片、文档、音视频等格式都能在浏览器本地转换，文件不会上传服务器。',
+    tip: '把鼠标停在工具箱图标上 3 秒，自动进入下一步。',
+    target: '[data-guide-target="toolbox"]',
+    icon: Wrench,
+  },
+  {
+    id: 'homework',
+    eyebrow: '04 · 作业管理',
+    title: '这个是作业管理系统',
+    description: '记作业、智能排期、AI 批改都在这里；它有多个版本，点击查看详情可去其他版本。',
+    tip: '把鼠标停在作业管理图标上 3 秒自动继续；之后点「查看详情」可切换版本。',
+    target: '[data-guide-target="homework"]',
+    icon: GraduationCap,
+  },
+  {
+    id: 'break',
+    eyebrow: '05 · 中场休息',
+    title: '中场休息',
+    description: '快结束啦，接下来介绍一些其他内容。',
+    icon: Coffee,
+  },
   {
     id: 'auth',
-    category: '全站功能',
-    eyebrow: '全站功能 · 账号',
-    title: '登录与个人中心',
-    summary: '全站统一账号，登录后可同步支持云端数据的功能并查看会员权益。',
-    description: '使用邮箱登录或注册，忘记密码可以通过邮件找回。作业、会员等需要账号的功能共用同一份登录状态；登录后点击头像即可进入个人主页。',
-    objective: '点击发光的登录入口',
+    eyebrow: '06 · 登录',
+    title: '这个是登录按钮',
+    description: '登录后可以同步作业、收藏等云端数据，也能查看会员权益，全站账号通用。',
+    tip: '把鼠标停在登录按钮上 3 秒自动继续；登录一次，全站通用。',
     target: '[data-guide-target="auth"]',
-    status: '全站通用',
-    entry: '登录 / 个人主页',
-    badges: ['统一账号'],
     icon: UserRound,
   },
   {
     id: 'help',
-    category: '全站功能',
-    eyebrow: '全站功能 · 帮助',
-    title: '智能客服与留言反馈',
-    summary: '常见问题可以问智能客服，需要人工处理时也能直接留言给站长。',
-    description: '客服页按问题类型划分了不同专员，可以直接描述问题。客服页和首页都提供留言反馈入口，留下联系方式后方便站长回复。',
-    objective: '点击发光的客服入口',
+    eyebrow: '07 · 客服',
+    title: '这个是客服',
+    description: '客服全面升级，按问题类型选择专员，询问更方便；也可以留言反馈。',
+    tip: '把鼠标停在客服图标上 3 秒自动继续。',
     target: '[data-guide-target="help"]',
-    status: '在线服务',
-    entry: '智能客服 / 留言反馈',
-    badges: ['人工反馈'],
     icon: Headset,
+  },
+  {
+    id: 'updates',
+    eyebrow: '08 · 更新记录',
+    title: '这个是更新记录',
+    description: '站主正在疯狂更新，可以多来看看有啥新功能。',
+    tip: '把鼠标停在更新记录上 3 秒自动继续。',
+    target: '[data-guide-target="updates"]',
+    icon: History,
+  },
+  {
+    id: 'final',
+    eyebrow: '09 · 最后',
+    title: '不知道从哪开始？',
+    description: '那就先来看看免费影视或听歌吧。',
+    tip: '点击下面任一入口就能开始。',
+    icon: Sparkles,
+    final: true,
   },
 ];
 
 type Rect = { x: number; y: number; w: number; h: number };
 const PAD = 8;
 const GAP = 18;
-const CARD_W = 396;
+const CARD_W = 390;
 const MARGIN = 12;
 
+function findVisibleElement(selector: string) {
+  return [...document.querySelectorAll(selector)].find((item) => {
+    const box = item.getBoundingClientRect();
+    const style = window.getComputedStyle(item);
+    return box.width > 0 && box.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+  });
+}
+
 export default function NewUserGuide({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [started, setStarted] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
-  const [completed, setCompleted] = useState(false);
-  const [celebrating, setCelebrating] = useState(false);
-  const [directoryOpen, setDirectoryOpen] = useState(false);
-  const [visited, setVisited] = useState<Set<number>>(() => new Set());
   const [rect, setRect] = useState<Rect | null>(null);
-  const [cardSize, setCardSize] = useState({ w: CARD_W, h: 220 });
+  const [paused, setPaused] = useState(false);
+  const [detailPending, setDetailPending] = useState(false);
+  const [cardSize, setCardSize] = useState({ w: CARD_W, h: 210 });
   const dialogRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
-  const advanceTimerRef = useRef<number | null>(null);
-  const visitedRef = useRef<Set<number>>(new Set());
+  const rectRef = useRef<Rect | null>(null);
+  const holdBarRef = useRef<HTMLDivElement>(null);
+  const holdFillRef = useRef<HTMLElement>(null);
+  const holdTextRef = useRef<HTMLSpanElement>(null);
   const step = STEPS[stepIndex];
+  const isFinal = Boolean(step.final);
+  const centered = !step.target;
+  const ringLayout = typeof document !== 'undefined' && Boolean(document.querySelector('.portal-ring-page'));
+  const holdEnabled = started && !paused && !centered && !isFinal && step.id !== 'home' && Boolean(step.target);
 
   const close = useCallback(() => {
-    if (advanceTimerRef.current !== null) window.clearTimeout(advanceTimerRef.current);
     try { localStorage.setItem(NEW_USER_GUIDE_KEY, '1'); } catch { /* 隐私模式下忽略 */ }
     onOpenChange(false);
   }, [onOpenChange]);
 
-  const resetProgress = useCallback(() => {
-    if (advanceTimerRef.current !== null) window.clearTimeout(advanceTimerRef.current);
-    visitedRef.current = new Set();
-    setVisited(new Set());
-    setStepIndex(0);
-    setCompleted(false);
-    setCelebrating(false);
-    setDirectoryOpen(false);
-    setRect(null);
-  }, []);
-
-  const completeStep = useCallback(() => {
-    if (celebrating || completed) return;
-    const nextVisited = new Set(visitedRef.current);
-    nextVisited.add(stepIndex);
-    visitedRef.current = nextVisited;
-    setVisited(nextVisited);
-    setCelebrating(true);
-    advanceTimerRef.current = window.setTimeout(() => {
-      if (nextVisited.size === STEPS.length) {
-        setCompleted(true);
-      } else {
-        const next = STEPS.findIndex((_, index) => index > stepIndex && !nextVisited.has(index));
-        const fallback = STEPS.findIndex((_, index) => !nextVisited.has(index));
-        setStepIndex(next >= 0 ? next : fallback);
-      }
-      setCelebrating(false);
-    }, 720);
-  }, [celebrating, completed, stepIndex]);
-
-  const goToStep = useCallback((index: number) => {
-    if (advanceTimerRef.current !== null) window.clearTimeout(advanceTimerRef.current);
-    setCelebrating(false);
-    setDirectoryOpen(false);
-    setStepIndex(index);
-  }, []);
-
   useEffect(() => {
     if (!open) return;
-    resetProgress();
-  }, [open, resetProgress]);
-
-  useEffect(() => () => {
-    if (advanceTimerRef.current !== null) window.clearTimeout(advanceTimerRef.current);
-  }, []);
+    setStarted(false);
+    setStepIndex(0);
+    setRect(null);
+    rectRef.current = null;
+    setPaused(false);
+    setDetailPending(false);
+  }, [open]);
 
   useLayoutEffect(() => {
-    if (!open || completed) return;
+    if (!open || !started || !step.target) return;
     let cancelled = false;
-    let timer = 0;
     const measure = () => {
       if (cancelled) return;
-      const element = [...document.querySelectorAll(step.target)].find((item) => {
-        const box = item.getBoundingClientRect();
-        const style = window.getComputedStyle(item);
-        return box.width > 0 && box.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
-      });
+      const element = (step.focusTarget ? findVisibleElement(step.focusTarget) : undefined)
+        ?? findVisibleElement(step.target!);
       if (!element) {
-        setRect(null);
+        if (rectRef.current !== null) {
+          rectRef.current = null;
+          setRect(null);
+        }
         return;
       }
       const box = element.getBoundingClientRect();
-      setRect({ x: box.left, y: box.top, w: box.width, h: box.height });
+      const next = { x: box.left, y: box.top, w: box.width, h: box.height };
+      const previous = rectRef.current;
+      if (previous && Math.abs(previous.x - next.x) < 0.5 && Math.abs(previous.y - next.y) < 0.5 && Math.abs(previous.w - next.w) < 0.5 && Math.abs(previous.h - next.h) < 0.5) return;
+      rectRef.current = next;
+      setRect(next);
     };
     measure();
     const frame = window.requestAnimationFrame(measure);
     const onChange = () => measure();
     window.addEventListener('resize', onChange);
     window.addEventListener('scroll', onChange, true);
+    const observer = step.focusTarget ? new MutationObserver(measure) : null;
+    if (observer) {
+      const focusRoot = document.querySelector('.portal-center-panel') ?? document.body;
+      observer.observe(focusRoot, { childList: true, subtree: true });
+      document.addEventListener('pointerover', onChange, true);
+    }
     return () => {
       cancelled = true;
       window.cancelAnimationFrame(frame);
-      window.clearTimeout(timer);
       window.removeEventListener('resize', onChange);
       window.removeEventListener('scroll', onChange, true);
+      observer?.disconnect();
+      if (observer) document.removeEventListener('pointerover', onChange, true);
     };
-  }, [open, completed, step]);
+  }, [open, started, step]);
+
+  useEffect(() => {
+    if (!open || !started || paused || step.id !== 'home' || !ringLayout) return;
+    const onClick = (event: MouseEvent) => {
+      const element = event.target instanceof Element ? event.target.closest('[data-guide-target="detail"]') : null;
+      if (!element) return;
+      // 不拦截这次点击：让详情抽屉真正打开，引导暂时隐藏，等用户关掉抽屉后再继续。
+      setPaused(true);
+      setDetailPending(true);
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [open, started, paused, step.id, ringLayout]);
+
+  useEffect(() => {
+    if (!detailPending) return;
+    let seenOpen = false;
+    const check = () => {
+      const sheet = document.querySelector('[data-slot="sheet-content"][data-state="open"]');
+      if (sheet) {
+        seenOpen = true;
+        return;
+      }
+      if (seenOpen) {
+        setDetailPending(false);
+        setPaused(false);
+        setStepIndex((index) => Math.min(index + 1, STEPS.length - 1));
+      }
+    };
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state'] });
+    const timer = window.setInterval(check, 300);
+    return () => {
+      observer.disconnect();
+      window.clearInterval(timer);
+    };
+  }, [detailPending]);
+
+  useEffect(() => {
+    if (!open || !holdEnabled || !step.target) return;
+    const element = findVisibleElement(step.target);
+    if (!element) return;
+    const bar = holdBarRef.current;
+    const fill = holdFillRef.current;
+    const label = holdTextRef.current;
+    let frame = 0;
+    let active = false;
+    let startedAt = 0;
+    const resetView = () => {
+      if (bar) bar.dataset.active = 'false';
+      if (fill) fill.style.width = '0%';
+      if (label) label.textContent = '悬停图标 3 秒自动继续';
+    };
+    const stop = () => {
+      if (!active) return;
+      active = false;
+      window.cancelAnimationFrame(frame);
+      resetView();
+    };
+    const tick = (now: number) => {
+      if (!active) return;
+      const progress = Math.min(1, (now - startedAt) / 3000);
+      if (fill) fill.style.width = `${Math.round(progress * 100)}%`;
+      if (label) label.textContent = `悬停中… ${Math.max(1, Math.ceil(3 - progress * 3))} 秒`;
+      if (progress >= 1) {
+        active = false;
+        resetView();
+        setStepIndex((index) => Math.min(index + 1, STEPS.length - 1));
+        return;
+      }
+      frame = window.requestAnimationFrame(tick);
+    };
+    const start = () => {
+      if (active) return;
+      active = true;
+      startedAt = performance.now();
+      if (bar) bar.dataset.active = 'true';
+      frame = window.requestAnimationFrame(tick);
+    };
+    element.addEventListener('mouseenter', start);
+    element.addEventListener('mouseleave', stop);
+    element.addEventListener('pointerenter', start);
+    element.addEventListener('pointerleave', stop);
+    return () => {
+      active = false;
+      window.cancelAnimationFrame(frame);
+      element.removeEventListener('mouseenter', start);
+      element.removeEventListener('mouseleave', stop);
+      element.removeEventListener('pointerenter', start);
+      element.removeEventListener('pointerleave', stop);
+      resetView();
+    };
+  }, [open, holdEnabled, step]);
 
   useLayoutEffect(() => {
-    if (!open || completed || !cardRef.current) return;
+    if (!open || !started || centered || !cardRef.current) return;
     const width = cardRef.current.offsetWidth;
     const height = cardRef.current.offsetHeight;
     if (width && height && (Math.abs(width - cardSize.w) > 2 || Math.abs(height - cardSize.h) > 2)) {
       setCardSize({ w: width, h: height });
     }
-  }, [open, completed, stepIndex, celebrating, cardSize.w, cardSize.h]);
+  }, [open, started, stepIndex, centered, cardSize.w, cardSize.h]);
 
   useEffect(() => {
-    if (!open || completed) return;
-    const onClick = (event: MouseEvent) => {
-      const element = event.target instanceof Element ? event.target.closest(step.target) : null;
-      if (!element) return;
-      event.preventDefault();
-      event.stopPropagation();
-      completeStep();
-    };
-    document.addEventListener('click', onClick, true);
-    return () => document.removeEventListener('click', onClick, true);
-  }, [open, completed, step, completeStep]);
-
-  useEffect(() => {
-    if (!open) return;
+    if (!open || paused) return;
     const previousFocus = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     document.documentElement.dataset.newUserGuideOpen = 'true';
     dialogRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (directoryOpen) setDirectoryOpen(false);
-        else close();
-      }
+      if (event.key === 'Escape') close();
+      if (event.key === 'ArrowRight' && started && !isFinal) setStepIndex((index) => Math.min(index + 1, STEPS.length - 1));
+      if (event.key === 'ArrowLeft' && started) setStepIndex((index) => Math.max(index - 1, 0));
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
@@ -250,27 +330,26 @@ export default function NewUserGuide({ open, onOpenChange }: { open: boolean; on
       window.removeEventListener('keydown', onKeyDown);
       previousFocus?.focus();
     };
-  }, [open, close, directoryOpen]);
+  }, [open, paused, close, started, isFinal]);
 
-  if (!open || typeof document === 'undefined') return null;
+  if (!open || typeof document === 'undefined' || paused) return null;
 
-  if (completed) {
+  if (!started) {
     return createPortal(
       <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="new-user-guide-title">
-        <div className={styles.confetti} aria-hidden="true">
-          {Array.from({ length: 14 }, (_, index) => <i key={index} style={{ '--i': index } as CSSProperties} />)}
-        </div>
-        <div className={styles.completionCard} ref={dialogRef} tabIndex={-1}>
-          <div className={styles.trophy}><Trophy size={42} aria-hidden="true" /></div>
-          <p className={styles.completionEyebrow}>ALL TASKS COMPLETE</p>
-          <h2 id="new-user-guide-title">新手任务完成！</h2>
-          <p className={styles.completionText}>你已经学会找服务、登录账号和联系客服。现在可以自由使用 LYJY 了。</p>
-          <div className={styles.rewards}>
-            <span><Check size={15} />4 / 4 任务完成</span>
-            <span><Sparkles size={15} />新手徽章已解锁</span>
+        <div className={styles.welcomeCard} ref={dialogRef} tabIndex={-1}>
+          <div className={styles.welcomeMark}><Compass size={30} aria-hidden="true" /></div>
+          <p className={styles.completionEyebrow}>WELCOME TO LYJY</p>
+          <h2 id="new-user-guide-title">欢迎来到 LYJY 系统</h2>
+          <p className={styles.welcomeText}>接下来由我向你介绍我的网站。</p>
+          <div className={styles.welcomeMeta}>
+            <span><Sparkles size={14} />9 步快速了解</span>
+            <span>大约 1 分钟</span>
           </div>
-          <button type="button" className={styles.startButton} onClick={close}>开始使用 <Sparkles size={17} /></button>
-          <button type="button" className={styles.replayButton} onClick={() => { setCompleted(false); setStepIndex(0); }}>再玩一次</button>
+          <button type="button" className={styles.startButton} onClick={() => setStarted(true)}>
+            开始介绍 <ArrowRight size={17} />
+          </button>
+          <button type="button" className={styles.replayButton} onClick={close}>跳过</button>
         </div>
       </div>,
       document.body,
@@ -319,51 +398,105 @@ export default function NewUserGuide({ open, onOpenChange }: { open: boolean; on
   else lineTo.x = highlight.left;
 
   const StepIcon = step.icon;
-  const masks = rect ? [
+  const masks = centered ? [{ left: 0, top: 0, width: vw, height: vh }] : [
     { left: 0, top: 0, width: vw, height: Math.max(0, highlight.top) },
     { left: 0, top: highlight.top + highlight.height, width: vw, height: Math.max(0, vh - highlight.top - highlight.height) },
     { left: 0, top: highlight.top, width: Math.max(0, highlight.left), height: highlight.height },
     { left: highlight.left + highlight.width, top: highlight.top, width: Math.max(0, vw - highlight.left - highlight.width), height: highlight.height },
-  ] : [{ left: 0, top: 0, width: vw, height: vh }];
+  ];
+
+  const cardContent = (
+    <>
+      <div className={styles.cardTop}>
+        <span className={styles.taskTag}>{step.eyebrow}</span>
+        <span className={styles.exp}>{isFinal ? 'FINAL' : stepIndex === 4 ? 'CHECKPOINT' : '+10 EXP'}</span>
+      </div>
+      <div className={styles.cardBody}>
+        <span className={styles.taskIcon}><StepIcon size={25} /></span>
+        <div>
+          <h2 id="new-user-guide-title">{step.title}</h2>
+          <p>{step.description}</p>
+        </div>
+      </div>
+      {step.tip ? (
+        <div className={styles.objective}>
+          <Sparkles size={15} aria-hidden="true" />
+          <span>{step.tip}</span>
+        </div>
+      ) : null}
+      {holdEnabled ? (
+        <div className={styles.holdBar} ref={holdBarRef} data-active="false">
+          <span className={styles.holdTrack}><i ref={holdFillRef} /></span>
+          <span className={styles.holdText} ref={holdTextRef}>悬停图标 3 秒自动继续</span>
+        </div>
+      ) : null}
+      {step.final ? (
+        <div className={styles.finalLinks}>
+          <Link href="/movie" className={styles.choiceLink} data-tone="movie" onClick={close}>
+            <span className={styles.choiceIcon}><Play size={19} aria-hidden="true" /></span>
+            <span className={styles.choiceCopy}><b>免费影视</b><small>电影、电视剧，多线路播放</small></span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+          <Link href="/music" className={styles.choiceLink} data-tone="music" onClick={close}>
+            <span className={styles.choiceIcon}><Music size={19} aria-hidden="true" /></span>
+            <span className={styles.choiceCopy}><b>免费音乐</b><small>五个平台一起搜歌</small></span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+      ) : null}
+      <div className={styles.navRow}>
+        {stepIndex > 0 ? (
+          <button type="button" className={styles.backButton} onClick={() => setStepIndex((index) => Math.max(0, index - 1))}>
+            <ChevronLeft size={15} />上一步
+          </button>
+        ) : <span />}
+        {isFinal ? (
+          <button type="button" className={styles.nextButton} onClick={close}>结束引导 <Sparkles size={15} /></button>
+        ) : step.id === 'home' && ringLayout ? (
+          <span className={styles.waitingHint}>点击「查看详情」继续</span>
+        ) : (
+          <button type="button" className={styles.nextButton} onClick={() => setStepIndex((index) => Math.min(STEPS.length - 1, index + 1))}>
+            下一步 <ArrowRight size={15} />
+          </button>
+        )}
+      </div>
+    </>
+  );
 
   return createPortal(
-    <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="new-user-guide-title" ref={dialogRef} tabIndex={-1}>
+    <div
+      className={styles.overlay}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="new-user-guide-title"
+      ref={dialogRef}
+      tabIndex={-1}
+    >
       {masks.map((mask, index) => <div key={index} className={styles.mask} style={mask} />)}
-      <div className={styles.spotlight} data-celebrating={celebrating} style={highlight} />
-      <svg className={styles.lines} aria-hidden="true">
-        <line x1={lineFrom.x} y1={lineFrom.y} x2={lineTo.x} y2={lineTo.y} />
-        <circle cx={lineTo.x} cy={lineTo.y} r="5" />
-      </svg>
+      {!centered ? <div className={styles.spotlight} style={highlight} /> : null}
+      {!centered ? (
+        <svg className={styles.lines} aria-hidden="true">
+          <line x1={lineFrom.x} y1={lineFrom.y} x2={lineTo.x} y2={lineTo.y} />
+          <circle cx={lineTo.x} cy={lineTo.y} r="5" />
+        </svg>
+      ) : null}
 
       <header className={styles.hud}>
         <span className={styles.hudLogo}><Compass size={16} aria-hidden="true" /></span>
         <span className={styles.hudCopy}><b>新手任务</b><small>STEP {stepIndex + 1} / {STEPS.length}</small></span>
         <span className={styles.hudProgress} aria-hidden="true">
-          {STEPS.map((item, index) => <i key={item.eyebrow} data-done={index < stepIndex} data-active={index === stepIndex} />)}
+          {STEPS.map((item, index) => <i key={item.id} data-done={index < stepIndex} data-active={index === stepIndex} />)}
         </span>
         <button type="button" className={styles.hudSkip} onClick={close}>跳过 <X size={13} /></button>
       </header>
 
-      <div className={styles.card} ref={cardRef} data-placement={placement} style={{ left: cardLeft, top: cardTop, width: cardSize.w }}>
-        <div className={styles.cardTop}>
-          <span className={styles.taskTag}>{step.eyebrow}</span>
-          <span className={styles.exp}>+10 EXP</span>
+      {centered ? (
+        <div className={styles.centerCard}>{cardContent}</div>
+      ) : (
+        <div className={styles.card} ref={cardRef} data-placement={placement} style={{ left: cardLeft, top: cardTop, width: cardSize.w }}>
+          {cardContent}
         </div>
-        <div className={styles.cardBody}>
-          <span className={styles.taskIcon} data-celebrating={celebrating}>
-            {celebrating ? <Check size={25} /> : StepIcon ? <StepIcon size={25} /> : <ServiceIcon icon={step.serviceIcon ?? 'fa-compass'} size={25} />}
-          </span>
-          <div>
-            <h2 id="new-user-guide-title">{celebrating ? '任务完成！' : step.title}</h2>
-            <p>{celebrating ? '做得好，正在进入下一个任务…' : step.description}</p>
-          </div>
-        </div>
-        <div className={styles.objective} aria-live="polite">
-          <MousePointer2 size={16} aria-hidden="true" />
-          <span>{celebrating ? '点击正确，任务完成' : step.objective}</span>
-        </div>
-        {!rect ? <button type="button" className={styles.fallbackButton} onClick={completeStep}>找不到入口？继续下一步</button> : null}
-      </div>
+      )}
     </div>,
     document.body,
   );

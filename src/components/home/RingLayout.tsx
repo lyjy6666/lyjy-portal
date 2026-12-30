@@ -266,6 +266,7 @@ export default function RingLayout({
                   <button
                     type="button"
                     className="portal-detail-trigger"
+                    data-guide-target="detail"
                     onClick={() => setDetailService(hovered)}
                   >
                     <BookOpen size={14} aria-hidden="true" />
@@ -301,7 +302,7 @@ export default function RingLayout({
       <div className="fixed bottom-4 left-4 right-4 z-40 flex flex-row justify-center gap-2 sm:left-auto sm:right-6 sm:flex-col [@media(max-height:559px)]:left-4! [@media(max-height:559px)]:right-4! [@media(max-height:559px)]:flex-row!">
         <button type="button" onClick={onOpenStats} className="portal-fab" aria-label="查看网站统计数据"><ChartLine size={20} /></button>
         <button type="button" data-guide-target="help" onClick={() => window.open('/cs', '_blank')} className="portal-fab" aria-label="智能客服"><Headset size={20} /></button>
-        <button type="button" onClick={onOpenVersion} className="portal-fab" aria-label="更新记录"><History size={20} /></button>
+        <button type="button" data-guide-target="updates" onClick={onOpenVersion} className="portal-fab" aria-label="更新记录"><History size={20} /></button>
         <button type="button" onClick={onSwitchLayout} className="portal-fab" aria-label="返回旧布局"><LayoutGrid size={20} /></button>
       </div>
 

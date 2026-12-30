@@ -410,7 +410,7 @@ export default function PhoneHome({ dynamicNumber, onOpenStats, onOpenGuide }: P
         <div className="ph-dock-inner">
           <button type="button" className="ph-tab" onClick={onOpenStats}><ChartLine size={22} aria-hidden="true" />统计</button>
           <button type="button" className="ph-tab" data-guide-target="help" onClick={() => router.push('/cs')}><Headset size={22} aria-hidden="true" />客服</button>
-          <button type="button" className="ph-tab" onClick={() => setVersionOpen(true)}><History size={22} aria-hidden="true" />更新</button>
+          <button type="button" className="ph-tab" data-guide-target="updates" onClick={() => setVersionOpen(true)}><History size={22} aria-hidden="true" />更新</button>
           <button type="button" className="ph-tab" data-guide-target="auth" onClick={openAccount} aria-label={user ? '进入个人主页' : '登录'}>
             {user ? <span className="ph-avatar">{initials}</span> : <UserRound size={22} aria-hidden="true" />}
             我的
