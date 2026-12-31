@@ -2,54 +2,23 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowUpRight,
   Bell,
-  CalendarDays,
   CheckCircle2,
-  GraduationCap,
   Loader2,
-  Music2,
   Newspaper,
   Rocket,
   RotateCcw,
-  Smartphone,
   Sparkles,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import styles from './NextVersionDialog.module.css';
 
-/** 更新预告：顶部滑块切三页（V9.5 更新 / V10.0 / 远期规划） */
+/** 更新预告：顶部滑块切两页（V10.0 / 远期规划）；V9.5 已上线，不再出现在预告里 */
 
-const PAGES = ['V9.5 更新', 'V10.0', '远期规划'];
+const PAGES = ['V10.0', '远期规划'];
 const NUDGE_KEY = 'nudgeSentNext';
 
-/** 主打栏目（确定上线）——最醒目的大卡片 */
-const FEATURED = {
-  icon: GraduationCap,
-  title: '广东高考英语听说模拟平台',
-  vip: 'VIP 专属',
-  desc: '直接在线练习广东高考英语听说模拟题，完成后给出口语打分，能看到自己的听说表现，方便反复练、对照改进。必须是 VIP 用户才可以使用。',
-  tag: '确定上线',
-};
-
-/** 次级栏目：带图标的浅蓝色卡片，两列排开 */
-const SECONDARY = [
-  {
-    icon: Smartphone,
-    title: '全站更多功能手机端适配',
-    desc: '继导航首页、影视 V4.0、音乐 V2.0 之后，继续把更多常用功能适配到手机：重排布局、筛选收进底部面板、照顾拇指操作。',
-    tag: '确定上线',
-  },
-  {
-    icon: Music2,
-    title: '免费音乐 2.0',
-    desc: '在现有听歌、歌词与歌单基础上，有可能会打通各大音乐平台的歌单和收藏，把已攒好的歌单直接同步过来，不用一首首重新找。',
-    tag: '有望更新',
-  },
-];
-
 const AI_SYNONYMS = ['AI 资讯速递', '大模型动态', '行业观察', '新模型速览', '技术前沿', 'AI 工具速览'];
-const FeaturedIcon = FEATURED.icon;
 
 export default function NextVersionDialog({
   open,
@@ -110,7 +79,7 @@ export function NextVersionPreview({ open = true, inSheet = false }: { open?: bo
     nudge === 'sent' ? '已催更，谢谢你的支持！'
       : nudge === 'sending' ? '发送中…'
         : nudge === 'error' ? '催更失败，点击重试'
-          : '催更一下 · 让 V9.5 早点来';
+          : '催更一下 · 让 V10.0 早点来';
   const NudgeIcon = nudge === 'sending' ? Loader2 : nudge === 'sent' ? CheckCircle2 : nudge === 'error' ? RotateCcw : Bell;
 
   return (
@@ -157,57 +126,6 @@ export function NextVersionPreview({ open = true, inSheet = false }: { open?: bo
       >
         <section className={styles.panel} role="tabpanel" aria-label={PAGES[0]}>
           <p className={styles.meta}>
-            <CalendarDays size={13} aria-hidden="true" />
-            <span className={styles.metaStrong}>V9.5</span>
-            <span className={styles.metaDot} aria-hidden="true" />
-            <span>预计 1 月 1–3 日或 1 月 8–10 日上线</span>
-          </p>
-
-          <article className={styles.hero}>
-            <div className={styles.heroHead}>
-              <div className={styles.heroIcon} aria-hidden="true">
-                <FeaturedIcon size={25} strokeWidth={1.9} />
-              </div>
-              <div className={styles.heroCopy}>
-                <h3 className={styles.heroTitle}>{FEATURED.title}</h3>
-                <div className={styles.tags}>
-                  <span className={`${styles.tag} ${styles.tagStrong}`}>
-                    <span className={styles.metaDot} aria-hidden="true" />
-                    {FEATURED.tag}
-                  </span>
-                  <span className={`${styles.tag} ${styles.tagVip}`}>{FEATURED.vip}</span>
-                </div>
-              </div>
-            </div>
-            <p className={styles.heroDesc}>{FEATURED.desc}</p>
-          </article>
-
-          <div className={styles.secondaryGrid}>
-            {SECONDARY.map((item) => {
-              const Icon = item.icon;
-              return (
-                <article key={item.title} className={styles.card}>
-                  <div className={styles.cardHead}>
-                    <span className={styles.cardIcon} aria-hidden="true">
-                      <Icon size={17} strokeWidth={1.9} />
-                    </span>
-                    <h4 className={styles.cardTitle}>{item.title}</h4>
-                  </div>
-                  <p className={styles.cardDesc}>{item.desc}</p>
-                  <div className={styles.cardFoot}>
-                    <span className={styles.status} data-tone={item.tag === '有望更新' ? 'maybe' : 'solid'}>
-                      {item.tag}
-                    </span>
-                    <ArrowUpRight size={15} className={styles.cardArrow} aria-hidden="true" />
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className={styles.panel} role="tabpanel" aria-label={PAGES[1]}>
-          <p className={styles.meta}>
             <Sparkles size={13} aria-hidden="true" />
             <span className={styles.metaStrong}>V10.0</span>
             <span className={styles.metaDot} aria-hidden="true" />
@@ -236,7 +154,7 @@ export function NextVersionPreview({ open = true, inSheet = false }: { open?: bo
           </article>
         </section>
 
-        <section className={styles.panel} role="tabpanel" aria-label={PAGES[2]}>
+        <section className={styles.panel} role="tabpanel" aria-label={PAGES[1]}>
           <p className={styles.meta}>
             <Sparkles size={13} aria-hidden="true" />
             <span className={styles.metaStrong}>远期规划</span>
