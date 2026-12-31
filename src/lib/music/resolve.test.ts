@@ -5,6 +5,7 @@ import type { TrackRef } from './types';
 
 const kuwoSearch = vi.fn();
 const kuwoGetUrl = vi.fn();
+const kuwoLooseUrlMock = vi.fn();
 const miguSearch = vi.fn();
 const miguGetUrl = vi.fn();
 
@@ -15,6 +16,7 @@ vi.mock('./sources/kuwo', () => ({
     getUrl: (...args: unknown[]) => kuwoGetUrl(...args),
     getLyric: vi.fn(async () => null),
   },
+  kuwoLooseUrl: (...args: unknown[]) => kuwoLooseUrlMock(...args),
 }));
 vi.mock('./sources/migu', () => ({
   migu: {
@@ -41,6 +43,7 @@ beforeEach(() => {
   vi.resetModules();
   kuwoSearch.mockReset();
   kuwoGetUrl.mockReset();
+  kuwoLooseUrlMock.mockReset();
   miguSearch.mockReset();
   miguGetUrl.mockReset();
 });
@@ -123,5 +126,19 @@ describe('resolveTrack：多候选与兜底并发竞速、fresh 跳冷却', () =
     kuwoGetUrl.mockResolvedValue({ url: 'https://kw.example/ok2.mp3', expiresAt: null, quality: 'standard', via: 'kuwo:mobi' });
     const ok = await resolveTrack(qqTrack('fail-case-2'), 'standard', { force: true });
     expect(ok.url).toBe('https://kw.example/ok2.mp3');
+  });
+
+  it('严格验音全部被拒时（海外机房被误伤），剩余预算内用宽松酷我地址兜底', async () => {
+    kuwoSearch.mockResolvedValue({ items: [kwMatch], total: 1 });
+    miguSearch.mockResolvedValue({ items: [], total: 0 });
+    kuwoGetUrl.mockRejectedValue(new Error('验音被拒'));
+    miguGetUrl.mockRejectedValue(new Error('migu fail'));
+    kuwoLooseUrlMock.mockResolvedValue({ url: 'https://kw.example/loose.mp3', expiresAt: null, quality: 'standard', via: 'nxinxz' });
+
+    const { resolveTrack } = await import('./index');
+    const res = await resolveTrack(qqTrack('loose-case-3'), 'standard');
+    expect(res.url).toBe('https://kw.example/loose.mp3');
+    expect(res.via).toContain('loose');
+    expect(kuwoLooseUrlMock).toHaveBeenCalledTimes(1);
   });
 });

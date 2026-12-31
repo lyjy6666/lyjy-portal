@@ -134,6 +134,35 @@ async function nianxinUrl(rid: string): Promise<ResolvedUrl> {
   return done(play, 'standard', 'nianxin');
 }
 
+/** 三路并发对冲：mobi 在国内最快给它 350ms 先发优势；海外机房被卡时立刻并上两个解析器，谁先成功用谁 */
+async function hedgedUrl(
+  rid: string,
+  quality: Quality,
+  wrap: (promise: Promise<ResolvedUrl>) => Promise<ResolvedUrl>,
+): Promise<ResolvedUrl> {
+  const mobiP = wrap(mobiUrl(rid, quality));
+  void mobiP.catch(() => {});
+  const gotEarly = await Promise.race([
+    mobiP.then((value) => ({ ok: true as const, value }), () => ({ ok: false as const })),
+    new Promise<{ ok: false }>((resolve) => setTimeout(() => resolve({ ok: false }), 350)),
+  ]);
+  if (gotEarly.ok) return gotEarly.value;
+  return Promise.any([mobiP, wrap(nxinxzUrl(rid, quality)), wrap(nianxinUrl(rid))]);
+}
+
+/**
+ * 宽松取地址：不做服务器端大小验音，直接返回解析器给的地址。
+ * 用于严格验音全被拒后的兜底（Netlify 海外机房探测国内 CDN 常被区域策略误伤）；
+ * 若真是提示音/试听，会由浏览器端 loadedmetadata 按真实时长在出声前掐停并自动换歌。
+ */
+export async function kuwoLooseUrl(track: TrackRef, quality: Quality): Promise<ResolvedUrl> {
+  try {
+    return await hedgedUrl(encodeURIComponent(track.id), quality, (p) => p);
+  } catch {
+    throw new UpstreamError('酷我这条路没拿到地址');
+  }
+}
+
 export const kuwo: SourceAdapter = {
   id: 'kuwo',
 
@@ -220,23 +249,8 @@ export const kuwo: SourceAdapter = {
         if (!(await verifyAudio(resolved.url, track.duration))) throw new UpstreamError('酷我给的不是完整音频');
         return resolved;
       });
-
-    // mobi 在国内住宅网络最快最稳，先给它 350ms 先发优势；超过 350ms 没成功（如 Netlify 海外机房被卡），
-    // 就和两个解析器并发一起跑，谁先给出完整音频用谁，不再一个个串行等 8 秒超时。
-    const mobiP = checked(mobiUrl(rid, quality));
-    void mobiP.catch(() => {});
-    const gotEarly = await Promise.race([
-      mobiP.then((value) => ({ ok: true as const, value }), () => ({ ok: false as const })),
-      new Promise<{ ok: false }>((resolve) => setTimeout(() => resolve({ ok: false }), 350)),
-    ]);
-    if (gotEarly.ok) return gotEarly.value;
-
     try {
-      return await Promise.any([
-        mobiP,
-        checked(nxinxzUrl(rid, quality)),
-        checked(nianxinUrl(rid)),
-      ]);
+      return await hedgedUrl(rid, quality, checked);
     } catch {
       throw new UpstreamError('酷我这条路没拿到完整地址');
     }

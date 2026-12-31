@@ -13,7 +13,7 @@ import { arr, rec, str } from './json';
 import { mergeAlbums, mergeAlbumTracks, mergeArtists, type MergedAlbum, type MergedArtist } from './browse';
 import { artistKey, mergedKey, mergeResults, pickMatch, titleKey, titleLoose, trackKey, type MergedItem } from './track';
 import { kugou } from './sources/kugou';
-import { kuwo } from './sources/kuwo';
+import { kuwo, kuwoLooseUrl } from './sources/kuwo';
 import { migu } from './sources/migu';
 import { netease } from './sources/netease';
 import { qq } from './sources/qq';
@@ -163,6 +163,7 @@ function withBudget<T>(promise: Promise<T>, ms: number): Promise<T> {
  * 3. 总预算 8.5 秒，超时就干净报错，绝不让请求挂着转圈几十秒。
  */
 async function resolveUncached(track: TrackRef, quality: Quality, alts: TrackRef[] = []): Promise<ResolvedUrl> {
+  const startedAt = Date.now();
   const direct: TrackRef[] = [];
   const seenDirect = new Set<string>();
   for (const c of [track, ...alts]) {
@@ -190,8 +191,30 @@ async function resolveUncached(track: TrackRef, quality: Quality, alts: TrackRef
   try {
     return await withBudget(Promise.any(branches), RESOLVE_BUDGET_MS);
   } catch {
+    // 严格验音全被拒（Netlify 海外服务器探测国内 CDN 常被区域策略误伤成提示音大小）时，
+    // 用剩余预算做一次宽松兜底：直接给浏览器酷我解析地址；真是提示音会被前端按真实时长在出声前掐停。
+    const left = RESOLVE_BUDGET_MS - (Date.now() - startedAt);
+    if (left > 1200) {
+      try {
+        return await withBudget(resolveViaLoose(track, quality), left);
+      } catch { /* 落到下面统一报错 */ }
+    }
     throw new UpstreamError('这首歌的几个音源暂时都没拿到地址，请点重试或换一首');
   }
+}
+
+/** 宽松兜底：跳过服务器端验音，直接要酷我（或换到酷我搜同一首）的一条地址 */
+async function resolveViaLoose(track: TrackRef, quality: Quality): Promise<ResolvedUrl> {
+  let target = track;
+  if (track.source !== 'kuwo') {
+    const keyword = `${track.title} ${track.artist}`.trim();
+    const { items } = await searchSource('kuwo', keyword, 1);
+    const match = pickLooseFallbackMatch(items, track);
+    if (!match) throw new UpstreamError('酷我上没找到同一首');
+    target = match;
+  }
+  const resolved = await kuwoLooseUrl(target, quality);
+  return { ...resolved, via: `${track.source === 'kuwo' ? '' : 'fallback→'}loose→${resolved.via}`, servedBy: 'kuwo' };
 }
 
 export async function resolveTrack(
