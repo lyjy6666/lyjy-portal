@@ -279,8 +279,30 @@ export function useMusicPlayer() {
     const onTime = () => setTime(audio.currentTime || 0);
     const onMeta = () => {
       const total = Number.isFinite(audio.duration) ? audio.duration : 0;
-      const fallback = live.current.current?.duration ?? 0;
-      setDuration(total || fallback);
+      const expected = live.current.current?.duration ?? 0;
+      // 语音提示拦截（最后一道闸，赶在出声前）：原歌应≥45秒，实际文件却只有二十几秒，
+      // 就是酷我塞进来的「登录状态已过期 / 看广告免费听」录音，立刻掐停并换新地址重取
+      if (expected >= 45 && total > 0 && total < 22) {
+        audio.pause();
+        if (!retriedRef.current && live.current.status !== 'error') {
+          retriedRef.current = true;
+          forceFreshRef.current = true;
+          autoplayRef.current = true;
+          loadStartedAtRef.current = Date.now();
+          setStatus('loading');
+          nonceRef.current += 1;
+          setNonce(nonceRef.current);
+          return;
+        }
+        if (total < 22 && expected >= 45) {
+          retriedRef.current = false;
+          setStatus('error');
+          setError('这条线路给了段提示音，马上换下一首');
+          scheduleSkip();
+          return;
+        }
+      }
+      setDuration(total || expected);
       // 接着上次的位置听
       if (pendingSeekRef.current > 0 && total > 0) {
         audio.currentTime = Math.min(pendingSeekRef.current, Math.max(total - 1, 0));

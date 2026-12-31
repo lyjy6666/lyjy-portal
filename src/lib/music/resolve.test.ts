@@ -49,25 +49,35 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('verifyAudio：海外服务器 HEAD 国内 CDN 不误杀', () => {
-  it('HEAD 403/405 视为可放；404 才算死链；200 且过小才是试听假音频', async () => {
+describe('verifyAudio：酷我语音提示 MP3 拦截与大小判定', () => {
+  it('三个固定提示音字节大小与小于 350KB 短文件一律拒绝，正常完整歌通过', async () => {
+    const { sizeMatchesDuration } = await import('./http');
+    expect(sizeMatchesDuration(76766, 269)).toBe(false);
+    expect(sizeMatchesDuration(101273, 269)).toBe(false);
+    expect(sizeMatchesDuration(179328, 261)).toBe(false);
+    expect(sizeMatchesDuration(179328, undefined)).toBe(false);
+    expect(sizeMatchesDuration(250000, 200)).toBe(false);
+    expect(sizeMatchesDuration(4317292, 269)).toBe(true);
+    expect(sizeMatchesDuration(2641351, 215)).toBe(true); // VBR 低码率真歌不误杀
+  });
+
+  it('HEAD 被 403 拒绝时自动回退到 1 字节 Range 探测拿到 Content-Range 总大小', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
-    fetchMock.mockResolvedValueOnce({ ok: false, status: 403, headers: { get: () => null } });
-    expect(await verifyAudio('https://cdn.example/a.mp3', 269)).toBe(true);
+    // 第一次 HEAD 403 -> 第二次 GET bytes=0-0 返回 206 和 101273 总大小 -> 提示音被拒
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 403, body: null, headers: { get: () => null } });
+    fetchMock.mockResolvedValueOnce({ ok: true, status: 206, body: { cancel: async () => {} }, headers: { get: (k: string) => (k === 'content-range' ? 'bytes 0-0/101273' : '1') } });
+    expect(await verifyAudio('https://cdn.example/prompt.mp3', 269)).toBe(false);
 
-    fetchMock.mockResolvedValueOnce({ ok: false, status: 405, headers: { get: () => null } });
-    expect(await verifyAudio('https://cdn.example/a.mp3', 269)).toBe(true);
-
-    fetchMock.mockResolvedValueOnce({ ok: false, status: 404, headers: { get: () => null } });
-    expect(await verifyAudio('https://cdn.example/a.mp3', 269)).toBe(false);
-
-    fetchMock.mockResolvedValueOnce({ ok: true, status: 200, headers: { get: () => '76766' } });
-    expect(await verifyAudio('https://cdn.example/clip.mp3', 269)).toBe(false);
-
-    fetchMock.mockResolvedValueOnce({ ok: true, status: 200, headers: { get: () => '4300000' } });
+    // HEAD 403 -> Range 探测返回真歌 4.3MB -> 放行
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 403, body: null, headers: { get: () => null } });
+    fetchMock.mockResolvedValueOnce({ ok: true, status: 206, body: { cancel: async () => {} }, headers: { get: (k: string) => (k === 'content-range' ? 'bytes 0-0/4317292' : '1') } });
     expect(await verifyAudio('https://cdn.example/full.mp3', 269)).toBe(true);
+
+    // 明确 404 仍拒绝
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 404, body: null, headers: { get: () => null } });
+    expect(await verifyAudio('https://cdn.example/missing.mp3', 269)).toBe(false);
   });
 });
 

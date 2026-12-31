@@ -147,36 +147,63 @@ export function within<T>(promise: Promise<T>, timeoutMs: number): Promise<T | n
 
 /* ---------------------------------------------------------------- 音频体检 */
 
+/** 酷我 CDN 上实测抓到的三段固定语音提示录音的字节大小（登录过期 / 看广告免费听 / 第三段提醒） */
+const PROMPT_SIZES = new Set([76766, 101273, 179328]);
+
 /**
  * 文件大小和时长对不对得上。128k 的歌每秒约 16KB；
  * 比每秒 4KB 还小的，多半是半截试听或一段提示音，不是完整的歌。
  * 纯函数，方便测。
  */
 export function sizeMatchesDuration(size: number, duration?: number): boolean {
+  if (PROMPT_SIZES.has(size)) return false;
+  // 实测提示音都在 180KB 以内，而正常歌曲最小也在 1.5MB 以上：45 秒以上的歌不可能小于 350KB
+  if (duration && duration >= 45 && size < 350_000) return false;
   if (duration && duration > 0) {
     return size >= duration * 4000 && size <= duration * 60000 + 2_000_000;
   }
-  // 不知道时长：只排除明显太小的
+  // 不知道时长：按原有约定排除明显太小的，精确提示音大小已在上面黑名单拦掉
   return size >= 150_000;
 }
 
+/** 只拿响应头里的总字节数，不把整首歌下载下来：先试 HEAD，不行就用 Range: bytes=0-0 读 Content-Range 后立刻掐断 */
+export async function probeAudioSize(url: string, timeoutMs = 3500): Promise<number | null> {
+  const deadline = Date.now() + timeoutMs;
+  const tryFetch = async (method: 'HEAD' | 'GET', headers: Record<string, string>): Promise<number | null> => {
+    const left = deadline - Date.now();
+    if (left <= 200) return null;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), left);
+    try {
+      const res = await fetch(url, { method, headers: { 'User-Agent': UA_PC, ...headers }, signal: controller.signal });
+      const cr = res.headers.get('content-range') || '';
+      const rangeTotal = /\/(\d+)\s*$/.exec(cr)?.[1];
+      const cl = Number(res.headers.get('content-length'));
+      // 关流：Range 请求一般 1 字节，服务端若不理 Range 也不会把整首拖下来
+      void res.body?.cancel().catch(() => {});
+      if (rangeTotal) return Number(rangeTotal);
+      if (res.status === 200 && Number.isFinite(cl) && cl > 0) return cl;
+      if (method === 'HEAD' && (res.status === 404 || res.status === 410)) return -1;
+      return null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  const head = await tryFetch('HEAD', {});
+  if (head !== null) return head;
+  return tryFetch('GET', { Range: 'bytes=0-0' });
+}
+
 /**
- * 量一下这个地址背后有没有一首完整的歌（主要防半截试听/提示音）。
- * 注意播放的是用户浏览器（在国内），不是这台服务器：服务器在海外机房 HEAD 国内 CDN 被拒或超时很常见，
- * 所以只有明确拿到 200 且文件过小才判假；403/405 或超时都当作可放，交给前端播放看门狗兜底。
+ * 量一下这个地址背后有没有一首完整的歌（主要防酷我的语音提示 MP3 与半截试听）。
+ * 量得到大小就严格按大小判（连登录过期语音一起拦掉）；两头都量不到（如海外机房连国内 CDN 完全不通）才放行交浏览器试。
  */
 export async function verifyAudio(url: string, duration?: number): Promise<boolean> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 2500);
-  try {
-    const res = await fetch(url, { method: 'HEAD', headers: { 'User-Agent': UA_PC }, signal: controller.signal });
-    if (!res.ok) return res.status !== 404 && res.status !== 410;
-    const size = Number(res.headers.get('content-length'));
-    if (!Number.isFinite(size) || size <= 0) return true;
-    return sizeMatchesDuration(size, duration);
-  } catch {
-    return true;
-  } finally {
-    clearTimeout(timer);
-  }
+  const size = await probeAudioSize(url, 3500);
+  if (size === -1) return false; // 明确 404/410
+  if (size === null) return true;
+  return sizeMatchesDuration(size, duration);
 }
