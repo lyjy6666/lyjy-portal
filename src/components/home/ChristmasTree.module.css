@@ -1,4 +1,4 @@
-/* 圣诞树 · 首页小树入口与轻互动弹层 */
+/* 新年祝福 · 首页星芒入口与轻互动弹层 */
 
 .fab {
   position: fixed;
@@ -9,13 +9,15 @@
   width: 46px;
   height: 46px;
   place-items: center;
-  border: 1px solid rgb(110 231 183 / 35%);
+  border: 1px solid rgb(252 211 77 / 45%);
   border-radius: 999px;
-  background: rgb(16 42 32 / 88%);
-  color: #86efac;
+  background: rgb(48 22 18 / 90%);
+  color: #fcd34d;
   box-shadow: 0 12px 32px -12px rgb(2 6 23 / 90%);
   backdrop-filter: blur(10px);
   cursor: pointer;
+  text-decoration: none;
+  overflow: visible;
   outline: 2px solid transparent;
   outline-offset: 2px;
   transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
@@ -23,14 +25,33 @@
 
 @media (hover: hover) {
   .fab:hover {
-    background: rgb(22 66 46 / 92%);
-    border-color: rgb(110 231 183 / 60%);
+    background: rgb(78 30 22 / 94%);
+    border-color: rgb(252 211 77 / 70%);
     transform: translateY(-1px);
   }
 }
 
+.fabBadge {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 7px;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 999px;
+  background: rgb(220 38 38 / 94%);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 12px -4px rgb(2 6 23 / 85%);
+}
+
 .fab:focus-visible {
-  outline-color: #86efac;
+  outline-color: #fcd34d;
 }
 
 .fab:active {
@@ -45,7 +66,7 @@
   place-items: center;
   overflow-y: auto;
   padding: 16px;
-  background: rgb(6 12 18 / 86%);
+  background: rgb(10 8 14 / 86%);
   backdrop-filter: blur(10px);
 }
 
@@ -78,9 +99,9 @@
   max-height: 94dvh;
   overflow-y: auto;
   padding: 26px 24px 22px;
-  border: 1px solid rgb(110 231 183 / 20%);
+  border: 1px solid rgb(252 211 77 / 24%);
   border-radius: 20px;
-  background: rgb(12 22 28 / 96%);
+  background: rgb(22 16 22 / 96%);
   box-shadow: 0 32px 80px -30px rgb(2 6 23 / 95%);
   text-align: center;
 }
@@ -109,19 +130,19 @@
 }
 
 .close:focus-visible {
-  outline-color: #86efac;
+  outline-color: #fcd34d;
 }
 
 .eyebrow {
   margin: 0;
-  color: #86efac;
+  color: #fcd34d;
   font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: 0.22em;
 }
 
 .title {
   margin: 10px 0 0;
-  color: #f1f5f9;
+  color: #fef3c7;
   font-size: 26px;
   font-weight: 650;
   letter-spacing: -0.02em;
@@ -184,6 +205,15 @@
   line-height: 1.8;
 }
 
+.sign {
+  margin: 16px 0 0;
+  color: #fcd34d;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  opacity: 0.88;
+}
+
 .actions {
   display: grid;
   gap: 10px;
@@ -207,12 +237,12 @@
 }
 
 .primary {
-  background: #86efac;
-  color: #07160f;
+  background: #fcd34d;
+  color: #2a1a05;
 }
 
 .primary:hover {
-  background: #bbf7d0;
+  background: #fde68a;
 }
 
 .secondary {

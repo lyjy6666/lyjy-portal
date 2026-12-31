@@ -80,7 +80,7 @@ export default function PortalHome() {
           return;
         }
       } catch { /* 隐私模式下忽略 */ }
-      // 不让新手引导盖住手机说明、圣诞树等已经打开的弹窗。
+      // 不让新手引导盖住手机说明、新年祝福等已经打开的弹窗。
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
         return;
       }
@@ -89,7 +89,7 @@ export default function PortalHome() {
       window.clearTimeout(timer);
       setShowNewUserGuide(true);
     };
-    // 圣诞树等弹窗可能一直开着；等它真正关闭后再接新手引导，而不是几次重试后就放弃。
+    // 新年祝福等弹窗可能一直开着；等它真正关闭后再接新手引导，而不是几次重试后就放弃。
     observer = new MutationObserver(() => {
       window.clearTimeout(timer);
       timer = window.setTimeout(reveal, 180);
