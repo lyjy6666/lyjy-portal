@@ -191,22 +191,29 @@ export default function PlaylistImportDialog({ open, phone, playlists, onClose, 
           setProfileName(String((data.profile as { nickname?: string })?.nickname || '已登录'));
           setQr(null);
           toast.success('平台登录成功，正在读取你的歌单…');
-          void loadMyLists(pf, cred);
+          // credential 变化会自动触发上面的 effect 去 loadMyLists，这里不再重复调用
+        } else if (data.status === 'waiting' || (!data.status && !data.error)) {
+          // 关键：等待扫码时也要换一个新对象，让依赖 qr 的 effect 重新排下一次 2 秒轮询；
+          // 否则第一次轮询拿到 waiting 后就不再有后续请求，用户扫码确认了页面也没反应。
+          setQr((cur) => (cur ? { ...cur } : null));
         } else if (data.status === 'scanned') {
           setQr((cur) => (cur ? { ...cur, status: 'scanned' } : null));
         } else if (data.status === 'expired') {
           setQr((cur) => (cur ? { ...cur, status: 'expired', message: '二维码已过期，点击刷新' } : null));
-        } else if (data.status === 'error') {
-          const msg = String(data.message || '扫码异常');
+        } else if (data.status === 'error' || data.error) {
+          const msg = String(data.message || data.error || '扫码异常');
           // 网络超时不打断，下一轮继续；业务错误停下来给用户看
           if (msg.includes('超时')) {
             setQr((cur) => (cur ? { ...cur } : null));
           } else {
             setQr((cur) => (cur ? { ...cur, status: 'error', message: msg } : null));
           }
+        } else if (data.status === 'ok') {
+          setQr((cur) => (cur ? { ...cur, status: 'error', message: '登录成功但没拿到凭证，请刷新二维码重试' } : null));
         }
       } catch {
-        // 单次网络失败忽略，下轮再试
+        // 单次网络失败也继续下一轮，别把轮询循环断了
+        if (!cancelled) setQr((cur) => (cur ? { ...cur } : null));
       }
     }, 2000);
     return () => { cancelled = true; clearTimeout(timer); };
@@ -604,7 +611,7 @@ export default function PlaylistImportDialog({ open, phone, playlists, onClose, 
                     : item.isLiked ? <Heart size={18} className="cl-music-import-heart" aria-hidden /> : <ListMusic size={20} aria-hidden />}
                 </span>
                 <span className="cl-music-import-card-text">
-                  <strong>{item.name}{item.isLiked ? '（我喜欢的音乐）' : ''}</strong>
+                  <strong>{item.name}{item.isLiked && !item.name.includes('喜欢') ? '（我喜欢的音乐）' : ''}</strong>
                   <small>{item.trackCount !== undefined ? `${item.trackCount} 首` : '点我拉取曲目'}</small>
                 </span>
                 <span className="cl-music-import-src">

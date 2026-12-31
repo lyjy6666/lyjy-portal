@@ -230,19 +230,39 @@ export async function createNeteaseQr(): Promise<QrCreateResult> {
   return { platform: 'netease', sessionId: unikey, qrUrl, qrImage };
 }
 
-function extractNeteaseCookie(rawText: string, setCookies: string[]): string {
+function extractNeteaseCookie(cookieField: string, rawText: string, setCookies: string[]): string {
   const map = new Map<string, string>();
+  const attributeKeys = new Set(['max-age', 'expires', 'path', 'domain', 'httponly', 'secure', 'samesite', 'priority']);
+  const knownKeys = ['MUSIC_U', 'MUSIC_A', '__csrf', 'NMTID', '__remember_me', 'NTES_SID', 'WNMCID', 'JSESSIONID-WYYY'];
+  const put = (name: string, value: string) => {
+    const k = name.trim().replace(/^["'{]+/, '');
+    const v = value.trim().replace(/^["']+|["'}]+$/g, '');
+    if (!k || !v || attributeKeys.has(k.toLowerCase())) return;
+    if (!knownKeys.includes(k)) return;
+    if (!map.has(k)) map.set(k, v);
+  };
+
   for (const line of setCookies) {
     const first = (line.split(';')[0] || '').trim();
     const eq = first.indexOf('=');
-    if (eq > 0) map.set(first.slice(0, eq), first.slice(eq + 1));
+    if (eq > 0) put(first.slice(0, eq), first.slice(eq + 1));
   }
-  // 部分返回会把整串 Set-Cookie 连在 cookie 字段里；只挑网易云常见登录键
-  const knownKeys = ['MUSIC_U', 'MUSIC_A', '__csrf', 'NMTID', '__remember_me', 'NTES_SID', 'WNMCID', 'JSESSIONID-WYYY'];
+
+  // 网易云 803 会把整串 Cookie 放在 JSON 的 cookie 字段里（如 "MUSIC_U=xxx; Max-Age=...; __csrf=yyy; Path=/"）
+  if (cookieField) {
+    for (const part of cookieField.split(/[;,]/)) {
+      const s = part.trim();
+      const eq = s.indexOf('=');
+      if (eq > 0) put(s.slice(0, eq), s.slice(eq + 1));
+    }
+  }
+  // 兜底：直接从整个响应文本里按常见登录键抓一遍（兼容 JSON 字段里的引号边界）
   for (const key of knownKeys) {
-    const m = rawText.match(new RegExp(`(?:^|[;\\s,])${key}=([^;\\s,]+)`));
-    if (m && !map.has(key)) map.set(key, m[1]);
+    if (map.has(key)) continue;
+    const m = rawText.match(new RegExp(`["'\\s;,{:]${key}=([^;\\s,"'}\\\\]+)`));
+    if (m) put(key, m[1]);
   }
+
   map.set('os', 'pc');
   map.set('appver', '2.10.0');
   map.set('channel', 'netease');
@@ -288,9 +308,16 @@ export async function pollNeteaseQr(unikey: string): Promise<QrPollResult> {
     if (code === 802) return { status: 'scanned' };
     if (code === 800 || code === 8011 || code === 8021) return { status: 'expired' };
     if (code === 803) {
-      const cookie = extractNeteaseCookie(str(data.cookie) || rawText, setCookies);
-      const { credential, profile } = await neteaseProfileAndCredential(cookie);
-      return { status: 'ok', credential, profile };
+      const cookie = extractNeteaseCookie(str(data.cookie), rawText, setCookies);
+      if (!cookie.includes('MUSIC_U=')) {
+        return { status: 'error', message: '网易云授权成功但没拿到登录凭证（MUSIC_U），请刷新二维码重试' };
+      }
+      try {
+        const { credential, profile } = await neteaseProfileAndCredential(cookie);
+        return { status: 'ok', credential, profile };
+      } catch (err) {
+        return { status: 'error', message: err instanceof Error && err.message ? err.message : '网易云账号信息读取失败，请刷新二维码重试' };
+      }
     }
     return { status: 'error', message: str(data.message) || '扫码状态异常，请刷新二维码重试' };
   } catch {
