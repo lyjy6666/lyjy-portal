@@ -1,4 +1,4 @@
-/* 新年祝福 · 首页星芒入口与轻互动弹层 */
+/* 节日祝福 · 首页圣诞树入口（带「即将下线」角标）与新年祝福弹层 */
 
 .fab {
   position: fixed;
@@ -9,10 +9,10 @@
   width: 46px;
   height: 46px;
   place-items: center;
-  border: 1px solid rgb(252 211 77 / 45%);
+  border: 1px solid rgb(110 231 183 / 35%);
   border-radius: 999px;
-  background: rgb(48 22 18 / 90%);
-  color: #fcd34d;
+  background: rgb(16 42 32 / 88%);
+  color: #86efac;
   box-shadow: 0 12px 32px -12px rgb(2 6 23 / 90%);
   backdrop-filter: blur(10px);
   cursor: pointer;
@@ -25,8 +25,8 @@
 
 @media (hover: hover) {
   .fab:hover {
-    background: rgb(78 30 22 / 94%);
-    border-color: rgb(252 211 77 / 70%);
+    background: rgb(22 66 46 / 92%);
+    border-color: rgb(110 231 183 / 60%);
     transform: translateY(-1px);
   }
 }
@@ -51,7 +51,7 @@
 }
 
 .fab:focus-visible {
-  outline-color: #fcd34d;
+  outline-color: #86efac;
 }
 
 .fab:active {

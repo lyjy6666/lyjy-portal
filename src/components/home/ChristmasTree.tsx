@@ -55,14 +55,14 @@ export default function ChristmasTree() {
       <Link
         href="/christmas-generator.html"
         className={styles.fab}
-        aria-label="打开祝福工坊"
-        title="打开祝福工坊"
+        aria-label="打开圣诞树"
+        title="圣诞快乐"
       >
         <span className={styles.fabBadge} aria-hidden="true">即将下线</span>
-        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 2.2c.55 4.62 3.18 7.25 7.8 7.8-4.62.55-7.25 3.18-7.8 7.8-.55-4.62-3.18-7.25-7.8-7.8 4.62-.55 7.25-3.18 7.8-7.8Z" fill="currentColor" opacity=".95" />
-          <path d="M19 15.2c.22 1.82 1.28 2.88 3.1 3.1-1.82.22-2.88 1.28-3.1 3.1-.22-1.82-1.28-2.88-3.1-3.1 1.82-.22 2.88-1.28 3.1-3.1Z" fill="currentColor" opacity=".7" />
-          <circle cx="5.4" cy="17.6" r="1.25" fill="currentColor" opacity=".65" />
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2.5 17.5 10h-2.2l3.7 6H5l3.7-6H6.5L12 2.5Z" fill="currentColor" opacity=".92" />
+          <path d="M10.5 16h3v3.5h-3z" fill="currentColor" opacity=".7" />
+          <circle cx="12" cy="2.5" r="1.5" fill="#fcd34d" />
         </svg>
       </Link>
 

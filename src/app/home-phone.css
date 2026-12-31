@@ -308,9 +308,9 @@
 :root:has(.ph-home) [data-sonner-toast] [data-close-button]::before { inset: -12px; }
 
 /* 首页右下角的新年星芒入口：手机上贴到底坞上方；正文底下多留一块，别让页脚的字钻到它后面 */
-:root:has(a[aria-label='打开祝福工坊']) .ph-body { padding-bottom: calc(var(--ph-dock-h) + var(--ph-safe-bottom) + 86px); }
+:root:has(a[aria-label='打开圣诞树']) .ph-body { padding-bottom: calc(var(--ph-dock-h) + var(--ph-safe-bottom) + 86px); }
 
-:root:has(.ph-home) a[aria-label='打开祝福工坊'] {
+:root:has(.ph-home) a[aria-label='打开圣诞树'] {
   right: 14px;
   bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   width: 42px;
