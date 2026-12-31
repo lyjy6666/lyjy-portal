@@ -72,6 +72,8 @@ export interface PlayUrl {
 export function fetchPlayUrl(track: TrackRef, quality: Quality, signal?: AbortSignal, fresh = false): Promise<PlayUrl> {
   const params = trackToParams(track);
   params.set('quality', quality);
+  // 加个时间戳：避免 Netlify 等 CDN 把上一首/上一次失败的响应缓存住（路由服务端会忽略这个参数）
+  params.set('_t', String(Date.now()));
   if (fresh) params.set('fresh', '1');
   const alts = altSourcesFor(track).map((t) => ({
     source: t.source,

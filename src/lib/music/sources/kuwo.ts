@@ -249,10 +249,22 @@ export const kuwo: SourceAdapter = {
         if (!(await verifyAudio(resolved.url, track.duration))) throw new UpstreamError('酷我给的不是完整音频');
         return resolved;
       });
+    const hedgedP = hedgedUrl(rid, quality, checked);
+    void hedgedP.catch(() => {});
+    // 严格验音最多等 3.5 秒：海外机房被墙的 mobi 会挂满 8 秒，不能让它把整段总预算吃光，
+    // 及时认输把剩下的时间留给上层做宽松兜底。
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      return await hedgedUrl(rid, quality, checked);
+      return await Promise.race([
+        hedgedP,
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new UpstreamError('酷我验音超时')), 3500);
+        }),
+      ]);
     } catch {
       throw new UpstreamError('酷我这条路没拿到完整地址');
+    } finally {
+      clearTimeout(timer);
     }
   },
 
