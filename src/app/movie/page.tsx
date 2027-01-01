@@ -9,6 +9,11 @@ import Background from '@/components/Background';
 import BottomSheet from '@/components/ui/BottomSheet';
 import { useIsPhone } from '@/features/music/useIsPhone';
 import { enterFullscreen, exitFullscreen, fullscreenSupported, isFullscreen, onFullscreenChange } from '@/features/music/fullscreen';
+import {
+  episodeIndex, fetchLineEpisodes, historyKey, parseEpisodes, requestCatalog, updateHistory,
+  type Episode, type HistoryPatch, type PlaybackPosition, type WatchHistory,
+} from './catalog';
+import { startPlayback, type HlsPlayer } from './playback';
 import './movie-phone.css';
 
 // ============ 类型定义 ============
@@ -35,6 +40,7 @@ const PHONE_TABS: { id: PhoneTab; label: string; icon: string }[] = [
 /** 播放器交给外面的动作（手机上的迷你播放条要点播放/暂停） */
 interface PlayerApi {
   toggle: () => void;
+  position: () => number;
 }
 
 /** 影片筛选：排序 / 类型 / 年份（前端对当前页数据筛选排序） */
@@ -118,6 +124,7 @@ function matchYear(v: VodItem, y: YearFilter): boolean {
 }
 
 interface VodDetail extends VodItem {
+  collectorUrl: string;
   vod_content: string;
   vod_actor: string;
   vod_director: string;
@@ -132,15 +139,6 @@ interface Category {
 }
 
 /** 本地播放历史：只存本地，不上传服务器 */
-interface WatchHistory {
-  vodId: number;
-  name: string;
-  pic: string;
-  epIndex: number;
-  epName: string;
-  seconds: number;
-  updatedAt: number;
-}
 const HISTORY_KEY = 'movie_watch_history';
 
 function readHistory(): WatchHistory[] {
@@ -170,12 +168,6 @@ function fmtSeconds(sec: number): string {
            : `${m}:${String(ss).padStart(2,'0')}`;
 }
 
-// 剧集
-interface Episode {
-  name: string;
-  url: string;
-}
-
 // 播放线路
 interface PlayLine {
   id: string;
@@ -183,7 +175,7 @@ interface PlayLine {
   type: 'hls' | 'collector';
   // hls: 直接用 episode.url（当前采集站的 m3u8，最快）
   // collector: 用 collectorUrl 重新搜当前影片名，取该站的 m3u8 播放（多源兜底）
-  collectorUrl?: string;
+  collectorUrl: string;
 }
 
 /** 线路测速结果：ok=false 表示超时/不可达，ms 为该次请求耗时 */
@@ -200,8 +192,6 @@ const MINIMAL_MODE_KEY = 'movie_minimal_mode';
 /** 手机上进页面问过「要不要全屏」、点了「暂不用」：这么久之内不再问 */
 const FS_LATER_KEY = 'movie_fs_later';
 const FS_LATER_MS = 7 * 24 * 60 * 60 * 1000;
-// hls.js 自托管：原先从 cdn.jsdelivr.net 加载，该 CDN 不可达时视频会完全播不了
-const HLS_SCRIPT_SRC = '/vendor/hls.min.js';
 
 // 预设采集站列表（移植自 MoonTV 开源项目 config.json，实测筛选可用站点）
 // 来源：https://github.com/samqin123/MoonTV/blob/main/config.json
@@ -222,8 +212,7 @@ const COLLECTOR_PRESETS: {
   { name: '光速资源', url: 'https://api.guangsuapi.com/api.php/provide/vod/', note: '12万部', feature: '综合站，额外收录较多体育赛事直播与录像', speed: 'slow', ads: 'unknown' },
 ];
 
-// 播放线路：全部为预设采集站，切到某线路时用影片名去该站现搜取 m3u8。
-// 一个站没片或失效，切另一个站即可，大幅提升可播率。
+// 来源站直接用影片详情中的剧集，其他站按片名和年份查找。
 // 线路编号与设置里的节点编号一一对应（①非凡 ②360 ③无尽 …）。
 const PLAY_LINES: PlayLine[] = [
   { id: 'feifan', name: '① 非凡影视', type: 'collector', collectorUrl: 'http://ffzy5.tv/api.php/provide/vod/' },
@@ -312,12 +301,13 @@ const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 // ============ 工具函数 ============
 function getCollectorUrl(): string {
   if (typeof window === 'undefined') return DEFAULT_COLLECTOR;
-  return localStorage.getItem(COLLECTOR_STORAGE_KEY) || DEFAULT_COLLECTOR;
+  try { return localStorage.getItem(COLLECTOR_STORAGE_KEY) || DEFAULT_COLLECTOR; }
+  catch { return DEFAULT_COLLECTOR; }
 }
 
 function setCollectorUrl(url: string) {
   if (typeof window === 'undefined') return;
-  localStorage.setItem(COLLECTOR_STORAGE_KEY, url);
+  try { localStorage.setItem(COLLECTOR_STORAGE_KEY, url); } catch { /* 仅本页生效 */ }
 }
 
 // ============ 播放线路测速 ============
@@ -325,15 +315,10 @@ function setCollectorUrl(url: string) {
 let latencyCache: { at: number; data: Record<string, LineLatency> } | null = null;
 const LATENCY_TTL = 5 * 60 * 1000;
 
-/** 线路①用「当前采集站」，其余线路用各自绑定的采集站 */
-function lineCollector(line: PlayLine): string {
-  return line.type === 'hls' ? getCollectorUrl() : line.collectorUrl || DEFAULT_COLLECTOR;
-}
-
 async function pingLine(line: PlayLine): Promise<[string, LineLatency]> {
   try {
     const res = await fetch(
-      `/api/movie/ping?collector=${encodeURIComponent(lineCollector(line))}`,
+      `/api/movie/ping?collector=${encodeURIComponent(line.collectorUrl)}`,
       { cache: 'no-store' },
     );
     const data = await res.json();
@@ -372,25 +357,6 @@ async function mapWithConcurrency<T, R>(
   return result;
 }
 
-// 动态加载 hls.js
-let hlsPromise: Promise<any> | null = null;
-function loadHls(): Promise<any> {
-  if (typeof window === 'undefined') return Promise.reject();
-  if ((window as any).Hls) return Promise.resolve((window as any).Hls);
-  if (hlsPromise) return hlsPromise;
-  hlsPromise = new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = HLS_SCRIPT_SRC;
-    script.onload = () => {
-      if ((window as any).Hls) resolve((window as any).Hls);
-      else reject(new Error('hls.js 加载失败'));
-    };
-    script.onerror = () => reject(new Error('hls.js 加载失败'));
-    document.head.appendChild(script);
-  });
-  return hlsPromise;
-}
-
 // 时间格式化
 function formatTime(seconds: number): string {
   if (!isFinite(seconds) || seconds < 0) return '00:00';
@@ -404,7 +370,6 @@ function formatTime(seconds: number): string {
 }
 
 // ============ 自定义视频播放器组件 ============
-// 仅用于 LZM3U8 线路（hls.js 直接播放）
 function CustomVideoPlayer({
   src,
   onPrevEpisode,
@@ -428,15 +393,13 @@ function CustomVideoPlayer({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const hlsRef = useRef<any>(null);
+  const hlsRef = useRef<HlsPlayer | null>(null);
   const progressRef = useRef<HTMLDivElement>(null);
   const hideControlsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const stallTimerRef = useRef<number | null>(null);
-  const proxyFallbackRef = useRef(false);
-  const lastSrcRef = useRef<string | null>(null);
+  const readyRef = useRef(false);
+  const retryPosition = useRef<number | null>(null);
   const resumeTimeRef = useRef<number>(0);
   const qualityRef = useRef<'auto' | 'low'>('auto');
-  const lastReportRef = useRef<number>(-1);
 
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -451,139 +414,66 @@ function CustomVideoPlayer({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [landscapeMode, setLandscapeMode] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [useProxy, setUseProxy] = useState(true); // 服务端代理加速，失败自动回退
+  const [playbackError, setPlaybackError] = useState('');
+  const [retry, setRetry] = useState(0);
   const [quality, setQuality] = useState<'auto' | 'low'>('auto'); // 手动强制流畅
 
-  // 加载视频源
+  // 保存当前集的进度。媒体被释放时浏览器可能把 currentTime 重置为零。
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !src) return;
-
-    setLoading(true);
-    lastReportRef.current = -1;
-    proxyFallbackRef.current = false;
-    // 同一个 src 重新加载（切代理/切画质）→ 续播；换集才从头
-    const sameSource = lastSrcRef.current === src;
-    lastSrcRef.current = src;
-    const resumeAt = initialTime && initialTime > 0 ? initialTime : (sameSource ? resumeTimeRef.current : 0);
-    setCurrentTime(resumeAt);
+    const start = retryPosition.current ?? initialTime ?? 0;
+    retryPosition.current = null;
+    let lastReport = -1;
+    readyRef.current = false;
+    resumeTimeRef.current = start;
+    setPlaybackError('');
+    setPlaying(false);
+    setCurrentTime(start);
     setDuration(0);
     setBuffered(0);
-
-    // 超时兜底：有些 m3u8 请求既不返回也不报 fatal error，
-    // 只靠 waiting/playing 事件会让转圈圈永远不消失。12 秒后主动停转并提示换源。
-    if (stallTimerRef.current) clearTimeout(stallTimerRef.current);
-    stallTimerRef.current = window.setTimeout(() => {
-      stallTimerRef.current = null;
-      setLoading(false);
-      toast.warning('这一集首次加载偏慢，正在多线路重试；持续转圈可换一条线路');
-    }, 12000);
-
-    // 清理旧 hls
-    if (hlsRef.current) {
-      hlsRef.current.destroy();
-      hlsRef.current = null;
-    }
-
-    // 服务端代理：带正确 Referer 绕防盗链，显著改善第三方 CDN 的首帧时间。
-    // 代理失败时 hls.js 会报 fatal network error，此时自动回退到直连。
-    const proxiedSrc = `/api/movie/stream?url=${encodeURIComponent(src)}`;
-    const url = useProxy ? proxiedSrc : src;
-
-    // 采集站的 m3u8 常不带扩展名（如 https://v.xxx.com/share/abc），
-    // 不能只靠 .m3u8 后缀判断；只把明确的直链媒体格式交给 <video> 原生播放。
-    const isDirectMedia = /\.(mp4|webm|ogg|ogv|m4v|mov)(\?|#|$)/i.test(url);
-    if (isDirectMedia) {
-      video.src = url;
-      return;
-    }
-
-    // Chromium 的 canPlayType('application/vnd.apple.mpegurl') 会返回 "maybe"，
-    // 但实际并不支持 HLS 解复用：若据此直接 video.src = m3u8，会报
-    // DEMUXER_ERROR_COULD_NOT_PARSE。所以一律优先用 hls.js（站内自托管），
-    // 只有 hls.js 不支持 / 加载失败时才回退原生 HLS（Safari）。
-    let cancelled = false;
-    const playNative = () => {
-      if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        video.src = url;
-      } else {
-        toast.error('当前浏览器不支持该视频格式');
-      }
+    const report = (force: boolean) => {
+      if (!readyRef.current || !Number.isFinite(video.currentTime)) return;
+      const seconds = Math.floor(video.currentTime);
+      resumeTimeRef.current = video.currentTime;
+      if (seconds === lastReport || (!force && seconds > lastReport && seconds - lastReport < 5)) return;
+      lastReport = seconds;
+      onProgress?.(seconds);
     };
-
-    loadHls()
-      .then((Hls) => {
-        if (cancelled) return;
-        if (!Hls.isSupported()) {
-          playNative();
-          return;
-        }
-        // 加载优化：m3u8 本身就是分段的，这里调的是「起步胆量」和缓冲深度。
-        // 默认 abrEwmaDefaultEstimate=500kbps 太保守，会先下最低画质慢慢爬，
-        // 综艺等高码率片源因此长时间转圈。提到 5Mbps 起步，直接按可用带宽选档。
-        const hls = new Hls({
-          enableWorker: true,
-          lowLatencyMode: false,          // 点播不需要低延迟，稳比快重要
-          abrEwmaDefaultEstimate: 5000000, // 初始带宽估计：5Mbps
-          abrEwmaFastLive: 3,
-          abrEwmaSlowLive: 9,
-          maxBufferLength: 60,           // 目标缓冲 60 秒（默认 30）
-          maxMaxBufferLength: 180,       // 上限 180 秒
-          backBufferLength: 30,          // 只留 30 秒回看缓冲，省内存
-          capLevelToPlayerSize: true,    // 小窗口不加载超高清，避免浪费带宽
-          fragLoadingMaxRetry: 6,        // 分片失败多试几次
-          fragLoadingMaxRetryTimeout: 8000,
-          levelLoadingMaxRetry: 4,
-          manifestLoadingMaxRetry: 3,
-        });
-        hlsRef.current = hls;
-        hls.loadSource(url);
-        hls.attachMedia(video);
-        hls.on(Hls.Events.MANIFEST_PARSED, (_: any, data: any) => {
-          // 流畅模式：直接锁最低档，先播起来再说（综艺等高码率片源尤其有效）
-          if (qualityRef.current === 'low' && data?.levels?.length > 1) {
-            hls.currentLevel = 0;
-          }
-          // 续播：回到切换前的进度（换集时 resumeAt=0）
-          if (resumeAt > 0) {
-            try { video.currentTime = resumeAt; } catch { /* 元数据未就绪时忽略 */ }
-          }
-          video.play().catch(() => {});
-        });
-        hls.on(Hls.Events.ERROR, (_: any, data: any) => {
-          if (!data.fatal) return; // 非致命错误（个别分片超时）hls.js 会自己重试，不打扰用户
-          // 网络类错误先让 hls.js 降级/恢复；恢复不了再提示换线路
-          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-            // 代理模式失败且没回退过 → 直连重试一次
-            if (useProxy && !proxyFallbackRef.current) {
-              proxyFallbackRef.current = true;
-              setUseProxy(false);
-              toast.info('加速线路未接通，已切换到直连');
-              return;
-            }
-            hls.startLoad();
-            toast.warning('网络波动，正在自动重试…');
-          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-            hls.recoverMediaError();
-            toast.warning('播放出现异常，正在自动恢复…');
-          } else {
-            toast.error('视频加载失败，请尝试切换播放线路');
-          }
-        });
-      })
-      .catch(() => {
-        if (!cancelled) playNative();
-      });
-
+    const tick = () => report(false);
+    const flush = () => report(true);
+    video.addEventListener('timeupdate', tick);
+    video.addEventListener('seeked', flush);
+    video.addEventListener('pause', flush);
+    window.addEventListener('pagehide', flush);
+    const stop = startPlayback(video, src, start, {
+      hls: hlsRef,
+      quality: qualityRef,
+      loading: setLoading,
+      error: message => {
+        setPlaying(false);
+        setPlaybackError(message);
+      },
+      reset: seconds => {
+        readyRef.current = false;
+        resumeTimeRef.current = seconds;
+      },
+      ready: () => {
+        readyRef.current = true;
+        setDuration(video.duration);
+        setCurrentTime(video.currentTime);
+        flush();
+      },
+    });
     return () => {
-      cancelled = true;
-      if (stallTimerRef.current) { clearTimeout(stallTimerRef.current); stallTimerRef.current = null; }
-      if (hlsRef.current) {
-        hlsRef.current.destroy();
-        hlsRef.current = null;
-      }
+      readyRef.current = false;
+      video.removeEventListener('timeupdate', tick);
+      video.removeEventListener('seeked', flush);
+      video.removeEventListener('pause', flush);
+      window.removeEventListener('pagehide', flush);
+      stop();
     };
-  }, [src, useProxy]);
+  }, [src, initialTime, retry, onProgress]);
 
   // 画质切换：不重新加载视频，只切 hls 档位 → 进度/缓冲都保住
   useEffect(() => {
@@ -604,15 +494,7 @@ function CustomVideoPlayer({
     const onPlay = () => setPlaying(true);
     const onPause = () => setPlaying(false);
     const onTime = () => {
-      if (!dragging) {
-        setCurrentTime(video.currentTime);
-        resumeTimeRef.current = video.currentTime;
-        // 每 5 秒上报一次，避免写入 localStorage 过于频繁
-        if (onProgress && Math.floor(video.currentTime) - lastReportRef.current >= 5) {
-          lastReportRef.current = Math.floor(video.currentTime);
-          onProgress(video.currentTime);
-        }
-      }
+      if (!dragging && readyRef.current) setCurrentTime(video.currentTime);
     };
     const onDur = () => setDuration(video.duration);
     const onProg = () => {
@@ -624,9 +506,6 @@ function CustomVideoPlayer({
       setVolume(video.volume);
       setMuted(video.muted);
     };
-    const onWait = () => setLoading(true);
-    const onPlaying = () => { setLoading(false); if (stallTimerRef.current) { clearTimeout(stallTimerRef.current); stallTimerRef.current = null; } };
-    const onCanPlay = () => { setLoading(false); if (stallTimerRef.current) { clearTimeout(stallTimerRef.current); stallTimerRef.current = null; } };
     const onEnded = () => {
       if (onNextEpisode) onNextEpisode();
     };
@@ -637,9 +516,6 @@ function CustomVideoPlayer({
     video.addEventListener('durationchange', onDur);
     video.addEventListener('progress', onProg);
     video.addEventListener('volumechange', onVol);
-    video.addEventListener('waiting', onWait);
-    video.addEventListener('playing', onPlaying);
-    video.addEventListener('canplay', onCanPlay);
     video.addEventListener('ended', onEnded);
 
     return () => {
@@ -649,12 +525,9 @@ function CustomVideoPlayer({
       video.removeEventListener('durationchange', onDur);
       video.removeEventListener('progress', onProg);
       video.removeEventListener('volumechange', onVol);
-      video.removeEventListener('waiting', onWait);
-      video.removeEventListener('playing', onPlaying);
-      video.removeEventListener('canplay', onCanPlay);
       video.removeEventListener('ended', onEnded);
     };
-  }, [dragging, onNextEpisode, onProgress]);
+  }, [dragging, onNextEpisode]);
 
   // 全屏状态监听：桌面用 Fullscreen API，iOS Safari 用 webkit 私有事件
   useEffect(() => {
@@ -698,17 +571,26 @@ function CustomVideoPlayer({
 
   useEffect(() => {
     triggerHideTimer();
+    return () => { if (hideControlsTimer.current) clearTimeout(hideControlsTimer.current); };
   }, [triggerHideTimer]);
 
   // 操作函数
   const togglePlay = () => {
     const video = videoRef.current;
     if (!video) return;
-    if (video.paused) video.play();
+    if (playbackError) {
+      retryPosition.current = resumeTimeRef.current;
+      setRetry(value => value + 1);
+      return;
+    }
+    if (video.paused) void video.play().catch(() => {});
     else video.pause();
   };
 
-  useImperativeHandle(apiRef, () => ({ toggle: togglePlay }));
+  useImperativeHandle(apiRef, () => ({
+    toggle: togglePlay,
+    position: () => readyRef.current && videoRef.current ? videoRef.current.currentTime : resumeTimeRef.current,
+  }));
   useEffect(() => {
     onPlayingChange?.(playing);
   }, [playing, onPlayingChange]);
@@ -849,7 +731,15 @@ function CustomVideoPlayer({
       )}
 
       {/* 中间大播放按钮（暂停时显示） */}
-      {!playing && !loading && (
+      {playbackError && (
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/80 text-sm text-white">
+          <p role="alert">{playbackError}</p>
+          <button type="button" className="rounded-full bg-amber-500 px-4 py-2 font-medium text-black" onClick={togglePlay}>
+            重试播放
+          </button>
+        </div>
+      )}
+      {!playing && !loading && !playbackError && (
         <button
           onClick={togglePlay}
           className="movie-player-bigplay absolute inset-0 flex items-center justify-center"
@@ -1048,12 +938,18 @@ const MOVIE_RELEASES: Release[] = [
 ];
 
 export default function MoviePage() {
+  // 挂载后才读取本地偏好。同一地址再次保存时也允许重新加载。
+  const [collector, setCollector] = useState<{ url: string } | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [categoryState, setCategoryState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [retryCategories, setRetryCategories] = useState(0);
   const [activeCategory, setActiveCategory] = useState<number>(0);
   const [movies, setMovies] = useState<VodItem[]>([]);
   const [page, setPage] = useState(1);
   const [pageCount, setPageCount] = useState(1);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [listError, setListError] = useState('');
+  const [retryList, setRetryList] = useState(0);
   const [searchKeyword, setSearchKeyword] = useState('');
   const [searchInput, setSearchInput] = useState('');
   // 影片筛选（对当前页数据前端处理）
@@ -1064,6 +960,7 @@ export default function MoviePage() {
   // 播放弹窗
   const [detail, setDetail] = useState<VodDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const detailRequest = useRef<AbortController | null>(null);
   const [currentEpisode, setCurrentEpisode] = useState(0);
   const [currentLineId, setCurrentLineId] = useState<string>(PLAY_LINES[0].id); // 当前播放线路
 
@@ -1088,7 +985,8 @@ export default function MoviePage() {
   const [showUpdateLog, setShowUpdateLog] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [history, setHistory] = useState<WatchHistory[]>([]);
-  const historyTargetRef = useRef<{ vodId: number; epIndex: number; seconds: number } | null>(null);
+  const lineRequest = useRef<AbortController | null>(null);
+  const positionRef = useRef<PlaybackPosition | undefined>(undefined);
   const [initialPlayTime, setInitialPlayTime] = useState(0);
 
   // 免责声明弹窗（每个会话首次进入显示一次）
@@ -1124,154 +1022,206 @@ export default function MoviePage() {
     });
   };
 
+  const playLines = useMemo(() => {
+    const url = detail?.collectorUrl;
+    if (!url || PLAY_LINES.some(line => line.collectorUrl === url)) return PLAY_LINES;
+    const custom: PlayLine = { id: 'custom', name: '自定义采集站', type: 'hls', collectorUrl: url };
+    return [custom, ...PLAY_LINES];
+  }, [detail?.collectorUrl]);
+
   const measureLines = useCallback(async (force = false) => {
-    if (!force && latencyCache && Date.now() - latencyCache.at < LATENCY_TTL) {
+    if (!force && playLines === PLAY_LINES && latencyCache && Date.now() - latencyCache.at < LATENCY_TTL) {
       setLineLatency(latencyCache.data);
       return;
     }
     setLatencyLoading(true);
-    const pairs = await mapWithConcurrency(PLAY_LINES, 3, pingLine);
+    const pairs = await mapWithConcurrency(playLines, 3, pingLine);
     const data = Object.fromEntries(pairs) as Record<string, LineLatency>;
-    latencyCache = { at: Date.now(), data };
+    if (playLines === PLAY_LINES) latencyCache = { at: Date.now(), data };
     setLineLatency(data);
     setLatencyLoading(false);
-  }, []);
+  }, [playLines]);
 
   // 切换线路时重测「当前源」，保证显示的是刚切过去那条线路的实时延迟
   const measureOne = useCallback(async (lineId: string) => {
-    const line = PLAY_LINES.find((l) => l.id === lineId);
+    const line = playLines.find((l) => l.id === lineId);
     if (!line) return;
     const [id, result] = await pingLine(line);
     setLineLatency((prev) => {
       const next = { ...prev, [id]: result };
-      latencyCache = { at: Date.now(), data: next };
+      if (playLines === PLAY_LINES) latencyCache = { at: Date.now(), data: next };
+      return next;
+    });
+  }, [playLines]);
+
+  // ============ 数据请求 ============
+  useEffect(() => {
+    setCollector({ url: getCollectorUrl() });
+    return () => {
+      detailRequest.current?.abort();
+      lineRequest.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!collector) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const loadCategories = async () => {
+      setCategoryState('loading');
+      try {
+        const data = await requestCatalog<{ class: Category[] }>({ collector: collector.url, ac: 'list' }, signal);
+        if (signal.aborted) return;
+        if (!Array.isArray(data.class)) throw new Error('未返回分类');
+        setCategories(data.class.filter(c => typeof c?.type_name === 'string' && c.type_name && !isBlocked(c.type_name)));
+        setCategoryState('ready');
+      } catch {
+        if (!signal.aborted) setCategoryState('error');
+      }
+    };
+    void loadCategories();
+    return () => controller.abort();
+  }, [collector, retryCategories]);
+
+  // 切换采集站、分类或关键词时都从第一页开始，清理旧请求避免慢响应覆盖新结果。
+  useEffect(() => {
+    if (!collector) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const append = phoneRef.current && page > 1;
+    const loadMovies = async () => {
+      setLoadingMore(append);
+      setLoading(!append);
+      setListError('');
+      try {
+        const params: Record<string, string> = { collector: collector.url, ac: 'detail', pg: String(page) };
+        if (searchKeyword) params.wd = searchKeyword;
+        else if (activeCategory > 0) params.t = String(activeCategory);
+
+        const data = await requestCatalog<{ list: VodItem[]; pagecount?: number }>(params, signal);
+        if (signal.aborted) return;
+        if (!Array.isArray(data.list)) throw new Error('采集站未返回有效的影片列表');
+        const cleanMovies = data.list.filter(
+          v => v?.vod_id != null && typeof v.vod_name === 'string' && v.vod_name.trim() &&
+            !isBlocked(String(v.vod_class ?? '')) && !isBlocked(v.vod_name),
+        );
+        setMovies((prev) => {
+          if (!append) return cleanMovies;
+          const seen = new Set(prev.map((v) => v.vod_id));
+          return [...prev, ...cleanMovies.filter((v) => !seen.has(v.vod_id))];
+        });
+        setPageCount(Number(data.pagecount) || 1);
+        if (page === 1 && activeCategory === 0 && !searchKeyword) {
+          setHotKeywords(cleanMovies.slice(0, 10).map((v) => cleanTitle(v.vod_name)));
+        }
+      } catch (err) {
+        if (signal.aborted) return;
+        setListError(err instanceof Error && !(err instanceof TypeError) ? err.message : '获取影片失败，请检查网络');
+        if (!append) setMovies([]);
+      } finally {
+        if (!signal.aborted) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
+      }
+    };
+    void loadMovies();
+    return () => controller.abort();
+  }, [collector, page, activeCategory, searchKeyword, retryList]);
+
+  const saveHistory = useCallback((patch: HistoryPatch) => {
+    setHistory((prev) => {
+      const next = updateHistory(prev, patch);
+      writeHistory(next);
       return next;
     });
   }, []);
 
-  // ============ 数据请求 ============
-  const fetchCategories = useCallback(async () => {
+  // 在集数匹配前不挂载播放器，避免先播放第一集或把旧进度写进新的一集。
+  const loadLine = useCallback(async (
+    film: VodDetail, id: string, cached: Episode[] | undefined, target?: PlaybackPosition,
+  ) => {
+    lineRequest.current?.abort();
+    const controller = new AbortController();
+    lineRequest.current = controller;
+    const { signal } = controller;
+    setCurrentLineId(id);
+    setCurrentEpisode(-1);
+    setLineError('');
+    setLineLoading(!cached);
+    positionRef.current = target;
     try {
-      const res = await fetch(`/api/movie?collector=${encodeURIComponent(getCollectorUrl())}&ac=list`);
-      const data = await res.json();
-      if (data.class && Array.isArray(data.class)) {
-        // 只做违法内容过滤；隐藏分类（密码入口）已整体下线，合法分类直接展示
-        const normal: Category[] = data.class.filter((c: Category) => !isBlocked(c.type_name));
-        setCategories(normal);
-        // 全部采集站统一默认「首页推荐」（activeCategory=0），不再自动跳到电影分类
-        setActiveCategory(0);
+      let episodes = cached;
+      if (!episodes) {
+        const line = PLAY_LINES.find(item => item.id === id);
+        if (!line) throw new Error('找不到这条线路');
+        const fetched = await fetchLineEpisodes(film, line.collectorUrl, signal);
+        if (signal.aborted) return;
+        if (fetched.length) setLineEpisodes(prev => ({ ...prev, [id]: fetched }));
+        episodes = fetched;
       }
-    } catch (err) {
-      console.error('获取分类失败:', err);
-      toast.error('获取分类失败，请检查采集站地址');
-    }
-  }, []);
-
-  /** 上一次拉的是哪一份清单（分类 + 关键词）。手机上同一份清单往后翻页是接着往后加，换了清单就从头来 */
-  const listKeyRef = useRef('');
-  const fetchMovies = useCallback(async () => {
-    const listKey = `${activeCategory}|${searchKeyword}`;
-    const append = phoneRef.current && page > 1 && listKeyRef.current === listKey;
-    listKeyRef.current = listKey;
-    if (append) setLoadingMore(true);
-    else setLoading(true);
-    try {
-      const params = new URLSearchParams();
-      params.set('collector', getCollectorUrl());
-      params.set('ac', 'detail');
-      params.set('pg', String(page));
-      if (searchKeyword) {
-        params.set('wd', searchKeyword);
-      } else if (activeCategory > 0) {
-        params.set('t', String(activeCategory));
+      if (!episodes.length) throw new Error('这条线路没有可播放的剧集');
+      const index = episodeIndex(episodes, target);
+      if (index < 0) {
+        setLineError('这条线路缺少原来的剧集，请手动选集或切换线路');
+        return;
       }
-
-      const res = await fetch(`/api/movie?${params.toString()}`);
-      const data = await res.json();
-
-      if (data.list && Array.isArray(data.list)) {
-        // 只过滤明确违法的内容；隐藏内容已下线，不再按解锁状态做区分
-        const cleanMovies: VodItem[] = data.list.filter(
-          (v: VodItem) => !isBlocked(v.vod_class ?? '') && !isBlocked(v.vod_name),
-        );
-        setMovies((prev) => {
-          if (!append) return cleanMovies;
-          // 同一部在两页里都出现的话只留前一个
-          const seen = new Set(prev.map((v) => v.vod_id));
-          return [...prev, ...cleanMovies.filter((v) => !seen.has(v.vod_id))];
-        });
-        setPageCount(data.pagecount || 1);
-        // 手机搜索页上的「正在热更」：首页推荐最前面的几部
-        if (page === 1 && activeCategory === 0 && !searchKeyword) {
-          setHotKeywords(cleanMovies.slice(0, 10).map((v) => cleanTitle(v.vod_name)));
-        }
-      } else {
-        if (!append) setMovies([]);
-        setPageCount(1);
-      }
-    } catch (err) {
-      console.error('获取影片失败:', err);
-      toast.error('获取影片失败');
-      if (!append) setMovies([]);
+      setCurrentEpisode(index);
+      setInitialPlayTime(target?.seconds ?? 0);
+    } catch (error) {
+      if (!signal.aborted) setLineError(error instanceof Error && !(error instanceof TypeError)
+        ? error.message : '获取线路失败，请重试或换一条线路');
     } finally {
-      setLoading(false);
-      setLoadingMore(false);
+      if (!signal.aborted) setLineLoading(false);
     }
-  }, [page, activeCategory, searchKeyword]);
-
-  /** 写入/更新本地历史（最深 50 条） */
-  const saveHistory = useCallback((patch: Partial<WatchHistory> & { vodId: number; name: string }) => {
-    setHistory((prev) => {
-      const list = [...prev];
-      const idx = list.findIndex((h) => h.vodId === patch.vodId);
-      const base: WatchHistory = idx >= 0 ? list[idx] : {
-        vodId: patch.vodId, name: patch.name, pic: '', epIndex: 0, epName: '', seconds: 0, updatedAt: 0,
-      };
-      const next: WatchHistory = { ...base, ...patch, updatedAt: Date.now() };
-      if (idx >= 0) list[idx] = next; else list.unshift(next);
-      const trimmed = list.slice(0, 50);
-      writeHistory(trimmed);
-      return trimmed;
-    });
   }, []);
 
-  const fetchDetail = useCallback(async (vodId: number) => {
+  const fetchDetail = useCallback(async (vodId: number, resume?: WatchHistory) => {
+    if (!collector) return;
+    detailRequest.current?.abort();
+    const controller = new AbortController();
+    const { signal } = controller;
+    detailRequest.current = controller;
+    const collectorUrl = resume?.collectorUrl || collector.url;
+    const source = PLAY_LINES.find((line) => line.collectorUrl === collectorUrl);
+    const previous = PLAY_LINES.find((line) => line.id === resume?.lineId);
+    lineRequest.current?.abort();
+    positionRef.current = undefined;
     setDetailLoading(true);
     setDetail(null);
     setDetailOpen(true);
     setCurrentEpisode(0);
     setInitialPlayTime(0);
-    setCurrentLineId(PLAY_LINES[0].id);
-    // 清空 collector 线路缓存（新影片需要重新搜）
+    setCurrentLineId(previous?.id ?? source?.id ?? 'custom');
     setLineEpisodes({});
     setLineError('');
     setLineLoading(false);
     try {
-      const params = new URLSearchParams();
-      params.set('collector', getCollectorUrl());
-      params.set('ac', 'detail');
-      params.set('ids', String(vodId));
-      const res = await fetch(`/api/movie?${params.toString()}`);
-      const data = await res.json();
-      if (data.list && data.list.length > 0) {
-        const item = data.list[0];
-        setDetail(item);
-        saveHistory({ vodId: item.vod_id, name: item.vod_name, pic: item.vod_pic || '' });
-      } else {
-        toast.error('未找到影片详情');
+      const data = await requestCatalog<{ list: VodDetail[] }>(
+        { collector: collectorUrl, ac: 'detail', ids: String(vodId) }, signal,
+      );
+      if (signal.aborted) return;
+      const item = data.list?.find((v) => String(v?.vod_id) === String(vodId));
+      if (typeof item?.vod_name !== 'string' || !item.vod_name || (resume && resume.name !== item.vod_name)) {
+        toast.error(resume ? '当前采集站找不到历史影片，请按片名重新搜索' : '未找到影片详情');
+        return;
       }
+      const film = { ...item, collectorUrl };
+      const sourceId = source?.id ?? 'custom';
+      const lineId = previous?.id ?? sourceId;
+      const episodes = parseEpisodes(film);
+      setDetail(film);
+      setLineEpisodes({ [sourceId]: episodes });
+      void loadLine(film, lineId, lineId === sourceId ? episodes : undefined, resume);
+      saveHistory({ collectorUrl, vodId: item.vod_id, name: item.vod_name, pic: item.vod_pic || '' });
     } catch (err) {
-      console.error('获取详情失败:', err);
-      toast.error('获取详情失败');
+      if (!signal.aborted) toast.error(err instanceof Error && !(err instanceof TypeError) ? err.message : '获取详情失败');
     } finally {
-      setDetailLoading(false);
+      if (!signal.aborted) setDetailLoading(false);
     }
-  }, [saveHistory]);
+  }, [collector, loadLine, saveHistory]);
 
   // ============ 初始化 ============
-  useEffect(() => {
-    fetchCategories();
-  }, [fetchCategories]);
 
   /** 弹窗打开时锁住页面滚动，避免内层滚到底后带动外部（滚动穿透）。
    *  手机上缩成迷你播放条的时候不算打开：还要接着逛 */
@@ -1334,17 +1284,16 @@ export default function MoviePage() {
   // 每次打开影片弹窗，自动测一遍全部播放线路的延迟（5 分钟内有缓存则直接复用）
   useEffect(() => {
     if (detail) void measureLines();
-  }, [detail?.vod_id, measureLines]);
+  }, [detail, measureLines]);
 
   // 进入影视站弹出免责声明：同意过一次就记住（localStorage），不再每次弹
   useEffect(() => {
     const KEY = 'movie_disclaimer_agreed';
     if (typeof window === 'undefined') return;
-    if (!localStorage.getItem(KEY)) {
-      setShowDisclaimer(true);
-      setReadToEnd(false);
-      setAgreed(false);
-    }
+    try { if (localStorage.getItem(KEY)) return; } catch { /* 隐私模式下本次确认 */ }
+    setShowDisclaimer(true);
+    setReadToEnd(false);
+    setAgreed(false);
   }, []);
 
   // 手机上提醒条放在底坞上方；迷你播放条出来的时候再往上挪；播放页整屏盖住了底坞，提醒条直接贴在底下。
@@ -1371,107 +1320,10 @@ export default function MoviePage() {
     return () => window.clearTimeout(timer);
   }, [phone, showDisclaimer]);
 
-  useEffect(() => {
-    fetchMovies();
-  }, [fetchMovies]);
-
-  // ============ 派生数据：解析播放源 ============
-  // 采集站返回的 vod_play_from / vod_play_url 按 $$$ 分隔多个源。
-  // removed：量子/LZM3U8 专属线路已下线，这里只取第一个有内容的源作为兜底。
-  const parseEpisodes = (d: any): Episode[] => {
-    if (!d) return [];
-    const playUrlArr: string[] = String(d.vod_play_url || '').split('$$$');
-    const validIdx = playUrlArr.findIndex((u) => u && u.includes('$'));
-    if (validIdx === -1 || !playUrlArr[validIdx]) return [];
-    return playUrlArr[validIdx].split('#').map((item) => {
-      const [name, url] = item.split('$');
-      return { name: name || '', url: url || '' };
-    });
-  };
-
-  const rawEpisodes: Episode[] = parseEpisodes(detail);
-
-  // 当前线路
-  const currentLine = PLAY_LINES.find((l) => l.id === currentLineId) || PLAY_LINES[0];
-
-  // collector 线路用各自采集站搜出的集数，hls/iframe 线路用当前采集站的 rawEpisodes
-  const currentEpisodes: Episode[] =
-    currentLine.type === 'collector' ? lineEpisodes[currentLine.id] || [] : rawEpisodes;
+  const currentLine = playLines.find(line => line.id === currentLineId) ?? playLines[0];
+  const currentEpisodes = lineEpisodes[currentLineId] ?? [];
   const currentEp = currentEpisodes[currentEpisode];
-
-  // 当前播放地址：hls 与 collector 线路都是直接播 m3u8
   const currentPlayUrl = currentEp?.url || '';
-
-  // collector 线路：切到该线路时，用影片名去对应采集站现搜，取 m3u8 播放地址
-  useEffect(() => {
-    if (currentLine.type !== 'collector' || !detail) {
-      setLineError('');
-      return;
-    }
-    // 已缓存则不重复请求
-    if (lineEpisodes[currentLine.id]) {
-      setLineError('');
-      return;
-    }
-    let cancelled = false;
-    const load = async () => {
-      setLineLoading(true);
-      setLineError('');
-      try {
-        // 第一步：用影片名搜索，拿到 vod_id
-        const searchParams = new URLSearchParams();
-        searchParams.set('collector', currentLine.collectorUrl!);
-        searchParams.set('wd', detail.vod_name);
-        const searchRes = await fetch(`/api/movie?${searchParams.toString()}`);
-        const searchData = await searchRes.json();
-        if (cancelled) return;
-        const searchList = searchData.list || [];
-        if (searchList.length === 0) {
-          setLineEpisodes((prev) => ({ ...prev, [currentLine.id]: [] }));
-          setLineError('该采集站未找到此影片');
-          return;
-        }
-        const vodId = searchList[0].vod_id;
-        // 第二步：用 vod_id 查详情，拿到播放地址（wd 搜索不返回 vod_play_url，必须 ac=detail）
-        const detailParams = new URLSearchParams();
-        detailParams.set('collector', currentLine.collectorUrl!);
-        detailParams.set('ac', 'detail');
-        detailParams.set('ids', String(vodId));
-        const detailRes = await fetch(`/api/movie?${detailParams.toString()}`);
-        const detailData = await detailRes.json();
-        if (cancelled) return;
-        const detailList = detailData.list || [];
-        if (detailList.length === 0) {
-          setLineEpisodes((prev) => ({ ...prev, [currentLine.id]: [] }));
-          setLineError('该站有影片但无可播放源');
-          return;
-        }
-        const eps = parseEpisodes(detailList[0]);
-        setLineEpisodes((prev) => ({ ...prev, [currentLine.id]: eps }));
-        // 从历史进入：自动跳到当时看到的那一集
-        const target = historyTargetRef.current;
-        if (target && target.vodId === detail.vod_id && target.epIndex < eps.length) {
-          setCurrentEpisode(target.epIndex);
-          setInitialPlayTime(target.seconds);
-          historyTargetRef.current = null;
-        }
-        if (eps.length === 0) setLineError('该站有影片但无可播放源');
-      } catch (err) {
-        if (!cancelled) setLineError('该采集站请求失败');
-      } finally {
-        if (!cancelled) setLineLoading(false);
-      }
-    };
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [currentLine.id, currentLine.type, detail]);
-
-  // 切线路时重置集数到第0集（不同线路集数划分不同）
-  useEffect(() => {
-    setCurrentEpisode(0);
-  }, [currentLineId]);
 
   // ============ 交互 ============
   const handleSearch = (e: React.FormEvent) => {
@@ -1483,6 +1335,7 @@ export default function MoviePage() {
   const runSearch = (keyword: string) => {
     const word = keyword.trim();
     if (!word && phoneRef.current) return;
+    if (listError && word === searchKeyword && page === 1) setRetryList((v) => v + 1);
     setSearchInput(word);
     setSearchKeyword(word);
     setActiveCategory(0);
@@ -1521,6 +1374,10 @@ export default function MoviePage() {
 
   /** 真的关掉：视频卸载，播放相关的东西都归位 */
   const handleStopDetail = () => {
+    detailRequest.current?.abort();
+    lineRequest.current?.abort();
+    positionRef.current = undefined;
+    setDetailLoading(false);
     setDetail(null);
     setCurrentEpisode(0);
     setInitialPlayTime(0);
@@ -1532,32 +1389,33 @@ export default function MoviePage() {
   };
 
   const handleSwitchLine = (lineId: string) => {
-    setCurrentLineId(lineId);
-    setInitialPlayTime(0);
     setSheet('none');
-    // 切过去之后立刻重测这条线路，当前源延迟总是新鲜的
+    if (!detail || (lineId === currentLineId && !lineError)) return;
+    const target = currentEp ? {
+      epIndex: currentEpisode,
+      epName: currentEp.name,
+      seconds: playerApiRef.current?.position() ?? initialPlayTime,
+      single: currentEpisodes.length === 1,
+    } : positionRef.current;
+    void loadLine(detail, lineId, lineEpisodes[lineId], target);
     void measureOne(lineId);
-    toast.success(`已切换到 ${PLAY_LINES.find((l) => l.id === lineId)?.name}`);
   };
 
   const handleEpisodeClick = (idx: number) => {
+    setSheet('none');
+    if (idx === currentEpisode || !currentEpisodes[idx]) return;
+    positionRef.current = undefined;
+    setLineError('');
     setCurrentEpisode(idx);
     setInitialPlayTime(0);
-    setSheet('none');
   };
 
-  const handlePrevEpisode = () => {
-    if (currentEpisode > 0) {
-      setCurrentEpisode(currentEpisode - 1);
-      setInitialPlayTime(0);
-    }
-  };
+  const handlePrevEpisode = () => handleEpisodeClick(currentEpisode - 1);
+  const handleNextEpisode = () => handleEpisodeClick(currentEpisode + 1);
 
-  const handleNextEpisode = () => {
-    if (currentEpisode < currentEpisodes.length - 1) {
-      setCurrentEpisode(currentEpisode + 1);
-      setInitialPlayTime(0);
-    }
+  const openCollectorSettings = () => {
+    setCollectorInput(collector?.url ?? DEFAULT_COLLECTOR);
+    setShowSettings(true);
   };
 
   const handleSaveCollector = () => {
@@ -1566,19 +1424,25 @@ export default function MoviePage() {
       toast.error('请输入采集站地址');
       return;
     }
+    try {
+      const parsed = new URL(url);
+      if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error();
+    } catch {
+      toast.error('请输入有效的 HTTP 或 HTTPS 采集站地址');
+      return;
+    }
     setCollectorUrl(url);
+    setCollector({ url });
     setShowSettings(false);
     toast.success('采集站已更新，正在刷新数据');
     setCategories([]);
     setMovies([]);
+    setHotKeywords([]);
+    setPageCount(1);
     setPage(1);
     setSearchKeyword('');
     setSearchInput('');
     setActiveCategory(0);
-    setTimeout(() => {
-      fetchCategories();
-      fetchMovies();
-    }, 300);
   };
 
   // 筛选 + 排序：对当前页数据生效，不改变分页请求
@@ -1612,7 +1476,7 @@ export default function MoviePage() {
     if (phoneRef.current) selectPhoneTab('search');
     else document.querySelector<HTMLInputElement>('input[placeholder="搜索电影、电视剧..."]')?.focus();
   };
-  const currentPreset = COLLECTOR_PRESETS.find((p) => p.url === getCollectorUrl());
+  const currentPreset = COLLECTOR_PRESETS.find((p) => p.url === collector?.url);
   const currentLatency = lineLatency[currentLineId];
 
   /** 手机上点底坞的页签 */
@@ -1633,18 +1497,27 @@ export default function MoviePage() {
 
   /** 从观看历史接着看 */
   const playFromHistory = (h: WatchHistory) => {
-    historyTargetRef.current = { vodId: h.vodId, epIndex: h.epIndex, seconds: h.seconds };
-    void fetchDetail(h.vodId);
+    void fetchDetail(h.vodId, h);
+    setShowHistory(false);
   };
 
   /** 播放进度写进本地观看历史 */
-  const reportProgress = (seconds: number) => {
-    if (detail) saveHistory({
+  const reportProgress = useCallback((seconds: number) => {
+    if (detail && currentEp) saveHistory({
+      collectorUrl: detail.collectorUrl, lineId: currentLineId,
       vodId: detail.vod_id, name: detail.vod_name, pic: detail.vod_pic || '',
-      epIndex: currentEpisode, epName: currentEpisodes[currentEpisode]?.name || '',
-      seconds,
+      epIndex: currentEpisode, epName: currentEp.name, seconds,
     });
-  };
+  }, [detail, currentLineId, currentEpisode, currentEp, saveHistory]);
+
+  const categoryNotice = categoryState === 'loading' ? (
+    <span role="status" className="text-sm text-white/60 whitespace-nowrap">分类加载中…</span>
+  ) : categoryState === 'error' ? (
+    <button type="button" className="text-sm text-amber-300 whitespace-nowrap"
+      onClick={() => setRetryCategories(value => value + 1)}>
+      分类加载失败，重新加载分类
+    </button>
+  ) : null;
 
   /** 迷你播放条上那一行小字：第几集 · 哪条线路 · 放着还是停了 */
   const miniSub = [currentEpisodes[currentEpisode]?.name, currentLine.name, miniPlaying ? '' : '已暂停'].filter(Boolean).join(' · ');
@@ -1662,13 +1535,30 @@ export default function MoviePage() {
           <div className="movie-empty-icon mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl">
             <i className={`fa-solid ${searchKeyword ? 'fa-magnifying-glass' : activeCategory > 0 ? 'fa-folder-open' : 'fa-satellite-dish'} text-xl`} />
           </div>
-          {searchKeyword ? (
+          {listError ? (
+            <>
+              <p className="text-base font-semibold text-slate-200" role="alert">{listError}</p>
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
+                <button onClick={() => setRetryList((v) => v + 1)} className="movie-empty-cta rounded-lg px-4 py-2 text-sm">
+                  重新加载
+                </button>
+                <button onClick={openCollectorSettings} className="movie-empty-ghost rounded-lg px-4 py-2 text-sm">
+                  换个采集站
+                </button>
+              </div>
+            </>
+          ) : movies.length > 0 ? (
+            <>
+              <p className="text-base font-semibold text-slate-200">当前页没有符合筛选条件的影片</p>
+              <button onClick={resetFilter} className="movie-empty-cta mt-5 rounded-lg px-4 py-2 text-sm">重置筛选</button>
+            </>
+          ) : searchKeyword ? (
             <>
               <p className="text-base font-semibold text-slate-200">没有搜到「{searchKeyword}」</p>
               <p className="mt-2 text-xs leading-relaxed text-slate-400">
                 这个采集站可能没有这部影片，换个关键词，或到设置里换一个采集站再搜。
               </p>
-              <button onClick={() => { setSearchKeyword(''); setSearchInput(''); }} className="movie-empty-cta mt-5 rounded-lg px-4 py-2 text-sm">
+              <button onClick={() => pickCategory(0)} className="movie-empty-cta mt-5 rounded-lg px-4 py-2 text-sm">
                 清除搜索，回到首页推荐
               </button>
             </>
@@ -1680,7 +1570,7 @@ export default function MoviePage() {
                 同一个站的其他分类或搜索通常还有片——试试切换分类，或直接搜索片名。
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
-                <button onClick={() => setActiveCategory(0)} className="movie-empty-cta rounded-lg px-4 py-2 text-sm">
+                <button onClick={() => handleCategoryClick(0)} className="movie-empty-cta rounded-lg px-4 py-2 text-sm">
                   回到首页推荐
                 </button>
                 <button onClick={focusSearchInput} className="movie-empty-ghost rounded-lg px-4 py-2 text-sm">
@@ -1694,7 +1584,7 @@ export default function MoviePage() {
               <p className="mt-2 text-xs leading-relaxed text-slate-400">
                 可能是站点临时维护或接口受限，并不代表本站不可用。可以先在设置里看每个节点的实时延迟，挑一个能用的站。
               </p>
-              <button onClick={() => setShowSettings(true)} className="movie-empty-cta mt-5 rounded-lg px-4 py-2 text-sm">
+              <button onClick={openCollectorSettings} className="movie-empty-cta mt-5 rounded-lg px-4 py-2 text-sm">
                 打开设置，换个采集站
               </button>
             </>
@@ -1752,7 +1642,11 @@ export default function MoviePage() {
               </motion.div>
             ))}
           </div>
-          {phone ? (
+          {listError ? (
+            <button type="button" className="mv-loadmore" onClick={() => setRetryList((v) => v + 1)}>
+              {listError}，重试第 {page} 页
+            </button>
+          ) : phone ? (
             pageCount > 1 && page < pageCount ? (
               <button type="button" className="mv-loadmore" disabled={loadingMore} onClick={() => setPage(page + 1)}>
                 {loadingMore ? (
@@ -1828,6 +1722,7 @@ export default function MoviePage() {
                   >
                     首页推荐
                   </button>
+                  {categoryNotice}
                   {categories.map((cat) => (
                     <button
                       key={cat.type_id}
@@ -1894,16 +1789,12 @@ export default function MoviePage() {
                   ))}
                 </div>
                 {categories.length === 0 ? (
-                  <p className="mv-hint">
-                    分类没加载出来，可能是这个采集站暂时连不上。
-                    <button
-                      type="button"
-                      className="mv-linkbtn"
-                      onClick={() => { setCollectorInput(getCollectorUrl()); setShowSettings(true); }}
-                    >
-                      换个采集站
-                    </button>
-                  </p>
+                  <div className="mv-hint">
+                    {categoryNotice || '这个采集站暂未提供分类。'}
+                    {categoryState !== 'loading' && (
+                      <button type="button" className="mv-linkbtn" onClick={openCollectorSettings}>换个采集站</button>
+                    )}
+                  </div>
                 ) : null}
               </section>
             ) : null}
@@ -2010,14 +1901,14 @@ export default function MoviePage() {
                     <div className="mv-hislist">
                       <div className="space-y-2 pb-4">
                         {history.map((h) => (
-                          <div key={h.vodId} className="his-row flex items-center gap-3 rounded-xl px-3 py-2.5">
+                          <div key={historyKey(h)} className="his-row flex items-center gap-3 rounded-xl px-3 py-2.5">
                             {h.pic ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src={h.pic} alt="" className="h-14 w-10 flex-shrink-0 rounded-md object-cover" />
                             ) : (
                               <div className="flex h-14 w-10 flex-shrink-0 items-center justify-center rounded-md bg-white/5"><i className="fa-solid fa-film text-slate-600" /></div>
                             )}
-                            <button className="min-w-0 flex-1 text-left" onClick={() => { historyTargetRef.current = { vodId: h.vodId, epIndex: h.epIndex, seconds: h.seconds }; fetchDetail(h.vodId); setShowHistory(false); }}>
+                            <button className="min-w-0 flex-1 text-left" onClick={() => playFromHistory(h)}>
                               <p className="truncate text-sm font-medium text-slate-100">{h.name}</p>
                               <p className="mt-1 text-[11px] text-slate-400">
                                 {h.epName ? `看到 ${h.epName}` : '尚未选择剧集'} · 播放到 {fmtSeconds(h.seconds)}
@@ -2026,7 +1917,7 @@ export default function MoviePage() {
                             </button>
                             <button
                               onClick={() => {
-                                const next = history.filter((x) => x.vodId !== h.vodId);
+                                const next = history.filter((x) => historyKey(x) !== historyKey(h));
                                 setHistory(next); writeHistory(next);
                               }}
                               className="his-del flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg"
@@ -2056,7 +1947,7 @@ export default function MoviePage() {
                   <button
                     type="button"
                     className="mv-setrow"
-                    onClick={() => { setCollectorInput(getCollectorUrl()); setShowSettings(true); }}
+                    onClick={openCollectorSettings}
                   >
                     <span className="mv-seticon"><i className="fa-solid fa-satellite-dish" aria-hidden="true" /></span>
                     <span className="mv-setlabel">
@@ -2169,10 +2060,7 @@ export default function MoviePage() {
                   <i className="fa-solid fa-clock-rotate-left text-white/80 group-hover:text-white"></i>
                 </button>
                 <button
-                  onClick={() => {
-                    setCollectorInput(getCollectorUrl());
-                    setShowSettings(true);
-                  }}
+                  onClick={openCollectorSettings}
                   className="movie-icon-btn w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center transition-all group"
                   aria-label="设置"
                   title="采集站设置"
@@ -2192,6 +2080,7 @@ export default function MoviePage() {
               >
                 首页推荐
               </button>
+              {categoryNotice}
               {categories.map((cat) => (
                 <button
                   key={cat.type_id}
@@ -2305,16 +2194,11 @@ export default function MoviePage() {
                   {currentPlayUrl ? (
                     <CustomVideoPlayer
                       src={currentPlayUrl}
+                      apiRef={playerApiRef}
                       onPrevEpisode={currentEpisode > 0 ? handlePrevEpisode : undefined}
                       onNextEpisode={currentEpisode < currentEpisodes.length - 1 ? handleNextEpisode : undefined}
                       initialTime={initialPlayTime}
-                      onProgress={(seconds) => {
-                        if (detail) saveHistory({
-                          vodId: detail.vod_id, name: detail.vod_name, pic: detail.vod_pic || '',
-                          epIndex: currentEpisode, epName: currentEpisodes[currentEpisode]?.name || '',
-                          seconds,
-                        });
-                      }}
+                      onProgress={reportProgress}
                     />
                   ) : lineLoading ? (
                     <div className="bg-black aspect-video flex items-center justify-center px-6">
@@ -2367,7 +2251,7 @@ export default function MoviePage() {
                         </button>
                       </div>
                       <div className="movie-line-grid flex flex-wrap gap-2">
-                        {PLAY_LINES.map((line) => {
+                        {playLines.map((line) => {
                           const lat = lineLatency[line.id];
                           return (
                             <button
@@ -2747,14 +2631,14 @@ export default function MoviePage() {
                   ) : (
                     <div className="space-y-2 pb-4">
                       {history.map((h) => (
-                        <div key={h.vodId} className="his-row flex items-center gap-3 rounded-xl px-3 py-2.5">
+                        <div key={historyKey(h)} className="his-row flex items-center gap-3 rounded-xl px-3 py-2.5">
                           {h.pic ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={h.pic} alt="" className="h-14 w-10 flex-shrink-0 rounded-md object-cover" />
                           ) : (
                             <div className="flex h-14 w-10 flex-shrink-0 items-center justify-center rounded-md bg-white/5"><i className="fa-solid fa-film text-slate-600" /></div>
                           )}
-                          <button className="min-w-0 flex-1 text-left" onClick={() => { historyTargetRef.current = { vodId: h.vodId, epIndex: h.epIndex, seconds: h.seconds }; fetchDetail(h.vodId); setShowHistory(false); }}>
+                          <button className="min-w-0 flex-1 text-left" onClick={() => playFromHistory(h)}>
                             <p className="truncate text-sm font-medium text-slate-100">{h.name}</p>
                             <p className="mt-1 text-[11px] text-slate-400">
                               {h.epName ? `看到 ${h.epName}` : '尚未选择剧集'} · 播放到 {fmtSeconds(h.seconds)}
@@ -2763,7 +2647,7 @@ export default function MoviePage() {
                           </button>
                           <button
                             onClick={() => {
-                              const next = history.filter((x) => x.vodId !== h.vodId);
+                              const next = history.filter((x) => historyKey(x) !== historyKey(h));
                               setHistory(next); writeHistory(next);
                             }}
                             className="his-del flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg"
@@ -3256,7 +3140,7 @@ export default function MoviePage() {
                 <button
                   disabled={!readToEnd || !agreed}
                   onClick={() => {
-                    localStorage.setItem('movie_disclaimer_agreed', '1');
+                    try { localStorage.setItem('movie_disclaimer_agreed', '1'); } catch { /* 仅本页生效 */ }
                     setShowDisclaimer(false);
                   }}
                   className="ds-accept"
@@ -3328,7 +3212,7 @@ export default function MoviePage() {
             }
           >
             <div className="movie-line-grid mv-linesheet-grid flex flex-wrap gap-2">
-              {PLAY_LINES.map((line) => {
+              {playLines.map((line) => {
                 const lat = lineLatency[line.id];
                 return (
                   <button

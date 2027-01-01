@@ -1,132 +1,249 @@
-import { NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
 
-/**
- * 视频流代理：浏览器直连第三方片源 CDN 常遇到防盗链(Referer)、跨域限速、连接复用差。
- * 由服务端带上正确请求头转发，可显著改善首帧时间。
- *
- * 安全：只允许公网 http(s)，禁止内网地址；只转发媒体资源（m3u8 / ts / mp4 等）。
- */
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
-const NO_STORE = { 'Cache-Control': 'public, max-age=120' };
+const RESPONSE_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+};
 
-function isPrivateHost(host: string): boolean {
-  return /^(localhost|127\.|192\.168\.|10\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(host)
-    || host === '::1' || host.endsWith('.local') || host.endsWith('.internal');
+// Netlify 流式函数单次响应上限 20 MB。整片的开放式 Range 拆成浏览器可续取的小段。
+const MAX_MEDIA_BYTES = 19_000_000;
+const RANGE_BYTES = 4 * 1024 * 1024;
+const MAX_TEXT_BYTES = 2 * 1024 * 1024;
+const TIMEOUT_MS = 25_000;
+
+function mediaUrl(value: string, base?: URL): URL {
+  const url = new URL(value, base);
+  const host = url.hostname.replace(/\.$/, '');
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password ||
+      /^(localhost$|0\.|127\.|192\.168\.|10\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(host) ||
+      /\.(localhost|local|internal)$/i.test(host) ||
+      /^\[(::(1?\]|ffff:)|f[cd]|fe[89ab])/i.test(host)) {
+    throw new Error('invalid media URL');
+  }
+  return url;
+}
+
+function upstreamRange(range: string | null): string | undefined {
+  if (!range) return;
+  const open = /^bytes=(\d+)-$/i.exec(range);
+  if (open) {
+    const start = Number(open[1]);
+    const end = start + RANGE_BYTES - 1;
+    if (Number.isSafeInteger(end)) return `bytes=${start}-${end}`;
+  }
+  if (/^bytes=(\d+-\d+|-\d+)$/i.test(range)) return range;
+}
+
+function rewritePlaylist(text: string, base: URL) {
+  const proxied = (uri: string) => {
+    // 保留内联数据等无需 HTTP 请求的 URI。
+    if (/^[a-z][a-z\d+.-]*:/i.test(uri) && !/^https?:/i.test(uri)) return uri;
+    return '/api/movie/stream?url=' + encodeURIComponent(mediaUrl(uri, base).href);
+  };
+  return text.split(/\r?\n/).map(line => {
+    const value = line.trim();
+    if (!value) return line;
+    if (!value.startsWith('#')) return proxied(value);
+    if (!value.startsWith('#EXT-X-')) return line;
+    // 包含 KEY、MAP、音轨、字幕和 I 帧清单等标签。
+    return line.replace(/([:,]\s*URI=)"([^"]+)"/g, (_, prefix, uri) => `${prefix}"${proxied(uri)}"`);
+  }).join('\n');
+}
+
+function mediaHeaders(headers: Headers, type: string, status: number) {
+  const outgoing = new Headers(RESPONSE_HEADERS);
+  outgoing.set('Content-Type', /^(audio|video)\//.test(type) || type === 'text/vtt' ? type : 'application/octet-stream');
+  const encoding = headers.get('content-encoding');
+  for (const name of ['content-range', 'accept-ranges', 'content-length']) {
+    // Node fetch 可能已解压响应，压缩后的长度不能再用于输出。
+    if (name === 'content-length' && encoding && encoding !== 'identity') continue;
+    const value = headers.get(name);
+    if (value) outgoing.set(name, value);
+  }
+  if (status === 206) outgoing.set('Accept-Ranges', 'bytes');
+  return outgoing;
+}
+
+async function fetchMedia(url: URL, range: string | undefined, signal: AbortSignal) {
+  // 手动跟随跳转，清单中的相对路径必须以最终响应的地址为基准。
+  for (let redirects = 0; redirects <= 4; redirects++) {
+    const response = await fetch(url.href, {
+      headers: {
+        'User-Agent': UA,
+        Referer: url.origin + '/',
+        Accept: '*/*',
+        'Accept-Encoding': 'identity',
+        // Safari 可能用几个字节探测清单。改写清单需要读取全文，不能转发切片后的文本。
+        ...(range && !/\.m3u8$/i.test(url.pathname) && { Range: range }),
+      },
+      cache: 'no-store',
+      redirect: 'manual',
+      signal,
+    });
+    if (![301, 302, 303, 307, 308].includes(response.status)) return { url, response };
+    void response.body?.cancel().catch(() => {});
+    const location = response.headers.get('location');
+    if (!location) throw new Error('missing redirect');
+    url = mediaUrl(location, url);
+  }
+  throw new Error('too many redirects');
+}
+
+type Reader = ReadableStreamDefaultReader<Uint8Array>;
+
+async function readFirst(reader: Reader, signal: AbortSignal, sniff: boolean) {
+  let first = (await reader.read()).value;
+  signal.throwIfAborted();
+  // 只在首块可能是被切开的清单标记、HTML 标签或 BOM 时，才等下一个块。
+  while (sniff && first && first.length < 16) {
+    const prefix = new TextDecoder().decode(first, { stream: true }).trimStart().toUpperCase();
+    if (prefix && !['#EXTM3U', '<HTML', '<!DOCTYPE', '<SCRIPT'].some(tag => tag.startsWith(prefix) && tag !== prefix)) break;
+    const { value } = await reader.read();
+    signal.throwIfAborted();
+    if (!value) break;
+    first = Buffer.concat([first, value]);
+  }
+  return first;
+}
+
+async function readText(reader: Reader, first: Uint8Array, signal: AbortSignal) {
+  const decoder = new TextDecoder();
+  let size = 0;
+  let result = '';
+  let chunk: Uint8Array | undefined = first;
+  while (chunk) {
+    size += chunk.byteLength;
+    if (size > MAX_TEXT_BYTES) throw new Error('playlist too large');
+    result += decoder.decode(chunk, { stream: true });
+    chunk = (await reader.read()).value;
+    signal.throwIfAborted();
+  }
+  return (result + decoder.decode()).trim();
+}
+
+function mediaStream(reader: Reader, first: Uint8Array, signal: AbortSignal, release: () => void) {
+  let received = first.byteLength;
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(first);
+    },
+    async pull(controller) {
+      try {
+        const { value, done } = await reader.read();
+        signal.throwIfAborted();
+        if (done) {
+          release();
+          controller.close();
+          return;
+        }
+        received += value.byteLength;
+        if (received > MAX_MEDIA_BYTES) throw new Error('media too large');
+        controller.enqueue(value);
+      } catch (error) {
+        release();
+        controller.error(error);
+      }
+    },
+    cancel: release,
+  });
+}
+
+function failure(status: number, message: string) {
+  return new Response(message, { status, headers: RESPONSE_HEADERS });
 }
 
 export async function GET(request: NextRequest) {
-  const raw = request.nextUrl.searchParams.get('url');
-  if (!raw) return new Response('missing url', { status: 400 });
-
   let target: URL;
   try {
-    target = new URL(raw);
-    if (target.protocol !== 'http:' && target.protocol !== 'https:') throw new Error('protocol');
-    if (isPrivateHost(target.hostname)) throw new Error('private');
+    target = mediaUrl(request.nextUrl.searchParams.get('url') || '');
   } catch {
-    return new Response('invalid url', { status: 400 });
+    return failure(400, 'invalid url');
   }
 
-  // 片源地址没有固定格式（采集站常用 /share/abc 这种无后缀路径），
-  // 不做路径白名单；安全靠上面的内网地址拦截 + 只允许 http(s) 保证。
-  const path = target.pathname.toLowerCase();
-
-  // Referer 用片源站首页：多数防盗链只检查是否同源
-  const referer = `${target.protocol}//${target.host}/`;
-
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), TIMEOUT_MS);
+  const signal = AbortSignal.any([request.signal, timeout.signal]);
+  let streaming = false;
   try {
-    const res = await fetch(target.toString(), {
-      headers: {
-        'User-Agent': UA,
-        'Referer': referer,
-        'Accept': '*/*',
-        'Accept-Encoding': 'gzip, deflate',
-      },
-      cache: 'no-store',
-      redirect: 'follow',
-    });
-    if (!res.ok) return new Response(`upstream ${res.status}`, { status: 502 });
-
-    // m3u8 里的相对路径保持相对即可（hls.js 会基于清单 URL 解析），
-    // 但绝对 URL 的片段需要改写为走代理，否则分片仍直连（防盗链依旧）
-    const contentType = res.headers.get('content-type') || '';
-    const body = await res.arrayBuffer();
-
-    // 采集站常给「播放页」而非 m3u8 直链（如 /share/abc 返回 HTML），
-    // 真实地址藏在 const url = "/xxx/index.m3u8?sign=..." 里。提取后重新请求。
-    const text0 = new TextDecoder().decode(body);
-    if (text0.includes('<html') || contentType.includes('text/html')) {
-      const m = text0.match(/const\s+url\s*=\s*["']([^"']+\.m3u8[^"']*)["']/i)
-             || text0.match(/["']([^"']+\.m3u8[^"']*)["']/i);
-      if (m) {
-        const real = new URL(m[1], target.toString()).toString();
-        const r2 = await fetch(real, {
-          headers: { 'User-Agent': UA, 'Referer': referer, 'Accept': '*/*' },
-          cache: 'no-store',
-          redirect: 'follow',
-        });
-        if (!r2.ok) return new Response(`playlist ${r2.status}`, { status: 502 });
-        const body2 = await r2.arrayBuffer();
-        const text2 = new TextDecoder().decode(body2);
-        const base2 = new URL(real).toString();
-        const rewritten = text2.split(/\r?\n/).map((line) => {
-          const t = line.trim();
-          if (!t || t.startsWith('#')) return line;
-          try { return `/api/movie/stream?url=${encodeURIComponent(new URL(t, base2).toString())}`; }
-          catch { return line; }
-        }).join('\n');
-        return new Response(rewritten, {
-          status: 200,
-          headers: { 'Content-Type': 'application/vnd.apple.mpegurl', 'Access-Control-Allow-Origin': '*', ...NO_STORE },
-        });
-      }
-      return new Response('play page has no m3u8', { status: 502 });
-    }
-
-    // 判断清单：优先看 content-type，其次看响应体是否 #EXTM3U 开头。
-    // 采集站的 m3u8 常不带 .m3u8 后缀（如 /share/abc），不能靠 URL 判断。
-    const head = new TextDecoder().decode(body.slice(0, 32));
-    const isManifest = contentType.includes('mpegurl') || path.endsWith('.m3u8') || head.startsWith('#EXTM3U');
-    if (isManifest) {
-      let text = new TextDecoder().decode(body);
-      const proxy = (u: string) => `/api/movie/stream?url=${encodeURIComponent(u)}`;
-      // 把每一行资源地址都改写为代理地址：
-      //  - 绝对 URL 直接用
-      //  - 相对路径基于原始 m3u8 目录拼成绝对，避免 hls.js 基于代理路径解析出错
-      text = text.split(/\r?\n/).map((line) => {
-        const t = line.trim();
-        if (!t || t.startsWith('#')) return line;
-        try {
-          const abs = new URL(t, target.toString()).toString();
-          return proxy(abs);
-        } catch {
-          return line;
+    // 最多展开一层 HTML 播放页，跳转、读清单和读取媒体共用超时。
+    for (let page = 0; page <= 1; page++) {
+      const range = page === 0 ? upstreamRange(request.headers.get('range')) : undefined;
+      let { url, response } = await fetchMedia(target, range, signal);
+      // 无后缀清单可能在探测响应中才标明类型，不能把几个字节当媒体分片返回。
+      if (range && response.status === 206 && /mpegurl|^text\/html/i.test(response.headers.get('content-type') || '')) {
+        void response.body?.cancel().catch(() => {});
+        ({ url, response } = await fetchMedia(url, undefined, signal));
+        if (response.status === 206) {
+          void response.body?.cancel().catch(() => {});
+          return failure(502, 'incomplete playlist');
         }
-      }).join('\n');
-      return new Response(text, {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/vnd.apple.mpegurl',
-          'Access-Control-Allow-Origin': '*',
-          ...NO_STORE,
-        },
-      });
-    }
+      }
+      const { status, headers, body } = response;
+      const length = Number(headers.get('content-length'));
+      if (!response.ok || !body || length > MAX_MEDIA_BYTES) {
+        void body?.cancel().catch(() => {});
+        if (status === 416) {
+          const result = failure(416, 'range not satisfiable');
+          const contentRange = headers.get('content-range');
+          if (contentRange) result.headers.set('Content-Range', contentRange);
+          return result;
+        }
+        return failure(502, 'media unavailable');
+      }
 
-    return new Response(body, {
-      status: 200,
-      headers: {
-        'Content-Type': contentType || 'video/mp2t',
-        'Access-Control-Allow-Origin': '*',
-        'Accept-Ranges': 'bytes',
-        ...NO_STORE,
-      },
-    });
-  } catch (e: any) {
-    return new Response(e?.message || 'proxy failed', { status: 502 });
+      const reader = body.getReader();
+      const release = () => {
+        signal.removeEventListener('abort', release);
+        void reader.cancel().catch(() => {});
+        if (streaming) clearTimeout(timer);
+      };
+      signal.addEventListener('abort', release, { once: true });
+      try {
+        signal.throwIfAborted();
+        const type = headers.get('content-type')?.split(';')[0].trim().toLowerCase() || '';
+        const binary = /^(audio|video)\//.test(type) || /\.(mp4|m4v|webm|ts|m4s|aac|key|bin)$/i.test(url.pathname);
+        const first = await readFirst(reader, signal, status !== 206 && !binary);
+        if (!first || first.byteLength > MAX_MEDIA_BYTES) return failure(502, 'invalid media');
+
+        // 无后缀片源也可能是清单，首块可能只有 #EX 或 UTF-8 BOM 的第一个字节。
+        const prefix = new TextDecoder().decode(first.subarray(0, 32)).trimStart();
+        const isText = /mpegurl|^text\/html|json/.test(type) || (!binary && type === 'text/plain') ||
+          /\.m3u8$/i.test(url.pathname) || /^(#EXTM3U|<html|<!doctype|<script)/i.test(prefix);
+        if (status !== 206 && (page || isText)) {
+          const text = await readText(reader, first, signal);
+          if (/^#EXTM3U(\s|$)/.test(text)) {
+            return new Response(rewritePlaylist(text, url), {
+              headers: { ...RESPONSE_HEADERS, 'Content-Type': 'application/vnd.apple.mpegurl' },
+            });
+          }
+          const match = text.match(/const\s+url\s*=\s*["']([^"']+\.m3u8[^"']*)["']/i)
+            || text.match(/["']([^"']+\.m3u8[^"']*)["']/i);
+          if (page || !match) return failure(502, 'invalid playlist');
+          target = mediaUrl(match[1].replaceAll('\\/', '/').replaceAll('&amp;', '&'), url);
+          continue;
+        }
+
+        const result = new Response(mediaStream(reader, first, signal, release), {
+          status, headers: mediaHeaders(headers, type, status),
+        });
+        streaming = true;
+        return result;
+      } finally {
+        if (!streaming) release();
+      }
+    }
+    return failure(502, 'invalid playlist');
+  } catch {
+    if (timeout.signal.aborted) return failure(504, 'upstream timeout');
+    if (request.signal.aborted) return failure(408, 'request cancelled');
+    return failure(502, 'media unavailable');
+  } finally {
+    if (!streaming) clearTimeout(timer);
   }
 }
