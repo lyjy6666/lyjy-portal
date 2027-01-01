@@ -1,0 +1,1555 @@
+/**
+ * 统一登录页（/login）和个人主页（/profile）的「澄澈玻璃」。
+ *
+ * 数值和作业 Pro 的澄澈玻璃（/homework/pro/glass）是同一套，但两边各自独立：
+ * 这里不引用作业系统的皮肤文件，那边改了也不会牵连这两页。
+ * 所有规则都挂在 [data-cl-account] 下面，不写 :root / body / *。
+ */
+
+/* ================================================================ 令牌 */
+[data-cl-account] {
+  color-scheme: light;
+
+  /* 技能的规定：只用这一族字体，不点名系统字体 */
+  --acc-font: 'Noto Sans SC', 'Source Han Sans SC', sans-serif;
+  --acc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 4/8px 间距 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* 墨色的三个层级，一个强调色（蓝），一个完成色（翡翠），一个警示色，一个会员色 */
+  --acc-ink-1: #141b24;
+  --acc-ink-2: #4d5a6a;
+  --acc-ink-3: #6f7c8c;
+  --acc-accent: #0d6bce;
+  --acc-accent-soft: rgba(13, 107, 206, 0.1);
+  --acc-emerald: #0e825e;
+  --acc-emerald-soft: rgba(14, 130, 94, 0.11);
+  --acc-danger: #c93228;
+  --acc-danger-soft: rgba(201, 50, 40, 0.08);
+  --acc-gold: #94660a;
+  --acc-gold-soft: rgba(214, 158, 46, 0.16);
+  --acc-hover: rgba(16, 46, 78, 0.045);
+
+  /* Z0 天光桌面：天空蓝、暖杏、薄荷三团漫射光（.cl-acc-glow，会慢慢漂），外加 1.8% 的细颗粒 */
+  --acc-glow-sky: rgba(104, 168, 232, 0.34);
+  --acc-glow-sun: rgba(238, 202, 168, 0.3);
+  --acc-glow-mint: rgba(102, 192, 164, 0.24);
+  --acc-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* Z1 安静的阅读卡：近乎不透明的白，1px 淡边，双层柔影 */
+  --acc-card: rgba(255, 255, 255, 0.82);
+  --acc-card-border: rgba(16, 40, 68, 0.07);
+  --acc-card-shadow: 0 1px 2px rgba(16, 40, 68, 0.036), 0 12px 28px -14px rgba(16, 40, 68, 0.085);
+  /* 卡片里再分块时只靠色差，不再画边 */
+  --acc-inner: rgba(16, 46, 78, 0.032);
+  --acc-divider: rgba(16, 40, 68, 0.075);
+  /* 唯一一处带颜色的卡：个人主页顶部的光学镜片，浓度刻意压得很低 */
+  --acc-lens:
+    radial-gradient(92% 132% at 14% 96%, rgba(40, 174, 138, 0.2) 0%, rgba(76, 198, 166, 0.06) 52%, transparent 80%),
+    radial-gradient(88% 126% at 82% 8%, rgba(54, 144, 232, 0.24) 0%, rgba(112, 184, 246, 0.08) 52%, transparent 80%),
+    radial-gradient(66% 90% at 52% 0%, rgba(244, 198, 152, 0.14) 0%, transparent 74%),
+    linear-gradient(166deg, rgba(255, 255, 255, 0.78) 0%, rgba(246, 251, 255, 0.56) 54%, rgba(255, 255, 255, 0.74) 100%);
+  --acc-lens-shadow:
+    0 0 0 0.75px rgba(255, 255, 255, 0.9),
+    0 0 0 1.25px rgba(20, 92, 168, 0.085),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1.6px 3px rgba(56, 148, 228, 0.16),
+    0 18px 40px -18px rgba(24, 114, 196, 0.22),
+    0 3px 10px -4px rgba(16, 40, 68, 0.06);
+/* 窗口投在桌面上的影子 */
+  --acc-win-shadow:
+    0 36px 80px -22px rgba(14, 34, 58, 0.24),
+    0 10px 24px -10px rgba(14, 34, 58, 0.12),
+    0 0 0 1px rgba(16, 42, 72, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+  /* Z3 液态玻璃：静止时近乎透明，只有一圈 45° 的 1px 亮棱 */
+  --acc-track: rgba(15, 23, 34, 0.048);
+  --acc-track-shadow: inset 0 1px 1.5px rgba(15, 23, 34, 0.055);
+  --acc-thumb: rgba(255, 255, 255, 0.78);
+  --acc-thumb-h: rgba(255, 255, 255, 0.92);
+  --acc-thumb-shadow: 0 1px 2px rgba(15, 23, 34, 0.06), 0 4px 12px -4px rgba(15, 23, 34, 0.09);
+  --acc-rim: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(15, 23, 34, 0.07) 44%, rgba(15, 23, 34, 0.09) 60%, rgba(255, 255, 255, 0.84) 100%);
+  --acc-rim-accent: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.16) 40%, rgba(255, 255, 255, 0.1) 62%, rgba(255, 255, 255, 0.7) 100%);
+  /* 追光只在悬停和按下的瞬间出现 */
+  --acc-glow: rgba(120, 192, 255, 0.36);
+  --acc-glow-white: rgba(255, 255, 255, 0.72);
+}
+
+/* ================================================================ 桌面：天光底，固定在视口上 */
+[data-cl-account].cl-acc-desk {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  padding: var(--sp-4) 0;
+  background-color: #e6ecf2;
+  color: var(--acc-ink-1);
+  font-family: var(--acc-font);
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-cl-account].cl-acc-desk--center {
+  display: grid;
+  place-items: center;
+}
+
+/* 细颗粒盖在天光上面、窗口下面 */
+[data-cl-account].cl-acc-desk::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--acc-grain);
+  background-size: 120px 120px;
+  opacity: 0.018;
+  pointer-events: none;
+}
+
+/* 三团天光各自慢慢漂：页面一打开就是活的，但看不出在循环 */
+[data-cl-account] .cl-acc-glow {
+  position: fixed;
+  z-index: -2;
+  width: 52vmax;
+  height: 52vmax;
+  border-radius: 50%;
+  filter: blur(64px);
+  pointer-events: none;
+  will-change: transform;
+  animation: cl-acc-drift 24s ease-in-out infinite alternate;
+}
+
+[data-cl-account] .cl-acc-glow--sky {
+  top: -20vmax;
+  left: -14vmax;
+  background: var(--acc-glow-sky);
+}
+
+[data-cl-account] .cl-acc-glow--sun {
+  top: -18vmax;
+  right: -14vmax;
+  background: var(--acc-glow-sun);
+  animation-duration: 30s;
+  animation-delay: -9s;
+}
+
+[data-cl-account] .cl-acc-glow--mint {
+  bottom: -22vmax;
+  left: 28vmax;
+  background: var(--acc-glow-mint);
+  animation-duration: 36s;
+  animation-delay: -16s;
+}
+
+@keyframes cl-acc-drift {
+  from {
+    transform: translate3d(-3vmax, -2vmax, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(3vmax, 3vmax, 0) scale(1.1);
+  }
+}
+
+/* 进场：从下面轻轻浮上来。只填 backwards，结束后把控制权还给 :hover / :active */
+[data-cl-account] .cl-acc-in {
+  animation: cl-acc-rise 520ms var(--acc-ease) backwards;
+  animation-delay: calc(80ms + var(--i, 0) * 50ms);
+}
+
+@keyframes cl-acc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cl-acc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cl-acc-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+/* ================================================================ 窗口：桌面中间的一扇，两边各给桌面留 16px */
+[data-cl-account] .cl-acc-window {
+  position: relative;
+  width: min(1080px, calc(100% - 32px));
+  margin: 0 auto;
+  border-radius: 16px;
+  background: rgba(246, 248, 251, 0.74);
+  box-shadow: var(--acc-win-shadow);
+  overflow: hidden;
+  animation: cl-acc-rise 560ms var(--acc-ease) backwards;
+}
+
+[data-cl-account] .cl-acc-window--narrow {
+  width: min(452px, calc(100% - 32px));
+}
+
+/* 标题栏：毛玻璃亚克力，带 2.6% 的颗粒 */
+[data-cl-account] .cl-acc-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 52px;
+  padding: var(--sp-2) var(--sp-5);
+  background: rgba(246, 248, 251, 0.62);
+  backdrop-filter: blur(30px) saturate(150%);
+  box-shadow:
+    inset 0 -1px 0 var(--acc-divider),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+[data-cl-account] .cl-acc-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--acc-grain);
+  background-size: 120px 120px;
+  opacity: 0.026;
+  pointer-events: none;
+}
+
+[data-cl-account] .cl-acc-mark {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 6px;
+  user-select: none;
+}
+
+[data-cl-account] .cl-acc-bar-title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+[data-cl-account] .cl-acc-bar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-left: auto;
+}
+
+[data-cl-account] .cl-acc-body {
+  padding: var(--sp-5) var(--sp-6) var(--sp-6);
+}
+
+/* ================================================================ 排版层级 */
+[data-cl-account] .cl-acc-eyebrow {
+  margin: 0;
+  color: var(--acc-ink-3);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+}
+
+[data-cl-account] .cl-acc-title {
+  margin: var(--sp-1) 0 0;
+  color: var(--acc-ink-1);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+[data-cl-account] .cl-acc-title--hero {
+  font-size: clamp(24px, 3vw, 30px);
+  overflow-wrap: anywhere;
+}
+
+[data-cl-account] .cl-acc-text {
+  margin: var(--sp-2) 0 0;
+  color: var(--acc-ink-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+[data-cl-account] .cl-acc-note {
+  margin: 0;
+  color: var(--acc-ink-3);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+/* ================================================================ 阅读卡：安静的白，框里不再画框 */
+[data-cl-account] .cl-acc-card {
+  padding: var(--sp-5) var(--sp-6);
+  border: 1px solid var(--acc-card-border);
+  border-radius: 20px;
+  background: var(--acc-card);
+  box-shadow: var(--acc-card-shadow);
+}
+
+[data-cl-account] .cl-acc-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-4);
+}
+
+[data-cl-account] .cl-acc-card-head > svg {
+  flex: none;
+  color: var(--acc-accent);
+}
+
+[data-cl-account] .cl-acc-card-head > h2 {
+  margin: 0;
+  color: var(--acc-ink-1);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* 主角卡：全页唯一带颜色的卡 */
+[data-cl-account] .cl-acc-hero {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-6);
+  border-radius: 20px;
+  background: var(--acc-lens);
+  box-shadow: var(--acc-lens-shadow);
+}
+
+[data-cl-account] .cl-acc-who {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+[data-cl-account] .cl-acc-who > div,
+[data-cl-account] .cl-acc-identity-text {
+  min-width: 0;
+}
+
+[data-cl-account] .cl-acc-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+[data-cl-account] .cl-acc-avatar {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(13, 107, 206, 0.1);
+  box-shadow:
+    inset 0 0 0 1px rgba(13, 107, 206, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  color: var(--acc-accent);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+[data-cl-account] .cl-acc-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+
+/* 会员状态：镜片里再托一层白 */
+[data-cl-account] .cl-acc-status {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-4);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.64);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px rgba(16, 40, 68, 0.04);
+}
+
+[data-cl-account] .cl-acc-status-value {
+  color: var(--acc-ink-1);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+[data-cl-account] .cl-acc-status-value--vip {
+  color: var(--acc-gold);
+}
+
+[data-cl-account] .cl-acc-status > .cl-acc-btn {
+  justify-self: start;
+  margin-top: var(--sp-2);
+}
+
+/* ================================================================ 胶囊：安静的凹槽，不做玻璃 */
+[data-cl-account] .cl-acc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 22px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(16, 46, 78, 0.05);
+  color: var(--acc-ink-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+}
+
+[data-cl-account] .cl-acc-chip--gold {
+  background: var(--acc-gold-soft);
+  color: var(--acc-gold);
+  font-weight: 600;
+}
+
+[data-cl-account] .cl-acc-chip--ok {
+  background: var(--acc-emerald-soft);
+  color: var(--acc-emerald);
+  font-weight: 600;
+}
+
+/* ================================================================ 按钮：液态玻璃，静透明、动追光 */
+[data-cl-account] .cl-acc-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 var(--sp-5) 1px;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--acc-thumb);
+  box-shadow: var(--acc-thumb-shadow);
+  backdrop-filter: blur(18px) saturate(145%);
+  color: var(--acc-ink-1);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    transform 130ms var(--acc-ease),
+    background-color 180ms ease,
+    box-shadow 200ms ease,
+    color 160ms ease;
+}
+
+/* 左边带图标、后面还有字的按钮，左内距少 2px：图标自带的留白会让它显得偏右 */
+[data-cl-account] .cl-acc-btn:has(> svg:first-child):not(:has(> svg:only-child)) {
+  padding-left: 18px;
+}
+
+/* 45° 的 1px 亮棱：左上和右下亮、中间暗，切出玻璃的薄边 */
+[data-cl-account] .cl-acc-btn::before,
+[data-cl-account] .cl-acc-seg-thumb::before,
+[data-cl-account] .cl-acc-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--acc-rim);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  mask-repeat: no-repeat;
+  pointer-events: none;
+}
+
+/* 追光：画在底色上、文字下，位置是 useClearGlow 记下的指针落点 */
+[data-cl-account] .cl-acc-btn:hover {
+  background-color: var(--acc-thumb-h);
+  background-image: radial-gradient(
+    96px circle at var(--mx, 50%) var(--my, 20%),
+    var(--acc-glow-white) 0%,
+    transparent 70%
+  );
+}
+
+[data-cl-account] .cl-acc-btn:active {
+  transform: scale(0.965);
+}
+
+[data-cl-account] .cl-acc-btn:focus-visible,
+[data-cl-account] .cl-acc-seg-btn:focus-visible,
+[data-cl-account] .cl-acc-link:focus-visible {
+  outline: 2px solid rgba(13, 107, 206, 0.8);
+  outline-offset: 2px;
+}
+
+[data-cl-account] .cl-acc-btn:disabled {
+  background-color: var(--acc-track);
+  background-image: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  color: var(--acc-ink-3);
+  opacity: 0.8;
+  cursor: not-allowed;
+}
+
+[data-cl-account] .cl-acc-btn:disabled::before {
+  opacity: 0.4;
+}
+
+/* 主按钮：实心的强调蓝，整页只有它一个 */
+[data-cl-account] .cl-acc-btn--primary {
+  isolation: isolate;
+  height: 46px;
+  padding: 0 var(--sp-6) 1px;
+  background-color: var(--acc-accent);
+  background-image:
+    radial-gradient(120px circle at var(--mx, 50%) var(--my, 20%), rgba(120, 192, 255, 0) 0%, transparent 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(110deg, transparent 34%, rgba(255, 255, 255, 0) 44%, rgba(255, 255, 255, 0.34) 50%, rgba(255, 255, 255, 0) 56%, transparent 66%);
+  background-repeat: no-repeat;
+  background-position:
+    0 0,
+    0 0,
+    240% 0;
+  background-size: auto, auto, 220% 100%;
+  box-shadow:
+    0 1px 2px rgba(13, 107, 206, 0.3),
+    0 8px 20px -8px rgba(13, 107, 206, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  backdrop-filter: none;
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+/* 平时有一圈很淡的光在呼吸：整页只有它在轻轻动，一眼知道该点哪儿 */
+[data-cl-account] .cl-acc-btn--primary::after {
+  content: '';
+  position: absolute;
+  inset: -4px -10px -10px;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(60% 90% at 50% 100%, rgba(13, 107, 206, 0.5), transparent 72%);
+  filter: blur(12px);
+  animation: cl-acc-breathe 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+[data-cl-account] .cl-acc-btn--primary:has(> svg:first-child):not(:has(> svg:only-child)) {
+  padding-left: 22px;
+}
+
+[data-cl-account] .cl-acc-btn--primary::before {
+  background: var(--acc-rim-accent);
+}
+
+/* 划过时：追光跟着指针，另有一道扫光从左刷到右（每次进入只刷一遍） */
+[data-cl-account] .cl-acc-btn--primary:hover:not(:disabled) {
+  background-color: #1477da;
+  background-image:
+    radial-gradient(120px circle at var(--mx, 50%) var(--my, 20%), var(--acc-glow) 0%, transparent 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(110deg, transparent 34%, rgba(255, 255, 255, 0) 44%, rgba(255, 255, 255, 0.34) 50%, rgba(255, 255, 255, 0) 56%, transparent 66%);
+  box-shadow:
+    0 2px 4px rgba(13, 107, 206, 0.3),
+    0 12px 26px -10px rgba(13, 107, 206, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+  animation: cl-acc-sweep 900ms var(--acc-ease);
+}
+
+@keyframes cl-acc-sweep {
+  from {
+    background-position:
+      0 0,
+      0 0,
+      240% 0;
+  }
+
+  to {
+    background-position:
+      0 0,
+      0 0,
+      -140% 0;
+  }
+}
+
+[data-cl-account] .cl-acc-btn--primary:disabled {
+  background-color: var(--acc-track);
+  background-image: none;
+  box-shadow: none;
+  color: var(--acc-ink-3);
+}
+
+[data-cl-account] .cl-acc-btn--primary:disabled::after {
+  display: none;
+}
+
+[data-cl-account] .cl-acc-btn--block {
+  display: flex;
+  width: 100%;
+}
+
+[data-cl-account] .cl-acc-btn--sm {
+  height: 32px;
+  padding: 0 var(--sp-3) 1px;
+  font-size: 12.5px;
+}
+
+[data-cl-account] .cl-acc-btn--sm:has(> svg:first-child):not(:has(> svg:only-child)) {
+  padding-left: 12px;
+}
+
+[data-cl-account] .cl-acc-btn--slot {
+  height: 46px;
+  min-width: 104px;
+  padding: 0 var(--sp-3) 1px;
+  font-size: 13px;
+}
+
+/* 幽灵按钮：不做玻璃，只是一行安静的字 */
+[data-cl-account] .cl-acc-btn--ghost {
+  height: 32px;
+  padding: 0 var(--sp-3) 1px;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  color: var(--acc-ink-2);
+}
+
+[data-cl-account] .cl-acc-btn--ghost::before {
+  display: none;
+}
+
+[data-cl-account] .cl-acc-btn--ghost:hover {
+  background: var(--acc-hover);
+  background-image: none;
+}
+
+[data-cl-account] .cl-acc-btn--danger:hover {
+  background: var(--acc-danger-soft);
+  background-image: none;
+  color: var(--acc-danger);
+}
+
+/* 「查看 VIP」后面的箭头跟着展开转半圈 */
+[data-cl-account] .cl-acc-btn--toggle > svg:last-child {
+  transition: transform 200ms var(--acc-ease);
+}
+
+[data-cl-account] .cl-acc-btn--toggle[aria-expanded='true'] > svg:last-child {
+  transform: rotate(180deg);
+}
+
+/* 行内的小链接：「忘记密码？」 */
+[data-cl-account] .cl-acc-link {
+  padding: 0 var(--sp-1);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--acc-accent);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
+  cursor: pointer;
+}
+
+[data-cl-account] .cl-acc-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ================================================================ 分段滑块：一条凹槽，选中项是一块会滑过去的玻璃 */
+[data-cl-account] .cl-acc-seg {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--seg-count, 2), minmax(0, 1fr));
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--acc-track);
+  box-shadow: var(--acc-track-shadow);
+}
+
+[data-cl-account] .cl-acc-seg-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--seg-count, 2));
+  border-radius: 999px;
+  background-color: var(--acc-thumb);
+  box-shadow: var(--acc-thumb-shadow);
+  backdrop-filter: blur(14px) saturate(210%);
+  pointer-events: none;
+  transition: transform 300ms cubic-bezier(0.34, 1.3, 0.4, 1);
+}
+
+[data-cl-account] .cl-acc-seg-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 var(--sp-2) 1px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--acc-ink-2);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition: color 150ms ease;
+}
+
+[data-cl-account] .cl-acc-seg-btn:hover {
+  color: var(--acc-ink-1);
+}
+
+[data-cl-account] .cl-acc-seg-btn[data-active='true'] {
+  color: var(--acc-ink-1);
+  font-weight: 600;
+}
+
+/* ================================================================ 输入框：凹槽，聚焦时变成白底并描一圈强调色 */
+[data-cl-account] .cl-acc-field {
+  display: block;
+  margin: 0 0 var(--sp-4);
+}
+
+[data-cl-account] .cl-acc-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-height: 20px;
+  margin-bottom: var(--sp-1);
+  padding: 0 var(--sp-1);
+  color: var(--acc-ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+[data-cl-account] .cl-acc-input {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 46px;
+  padding: 0 var(--sp-4);
+  border-radius: 12px;
+  background-color: var(--acc-track);
+  box-shadow: var(--acc-track-shadow);
+  color: var(--acc-ink-3);
+  transition:
+    background-color 140ms ease,
+    box-shadow 180ms ease,
+    color 140ms ease,
+    transform 180ms var(--acc-ease);
+}
+
+/* 聚焦时槽底变白、描一圈强调色，整条轻轻抬起来 1px */
+[data-cl-account] .cl-acc-input:focus-within {
+  background-color: #ffffff;
+  box-shadow:
+    0 0 0 1.5px var(--acc-accent),
+    0 4px 12px rgba(13, 107, 206, 0.12);
+  color: var(--acc-accent);
+  transform: translateY(-1px);
+}
+
+[data-cl-account] .cl-acc-input > svg {
+  flex: none;
+}
+
+[data-cl-account] .cl-acc-input > input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  outline: 0;
+  background: transparent;
+  color: var(--acc-ink-1);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+  caret-color: var(--acc-accent);
+}
+
+[data-cl-account] .cl-acc-input > input::placeholder {
+  color: var(--acc-ink-3);
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+/* 浏览器自动填充会自己刷一块底色：把它压成白色，和聚焦时的槽底一致 */
+[data-cl-account] .cl-acc-input > input:-webkit-autofill {
+  box-shadow: 0 0 0 1000px #ffffff inset;
+  -webkit-text-fill-color: var(--acc-ink-1);
+}
+
+[data-cl-account] .cl-acc-input > input[inputmode='numeric'] {
+  font-size: 17px;
+  letter-spacing: 0.2em;
+}
+
+[data-cl-account] .cl-acc-row {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+[data-cl-account] .cl-acc-row > .cl-acc-input {
+  flex: 1;
+  min-width: 0;
+}
+
+[data-cl-account] .cl-acc-row > .cl-acc-btn {
+  flex: none;
+}
+
+[data-cl-account] .cl-acc-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-4);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: 12px;
+  background: var(--acc-danger-soft);
+  color: var(--acc-danger);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  animation: cl-acc-shake 320ms var(--acc-ease) backwards;
+}
+
+/* 出错时轻轻抖两下，把视线带过来 */
+@keyframes cl-acc-shake {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+
+  20% {
+    opacity: 1;
+    transform: translateX(-5px);
+  }
+
+  45% {
+    transform: translateX(4px);
+  }
+
+  70% {
+    transform: translateX(-2px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+[data-cl-account] .cl-acc-error > svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* ================================================================ 登录页的排布：桌面左边品牌区、右边表单；手机上上下叠 */
+[data-cl-account] .cl-acc-window--login {
+  width: min(960px, calc(100% - 32px));
+}
+
+[data-cl-account] .cl-acc-login {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+}
+
+/* 品牌区：全页唯一带颜色的卡 */
+[data-cl-account] .cl-acc-stage {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--sp-1);
+  padding: var(--sp-6);
+  border-radius: 20px;
+  background: var(--acc-lens);
+  box-shadow: var(--acc-lens-shadow);
+  overflow: hidden;
+}
+
+/* 站标外面一圈会呼吸的光 */
+[data-cl-account] .cl-acc-stage-mark {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--sp-4);
+  place-items: center;
+}
+
+[data-cl-account] .cl-acc-stage-mark::before {
+  content: '';
+  position: absolute;
+  inset: -14px;
+  z-index: -1;
+  border-radius: 32px;
+  background: radial-gradient(circle, rgba(13, 107, 206, 0.3), transparent 70%);
+  animation: cl-acc-breathe 3.2s ease-in-out infinite;
+}
+
+[data-cl-account] .cl-acc-stage-mark > img {
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  user-select: none;
+}
+
+/* 星轨：三圈围着站标转，每圈带一颗星。和站标「星轨」是同一个图形 */
+[data-cl-account] .cl-acc-orbit {
+  position: absolute;
+  top: 48px;
+  left: 48px;
+  width: var(--r);
+  height: var(--r);
+  margin: calc(var(--r) / -2) 0 0 calc(var(--r) / -2);
+  border: 1px solid rgba(13, 107, 206, 0.16);
+  border-radius: 50%;
+  animation: cl-acc-spin var(--t, 40s) linear infinite;
+  animation-direction: var(--dir, normal);
+  pointer-events: none;
+}
+
+[data-cl-account] .cl-acc-orbit::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: var(--dot, var(--acc-accent));
+  box-shadow: 0 0 0 4px var(--dot-halo, rgba(13, 107, 206, 0.14));
+}
+
+[data-cl-account] .cl-acc-stage > :not(.cl-acc-orbit) {
+  position: relative;
+  z-index: 1;
+}
+
+[data-cl-account] .cl-acc-days {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  margin: var(--sp-1) 0 0;
+}
+
+/* 全页唯一的主角数字：大、轻，左缘往上方的文字对齐 */
+[data-cl-account] .cl-acc-days-num {
+  margin-left: -2px;
+  color: var(--acc-ink-1);
+  font-size: 64px;
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+}
+
+[data-cl-account] .cl-acc-days-unit {
+  color: var(--acc-ink-2);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+[data-cl-account] .cl-acc-stage .cl-acc-text {
+  margin-top: var(--sp-2);
+}
+
+[data-cl-account] .cl-acc-stage .cl-acc-badges {
+  margin-top: var(--sp-4);
+}
+
+[data-cl-account] .cl-acc-formcol {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-3);
+}
+
+@media (min-width: 880px) {
+  [data-cl-account] .cl-acc-login {
+    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1fr);
+    gap: var(--sp-5);
+    padding: var(--sp-5);
+  }
+
+  [data-cl-account] .cl-acc-formcol {
+    padding: var(--sp-5) var(--sp-3);
+  }
+}
+
+/* 标题、分段滑块、输入区、脚注依次浮入；换登录方式时输入区重新浮入一次 */
+[data-cl-account] .cl-acc-form .cl-acc-title {
+  margin-top: 0;
+  font-size: 24px;
+}
+
+[data-cl-account] .cl-acc-form .cl-acc-text {
+  margin-bottom: var(--sp-5);
+}
+
+[data-cl-account] .cl-acc-form > .cl-acc-seg {
+  margin-bottom: var(--sp-5);
+}
+
+[data-cl-account] .cl-acc-form .cl-acc-btn--primary {
+  margin-top: var(--sp-1);
+}
+
+[data-cl-account] .cl-acc-center {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--sp-3);
+}
+
+[data-cl-account] .cl-acc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: var(--sp-5);
+  text-align: center;
+}
+
+[data-cl-account] .cl-acc-foot > svg {
+  flex: none;
+  color: var(--acc-emerald);
+}
+
+[data-cl-account] .cl-acc-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin: var(--sp-5) 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: 12px;
+  background: var(--acc-inner);
+  color: var(--acc-ink-1);
+  font-size: 13.5px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+[data-cl-account] .cl-acc-stack {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+
+[data-cl-account] .cl-acc-stack > .cl-acc-btn--ghost {
+  justify-self: center;
+}
+
+/* ================================================================ 个人主页的排布：上面主角卡，下面左窄右宽，再一排入口 */
+[data-cl-account] .cl-acc-grid {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+/* 账号信息：值的左缘钉在同一条轴上，分割线也从那里起笔 */
+[data-cl-account] .cl-acc-rows {
+  display: grid;
+  margin: 0;
+  --acc-rows-axis: 100px;
+}
+
+[data-cl-account] .cl-acc-rows > div {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: var(--sp-3);
+  padding: var(--sp-2) 0;
+}
+
+[data-cl-account] .cl-acc-rows > div + div {
+  background: linear-gradient(var(--acc-divider), var(--acc-divider)) no-repeat var(--acc-rows-axis) 0 / 100% 1px;
+}
+
+[data-cl-account] .cl-acc-rows dt {
+  color: var(--acc-ink-2);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+[data-cl-account] .cl-acc-rows dd {
+  margin: 0;
+  color: var(--acc-ink-1);
+  font-size: 13.5px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+[data-cl-account] .cl-acc-card > .cl-acc-text {
+  margin-top: 0;
+}
+
+[data-cl-account] .cl-acc-card > .cl-acc-btn--toggle {
+  margin-top: var(--sp-4);
+}
+
+[data-cl-account] .cl-acc-panel {
+  margin-top: var(--sp-4);
+}
+
+[data-cl-account] .cl-acc-panel-note {
+  margin-top: var(--sp-3);
+}
+
+[data-cl-account] .cl-acc-body > .cl-acc-avatar {
+  margin-bottom: var(--sp-4);
+}
+
+/* 权益对比：一块凹槽底色，行和行之间只有一道淡线，不画格子 */
+[data-cl-account] .cl-acc-compare {
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--acc-inner);
+}
+
+[data-cl-account] .cl-acc-cmp-head,
+[data-cl-account] .cl-acc-cmp-row {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1.15fr) minmax(0, 1.35fr);
+  align-items: start;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+}
+
+[data-cl-account] .cl-acc-cmp-head {
+  padding-top: var(--sp-3);
+  padding-bottom: var(--sp-1);
+  color: var(--acc-ink-3);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+[data-cl-account] .cl-acc-cmp-head > span:last-child {
+  color: var(--acc-gold);
+}
+
+[data-cl-account] .cl-acc-cmp-row + .cl-acc-cmp-row {
+  background: linear-gradient(rgba(16, 40, 68, 0.055), rgba(16, 40, 68, 0.055)) no-repeat 0 0 / 100% 1px;
+}
+
+[data-cl-account] .cl-acc-cmp-row > div {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  color: var(--acc-ink-2);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+[data-cl-account] .cl-acc-cmp-row > div > svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+[data-cl-account] .cl-acc-cmp-row > div > span {
+  min-width: 0;
+}
+
+[data-cl-account] .cl-acc-cmp-name {
+  align-items: center;
+  color: var(--acc-ink-1);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+[data-cl-account] .cl-acc-cmp-name > svg {
+  margin-top: 0;
+  color: var(--acc-accent);
+}
+
+[data-cl-account] .cl-acc-cmp-free > svg {
+  color: var(--acc-ink-3);
+}
+
+[data-cl-account] .cl-acc-cmp-vip {
+  color: var(--acc-ink-1);
+}
+
+[data-cl-account] .cl-acc-cmp-vip > svg {
+  color: var(--acc-gold);
+}
+
+[data-cl-account] .cl-acc-panel-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+
+/* 入口块：和作业 Pro 的快捷工具同一块，悬停时浮成玻璃 */
+[data-cl-account] .cl-acc-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+[data-cl-account] .cl-acc-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--sp-2);
+  min-height: 60px;
+  padding: var(--sp-2);
+  border: 0;
+  border-radius: 12px;
+  background-color: var(--acc-inner);
+  color: var(--acc-ink-1);
+  font-family: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    transform 130ms var(--acc-ease),
+    background-color 180ms ease,
+    box-shadow 200ms ease;
+}
+
+/* 五个入口排成 3 + 2：最后一块占两格，不留空格 */
+[data-cl-account] .cl-acc-tile:last-child:nth-child(odd) {
+  grid-column: span 2;
+}
+
+[data-cl-account] .cl-acc-tile::before {
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+[data-cl-account] .cl-acc-tile:hover {
+  background-color: var(--acc-thumb);
+  background-image: radial-gradient(
+    160px circle at var(--mx, 50%) var(--my, 50%),
+    var(--acc-glow-white) 0%,
+    transparent 70%
+  );
+  box-shadow: var(--acc-thumb-shadow);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+
+[data-cl-account] .cl-acc-tile:hover::before {
+  opacity: 1;
+}
+
+[data-cl-account] .cl-acc-tile:active {
+  transform: scale(0.98);
+}
+
+[data-cl-account] .cl-acc-tile:focus-visible {
+  outline: 2px solid rgba(13, 107, 206, 0.8);
+  outline-offset: 2px;
+}
+
+[data-cl-account] .cl-acc-tile-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 999px;
+  background: rgba(13, 107, 206, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(13, 107, 206, 0.14);
+  color: var(--acc-accent);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 130ms var(--acc-ease);
+}
+
+[data-cl-account] .cl-acc-tile:hover .cl-acc-tile-ico {
+  background: var(--acc-accent);
+  color: #ffffff;
+}
+
+[data-cl-account] .cl-acc-tile:active .cl-acc-tile-ico {
+  transform: scale(0.92);
+}
+
+[data-cl-account] .cl-acc-tile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+[data-cl-account] .cl-acc-tile-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+[data-cl-account] .cl-acc-tile-sub {
+  color: var(--acc-ink-3);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+[data-cl-account] .cl-acc-tile-arrow {
+  flex: none;
+  margin-left: auto;
+  color: var(--acc-ink-3);
+  transition:
+    transform 160ms var(--acc-ease),
+    color 160ms ease;
+}
+
+[data-cl-account] .cl-acc-tile:hover .cl-acc-tile-arrow {
+  transform: translateX(2px);
+  color: var(--acc-accent);
+}
+
+[data-cl-account] .cl-acc-logout-row {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--sp-1);
+}
+
+@media (min-width: 900px) {
+  [data-cl-account] .cl-acc-grid {
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+    grid-template-areas:
+      'hero      hero'
+      'account   membership'
+      'links     links'
+      'logout    logout';
+    align-items: start;
+    align-content: start;
+  }
+
+  [data-cl-account] .cl-acc-hero {
+    grid-template-columns: minmax(0, 1fr) 264px;
+    align-items: center;
+  }
+
+  [data-cl-account] .cl-acc-area-hero { grid-area: hero; }
+  [data-cl-account] .cl-acc-area-account { grid-area: account; }
+  [data-cl-account] .cl-acc-area-membership { grid-area: membership; }
+  [data-cl-account] .cl-acc-area-links { grid-area: links; }
+  [data-cl-account] .cl-acc-area-logout { grid-area: logout; }
+}
+
+@media (max-width: 879px) {
+  /* 窄屏上品牌区压成一条：不转星轨，数字也小一号 */
+  [data-cl-account] .cl-acc-stage {
+    padding: var(--sp-4);
+  }
+
+  [data-cl-account] .cl-acc-orbit {
+    display: none;
+  }
+
+  [data-cl-account] .cl-acc-stage-mark {
+    width: 40px;
+    height: 40px;
+    margin-bottom: var(--sp-3);
+  }
+
+  [data-cl-account] .cl-acc-stage-mark > img {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+  }
+
+  [data-cl-account] .cl-acc-days-num {
+    font-size: 44px;
+  }
+}
+
+/* ================================================================ 手机：窗口铺满整屏 */
+@media (max-width: 639px) {
+  [data-cl-account].cl-acc-desk {
+    padding: 0;
+  }
+
+  [data-cl-account] .cl-acc-window,
+  [data-cl-account] .cl-acc-window--narrow,
+  [data-cl-account] .cl-acc-window--login {
+    width: 100%;
+    border-radius: 0;
+  }
+
+  [data-cl-account] .cl-acc-login {
+    padding: var(--sp-3);
+  }
+
+  [data-cl-account] .cl-acc-bar {
+    padding: var(--sp-2) var(--sp-4);
+  }
+
+  [data-cl-account] .cl-acc-body {
+    padding: var(--sp-5) var(--sp-4) var(--sp-6);
+  }
+
+  [data-cl-account] .cl-acc-card,
+  [data-cl-account] .cl-acc-hero {
+    padding: var(--sp-4);
+  }
+
+  /* 16px 起，手机上点进去不会自动放大页面 */
+  [data-cl-account] .cl-acc-input > input {
+    font-size: 16px;
+  }
+
+  [data-cl-account] .cl-acc-identity {
+    align-items: flex-start;
+  }
+
+  [data-cl-account] .cl-acc-rows {
+    --acc-rows-axis: 80px;
+  }
+
+  [data-cl-account] .cl-acc-rows > div {
+    grid-template-columns: 68px minmax(0, 1fr);
+  }
+
+  [data-cl-account] .cl-acc-cmp-head {
+    display: none;
+  }
+
+  [data-cl-account] .cl-acc-cmp-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-1);
+  }
+
+  [data-cl-account] .cl-acc-cmp-name {
+    margin-bottom: var(--sp-1);
+  }
+
+  /* 手机上没有表头：免费版 / VIP 写成每一行前面的小标签 */
+  [data-cl-account] .cl-acc-cmp-free::before,
+  [data-cl-account] .cl-acc-cmp-vip::before {
+    content: attr(data-label);
+    flex: none;
+    margin-top: 2px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: rgba(16, 46, 78, 0.06);
+    color: var(--acc-ink-3);
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+
+  [data-cl-account] .cl-acc-cmp-vip::before {
+    background: var(--acc-gold-soft);
+    color: var(--acc-gold);
+  }
+
+  [data-cl-account] .cl-acc-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ================================================================ 无障碍 */
+@media (prefers-reduced-motion: reduce) {
+  [data-cl-account] .cl-acc-btn,
+  [data-cl-account] .cl-acc-btn--toggle > svg:last-child,
+  [data-cl-account] .cl-acc-seg-thumb,
+  [data-cl-account] .cl-acc-input,
+  [data-cl-account] .cl-acc-tile,
+  [data-cl-account] .cl-acc-tile::before,
+  [data-cl-account] .cl-acc-tile-ico,
+  [data-cl-account] .cl-acc-tile-arrow {
+    transition: none;
+  }
+
+  /* 所有循环和进场动画一并停掉：天光、星轨、呼吸光、扫光、浮入、轻抖 */
+  [data-cl-account] .cl-acc-window,
+  [data-cl-account] .cl-acc-in,
+  [data-cl-account] .cl-acc-error,
+  [data-cl-account] .cl-acc-glow,
+  [data-cl-account] .cl-acc-orbit,
+  [data-cl-account] .cl-acc-stage-mark::before,
+  [data-cl-account] .cl-acc-btn--primary::after,
+  [data-cl-account] .cl-acc-btn--primary:hover:not(:disabled) {
+    animation: none;
+  }
+}
+
+/* 系统要求降低透明度时，玻璃一律退回实底 */
+@media (prefers-reduced-transparency: reduce) {
+  [data-cl-account] .cl-acc-btn,
+  [data-cl-account] .cl-acc-seg-thumb,
+  [data-cl-account] .cl-acc-window {
+    background-color: #ffffff;
+    backdrop-filter: none;
+  }
+
+  /* 主按钮本来就不是玻璃：别被上一条冲成白底白字 */
+  [data-cl-account] .cl-acc-btn--primary {
+    background-color: var(--acc-accent);
+  }
+
+  [data-cl-account] .cl-acc-bar {
+    background: #f6f8fb;
+    backdrop-filter: none;
+  }
+}

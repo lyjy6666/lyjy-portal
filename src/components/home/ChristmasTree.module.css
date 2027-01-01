@@ -1,0 +1,359 @@
+/* 节日祝福 · 首页圣诞树入口（带「即将下线」角标）与新年祝福弹层 */
+
+.fab {
+  position: fixed;
+  right: 24px;
+  bottom: 232px;
+  z-index: 45;
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 1px solid rgb(110 231 183 / 35%);
+  border-radius: 999px;
+  background: rgb(16 42 32 / 88%);
+  color: #86efac;
+  box-shadow: 0 12px 32px -12px rgb(2 6 23 / 90%);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  text-decoration: none;
+  overflow: visible;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+@media (hover: hover) {
+  .fab:hover {
+    background: rgb(22 66 46 / 92%);
+    border-color: rgb(110 231 183 / 60%);
+    transform: translateY(-1px);
+  }
+}
+
+.fabBadge {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 7px;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 999px;
+  background: rgb(220 38 38 / 94%);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 12px -4px rgb(2 6 23 / 85%);
+}
+
+.fab:focus-visible {
+  outline-color: #86efac;
+}
+
+.fab:active {
+  transform: translateY(1px);
+}
+
+/* 只取贺卡标题和年份用到的思源宋体分片。 */
+@font-face {
+  font-family: 'New Year Serif';
+  src: url('@fontsource-variable/noto-serif-sc/files/noto-serif-sc-117-wght-normal.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 200 900;
+  unicode-range: U+4E50, U+5FEB;
+}
+
+@font-face {
+  font-family: 'New Year Serif';
+  src: url('@fontsource-variable/noto-serif-sc/files/noto-serif-sc-118-wght-normal.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 200 900;
+  unicode-range: U+5E74;
+}
+
+@font-face {
+  font-family: 'New Year Serif';
+  src: url('@fontsource-variable/noto-serif-sc/files/noto-serif-sc-119-wght-normal.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 200 900;
+  unicode-range: U+0030-0039, U+65B0;
+}
+
+.overlay {
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --edge-x: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --edge-y: max(16px, env(safe-area-inset-top), env(safe-area-inset-bottom));
+  --ink: #071323;
+  position: fixed;
+  inset: 0;
+  width: min(480px, max(288px, 80dvh - 108px), 100% - 2 * var(--edge-x));
+  max-width: none;
+  max-height: calc(100dvh - 2 * var(--edge-y));
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 24px;
+  color: #fff1d5;
+  background: var(--ink);
+  box-shadow: 0 28px 96px rgb(0 4 14 / 60%), 0 4px 20px rgb(2 8 22 / 24%);
+  font-family: 'Noto Sans SC', 'Source Han Sans SC', sans-serif;
+  text-align: center;
+  isolation: isolate;
+}
+
+:global(html):has(.overlay[open]) {
+  overflow: hidden;
+}
+
+.overlay::backdrop {
+  background: rgb(2 8 19 / 70%);
+  -webkit-backdrop-filter: blur(12px) saturate(70%);
+  backdrop-filter: blur(12px) saturate(70%);
+}
+
+.card {
+  position: relative;
+  container-type: inline-size;
+  background: linear-gradient(175deg, var(--ink) 65%, #0c1b30);
+}
+
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 24px;
+  box-shadow: inset 0 0 0 1px rgb(236 218 183 / 24%);
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.025' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+}
+
+/* 插画底部渐隐到深蓝色，年份落在船下的水面留白处。 */
+.scene {
+  position: relative;
+  aspect-ratio: 15 / 13;
+  margin-bottom: -12%;
+  background: url('/new-year-2027.webp') center / cover no-repeat;
+  pointer-events: none;
+}
+
+.sparks, .reflections {
+  position: absolute;
+  inset: 0;
+  opacity: .75;
+}
+
+.sparks {
+  background:
+    radial-gradient(circle at 35% 29%, #fffadc 1px, #ffc46f70 4px, transparent 22px),
+    radial-gradient(circle at 68.75% 36.3%, #fffadc 1px, #ffc46f59 3px, transparent 16px),
+    radial-gradient(circle at 9.4% 13.7%, #fff3ce 1px, transparent 3px),
+    radial-gradient(circle at 63.75% 25%, #fff3ce 1px, transparent 3px),
+    radial-gradient(circle at 80.8% 10.1%, #fff3ce 1px, transparent 3px);
+}
+
+.reflections {
+  background:
+    radial-gradient(ellipse 26px 1px at 35% 68%, #ffe19d, transparent),
+    radial-gradient(ellipse 16px 1px at 37% 70.5%, #ffe19d, transparent),
+    radial-gradient(ellipse 12px 1px at 67% 66%, #ffe19d, transparent),
+    radial-gradient(ellipse 8px 1px at 56% 75.8%, #ffb44b, transparent);
+}
+
+.greeting {
+  position: relative;
+  padding: 0 16px clamp(28px, 8cqw, 40px);
+}
+
+.year {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  color: #f2c98d;
+  font: 500 clamp(20px, 5.6cqw, 26px)/1.2 'New Year Serif', serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .2em;
+  text-shadow: 0 1px 8px var(--ink);
+}
+
+.year::before,
+.year::after {
+  content: '';
+  width: clamp(36px, 12cqw, 56px);
+  height: var(--sp-2);
+  background:
+    linear-gradient(90deg, transparent, #c99f64) left center / calc(100% - 8px) 1px no-repeat,
+    radial-gradient(closest-side, #ffe3a8 50%, transparent) right center / 6px 6px no-repeat;
+}
+
+.year::after {
+  transform: rotate(180deg);
+  margin-left: -.2em;
+}
+
+.title {
+  margin: var(--sp-2) 0 0;
+  padding-left: .18em;
+  font: 650 clamp(36px, 11cqw, 52px)/1.35 'New Year Serif', serif;
+  letter-spacing: .18em;
+  color: #ffeac2;
+  background: linear-gradient(170deg, #ffe0a2 14%, #fff5da 42%, #eec489 85%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.wish {
+  margin: 16px 0 0;
+  color: #dde4eb;
+  font-size: clamp(14px, 3.6cqw, 16px);
+  line-height: 1.9;
+  letter-spacing: .08em;
+  text-wrap: balance;
+}
+
+.sign {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: var(--sp-2);
+  margin: 24px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #b59f81;
+  letter-spacing: .12em;
+}
+
+.sign span {
+  font-weight: 600;
+  letter-spacing: .18em;
+}
+
+.close {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-2);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: var(--sp-1);
+  border: 0;
+  border-radius: 50%;
+  background: rgb(11 23 42 / 34%) content-box;
+  color: #edece7;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  touch-action: manipulation;
+  transition: transform 180ms ease, background-color 180ms ease;
+}
+
+.close::before {
+  content: '';
+  position: absolute;
+  inset: var(--sp-1);
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #fff9, #fff1 50%, #fff6);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+.close:is(:hover, :active) {
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), #b1d8ff45, transparent 32px) rgb(13 27 48 / 70%) content-box;
+  color: white;
+}
+
+.close:active {
+  transform: scale(.94);
+}
+
+.close:focus-visible {
+  outline: 2px solid #ffdfa7;
+  outline-offset: -2px;
+}
+
+@media (max-width: 640px) {
+  .fab {
+    right: 16px;
+    bottom: 96px;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-height: 540px) and (min-width: 500px) {
+  .overlay {
+    width: min(720px, 100% - 2 * var(--edge-x), 182dvh);
+  }
+
+  .card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .scene {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    mask-image: linear-gradient(90deg, #000 78%, transparent);
+  }
+
+  .greeting {
+    align-self: center;
+    padding: 44px 12px 32px;
+  }
+
+  .year { font-size: 20px; }
+  .title { font-size: 36px; }
+  .wish { margin-top: 12px; font-size: 14px; }
+  .sign { margin-top: 16px; }
+}
+
+@media (max-height: 480px) and (max-width: 499px) {
+  .greeting { padding-bottom: 16px; }
+  .wish, .sign { margin-top: var(--sp-2); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .overlay[open] {
+    animation: arrive 220ms cubic-bezier(.2,.7,.3,1);
+  }
+
+  .sparks { animation: gleam 3.8s ease-in-out infinite alternate; }
+  .reflections { animation: gleam 2.2s ease-in-out -.6s infinite alternate; }
+}
+
+@keyframes arrive {
+  from { opacity: 0; transform: scale(.97); }
+}
+
+@keyframes gleam {
+  from { opacity: .12; }
+  to { opacity: .95; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fab,
+  .close { transition: none; }
+  .close:active { transform: none; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .overlay::backdrop { background: #030a14; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .close { background: #0d1b30 content-box; }
+}
+
+@media (forced-colors: active) {
+  .title { background: none; -webkit-text-fill-color: currentColor; }
+  .overlay, .close { border: 1px solid ButtonText; }
+}

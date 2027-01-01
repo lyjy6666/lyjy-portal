@@ -1,0 +1,127 @@
+/* ===== 顶栏最右边的背景音乐开关 ===== */
+
+.toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px 0 12px;
+  border: 1px solid var(--an-line);
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 3%);
+  color: var(--an-ink-3);
+  font-family: var(--an-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.22s ease,
+    border-color 0.22s ease,
+    background 0.22s ease;
+}
+
+.toggle:hover {
+  color: var(--an-ink);
+  border-color: var(--an-line-strong);
+  background: rgb(255 255 255 / 6%);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--an-gold);
+  outline-offset: 4px;
+}
+
+/* 出声的时候：金色的一圈，里面的小音条跟着跳 */
+.on,
+.on:hover {
+  color: var(--an-gold);
+  border-color: rgb(252 211 77 / 50%);
+  background: rgb(252 211 77 / 7%);
+}
+
+/* 等用户点一下的状态：外圈轻轻扩散几下，提醒这儿有个开关 */
+.waiting::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 0 rgb(252 211 77 / 45%);
+  animation: call 1.8s ease-out 3;
+  pointer-events: none;
+}
+
+@keyframes call {
+  to {
+    box-shadow: 0 0 0 10px rgb(252 211 77 / 0%);
+  }
+}
+
+.icon {
+  width: 15px;
+  height: 15px;
+}
+
+.eq {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 12px;
+}
+
+.eqLine {
+  width: 2px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  animation: eq 0.9s ease-in-out infinite;
+}
+
+.eqLine:nth-child(2) {
+  animation-delay: -0.3s;
+  animation-duration: 0.7s;
+}
+
+.eqLine:nth-child(3) {
+  animation-delay: -0.15s;
+  animation-duration: 1.15s;
+}
+
+@keyframes eq {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* 手机上顶栏挤：只留图标 */
+@media (max-width: 639px) {
+  .toggle {
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+  }
+
+  .text {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eqLine {
+    animation: none;
+    transform: scaleY(0.7);
+  }
+
+  .waiting::after {
+    animation: none;
+  }
+}

@@ -1,0 +1,60 @@
+/* 章节切换时，星空和光晕的颜色跟着 --an-tint 过渡 */
+@property --an-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #38bdf8;
+}
+
+.shell {
+  /* 颜色 */
+  --an-bg: #050810;
+  --an-ink: #f2f5fa;
+  --an-ink-2: #b6c2d5;
+  --an-ink-3: #7d8ba3;
+  --an-line: rgb(182 194 213 / 14%);
+  --an-line-strong: rgb(182 194 213 / 32%);
+  --an-gold: #fcd34d;
+  --an-gold-deep: #f59e0b;
+  --an-panel: rgb(9 14 25 / 66%);
+  /* 当前章节的主题色，由页面按章节覆盖 */
+  --an-tint: #38bdf8;
+
+  /* 字体 */
+  --an-sans: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', ui-sans-serif, system-ui,
+    -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --an-serif: 'Noto Serif SC Variable', 'Songti SC', 'STSong', 'PingFang SC', 'Microsoft YaHei',
+    serif;
+  --an-display: var(--an-fraunces), 'Noto Serif SC Variable', 'Songti SC', Georgia, serif;
+  --an-mono: var(--an-plex-mono), ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New',
+    monospace;
+
+  --an-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --an-wrap: 1240px;
+  --an-gutter: clamp(1.25rem, 5vw, 4.5rem);
+
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  /* 固定定位的装饰和还没走到的刻度不许把页面撑宽 */
+  overflow-x: clip;
+  background: var(--an-bg);
+  color: var(--an-ink);
+  font-family: var(--an-sans);
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  transition: --an-tint 1.4s ease;
+}
+
+.shell ::selection {
+  background: color-mix(in srgb, var(--an-gold) 34%, transparent);
+  color: #fff;
+}
+
+/* 正文区永远压在星空上面 */
+.content {
+  position: relative;
+  z-index: 1;
+}

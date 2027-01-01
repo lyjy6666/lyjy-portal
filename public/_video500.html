@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>500 天 · 横版视频</title>
+<style>
+  html, body { margin: 0; background: #05070c; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+/* ============================================================
+   500 天回顾视频 · 纯 canvas 绘制，MediaRecorder 实时录制
+   横屏 1920x1080 / 30fps / 32 秒
+   所有数字来自 src/data/anniversary.ts（36 存档 / 13 可运行 / 23 入口）
+   ============================================================ */
+
+const W = 1920, H = 1080;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const AMBER = '#fbbf24', AMBER_SOFT = '#fcd34d';
+const INK = '#e2e8f0', MUTED = '#94a3b8', DIM = '#64748b';
+const BG = '#05070c';
+const FONT = '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif';
+
+/* ---------- 版式常量（横版左文右图） ---------- */
+const LX = 130;            // 左栏起始 x
+const LW = 780;            // 左栏宽度
+const IMG_BOX = { x: 980, y: 170, w: 810, h: 600 };  // 右栏图片区
+
+/* ---------- 素材 ---------- */
+const POSTER = (id) => `/anniversary/posters/${id}.webp`;
+const PORTAL = (id) => `/anniversary/portal/${id}.webp`;
+
+const IMAGES = {
+  'v8.4': POSTER('v8.4'),
+  'v8.6-home': POSTER('v8.6-home'),
+  'v8.6-search': POSTER('v8.6-search'),
+  'v8.10-nav': POSTER('v8.10-nav'),
+  'v8.10-search': POSTER('v8.10-search'),
+  'v8.11-home': POSTER('v8.11-home'),
+  'v8.23-nav': POSTER('v8.23-nav'),
+  'v8.23plus-nav': POSTER('v8.23plus-nav'),
+  'v8.27-home': POSTER('v8.27-home'),
+  'v8.27-nav': POSTER('v8.27-nav'),
+  'v8.27-search': POSTER('v8.27-search'),
+  'v1.29-home-new': POSTER('v1.29-home-new'),
+  'v5.30-home': POSTER('v5.30-home'),
+  'p3': PORTAL('v3'), 'p5': PORTAL('v5'), 'p6': PORTAL('v6'),
+  'p65': PORTAL('v65'), 'p7pre': PORTAL('v7pre'), 'p7': PORTAL('v7'), 'p8': PORTAL('v8'),
+};
+const img = {};
+
+/* ---------- 星空背景（固定种子） ---------- */
+const STARS = (() => {
+  let s = 20251218;
+  const rnd = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+  return Array.from({ length: 110 }, () => ({
+    x: rnd() * W, y: rnd() * H, r: 0.6 + rnd() * 1.5, a: 0.16 + rnd() * 0.45,
+  }));
+})();
+
+/* ---------- 工具 ---------- */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const env = (t, a, b, fin = 0.4, fout = 0.4) => Math.min(seg(t, a, a + fin), 1 - seg(t, b - fout, b));
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawBackground(t) {
+  ctx.fillStyle = BG;
+  ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(W * 0.3, -160, 0, W * 0.3, -160, 1000);
+  g.addColorStop(0, 'rgba(56,189,248,0.16)');
+  g.addColorStop(1, 'rgba(56,189,248,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, 700);
+  const g2 = ctx.createRadialGradient(W * 0.85, 160, 0, W * 0.85, 160, 800);
+  g2.addColorStop(0, 'rgba(251,191,36,0.10)');
+  g2.addColorStop(1, 'rgba(251,191,36,0)');
+  ctx.fillStyle = g2;
+  ctx.fillRect(0, 0, W, 800);
+  for (const st of STARS) {
+    const tw = 0.75 + 0.25 * Math.sin(t * 1.6 + st.x * 0.05);
+    ctx.globalAlpha = st.a * tw;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** 小标签：align='left' 用于左栏，'center' 用于居中段 */
+function drawKicker(text, alpha, { y = 290, align = 'left', x = LX, size = 32 } = {}) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = `600 ${size}px ${FONT}`;
+  ctx.textAlign = align;
+  ctx.fillStyle = AMBER;
+  ctx.fillText(text, align === 'center' ? W / 2 : x, y);
+  ctx.restore();
+}
+
+/** 大标题，支持 \n 断行 */
+function drawTitle(lines, alpha, { y = 400, size = 84, lineGap = 1.26, align = 'left', x = LX, color = INK } = {}) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = `800 ${size}px ${FONT}`;
+  ctx.textAlign = align;
+  ctx.fillStyle = color;
+  const px = align === 'center' ? W / 2 : x;
+  lines.forEach((ln, i) => ctx.fillText(ln, px, y + i * size * lineGap));
+  ctx.restore();
+}
+
+/** 正文段落，按宽度自动折行 */
+function drawParagraph(text, alpha, { y = 600, size = 34, color = MUTED, maxWidth = LW, lineHeight = 1.62, align = 'left', x = LX } = {}) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = `400 ${size}px ${FONT}`;
+  ctx.textAlign = align;
+  ctx.fillStyle = color;
+  const lines = [];
+  let cur = '';
+  for (const ch of text) {
+    if (ch === '\n') { lines.push(cur); cur = ''; continue; }
+    if (ctx.measureText(cur + ch).width > maxWidth) { lines.push(cur); cur = ch; }
+    else cur += ch;
+  }
+  if (cur) lines.push(cur);
+  const px = align === 'center' ? W / 2 : x;
+  lines.forEach((ln, i) => ctx.fillText(ln, px, y + i * size * lineHeight));
+  ctx.restore();
+  return lines.length;
+}
+
+/** 在 box 内 contain 绘制图片，带圆角与描边 */
+function drawImage(key, alpha, { box = IMG_BOX, scale = 1, radius = 20 } = {}) {
+  const im = img[key];
+  if (!im || !im.complete || !im.naturalWidth) return null;
+  const iw = im.naturalWidth, ih = im.naturalHeight;
+  const fit = Math.min(box.w / iw, box.h / ih);
+  const dw = iw * fit * scale, dh = ih * fit * scale;
+  const dx = box.x + (box.w - dw) / 2, dy = box.y + (box.h - dh) / 2;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.shadowColor = 'rgba(0,0,0,0.6)';
+  ctx.shadowBlur = 46;
+  ctx.shadowOffsetY = 20;
+  roundRect(dx, dy, dw, dh, radius);
+  ctx.clip();
+  ctx.drawImage(im, dx, dy, dw, dh);
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.9;
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  roundRect(dx, dy, dw, dh, radius);
+  ctx.stroke();
+  ctx.restore();
+  return { x: dx, y: dy, w: dw, h: dh };
+}
+
+/** 左栏底部：名称 + 日期 */
+function drawCaption(main, sub, alpha, { y = 800, x = LX, align = 'left' } = {}) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.textAlign = align;
+  const px = align === 'center' ? W / 2 : x;
+  ctx.font = `700 44px ${FONT}`;
+  ctx.fillStyle = INK;
+  ctx.fillText(main, px, y);
+  if (sub) {
+    ctx.font = `400 32px ${FONT}`;
+    ctx.fillStyle = DIM;
+    ctx.fillText(sub, px, y + 54);
+  }
+  ctx.restore();
+}
+
+/** 底部进度轨 */
+function drawProgress(t, alpha) {
+  const p = clamp(t / DURATION);
+  const y = H - 70;
+  const x0 = 130, x1 = W - 130;
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.9;
+  ctx.fillStyle = 'rgba(148,163,184,0.22)';
+  ctx.fillRect(x0, y, x1 - x0, 4);
+  ctx.fillStyle = AMBER;
+  ctx.fillRect(x0, y, (x1 - x0) * p, 4);
+  ctx.beginPath();
+  ctx.arc(x0 + (x1 - x0) * p, y + 2, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.font = `600 28px ${FONT}`;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = DIM;
+  ctx.fillText('2025.08.04', x0, y + 44);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = AMBER_SOFT;
+  ctx.fillText('2026.12.18', x1, y + 44);
+  ctx.restore();
+}
+
+/** 居中大数字 */
+function drawCounter(value, label, alpha, { y = 620, size = 260, x = W / 2 } = {}) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.textAlign = 'center';
+  ctx.font = `800 ${size}px ${FONT}`;
+  ctx.fillStyle = AMBER;
+  ctx.fillText(String(value), x, y);
+  ctx.font = `600 44px ${FONT}`;
+  ctx.fillStyle = INK;
+  ctx.fillText(label, x, y + 100);
+  ctx.restore();
+}
+
+/* ============================================================
+   分镜（单位：秒）
+   ============================================================ */
+const DURATION = 45;
+/** 内部编排总长（含「站主有话说」一屏），按比例映射到成片时长——整体放慢而不破坏分镜比例 */
+const INTERNAL = 38;
+const TIME_SCALE = INTERNAL / DURATION;
+
+const LINES_SEQ = [
+  { k: 'v8.4', d: '2025.08.04', n: '主页 8.4' },
+  { k: 'v8.6-home', d: '2025.08.06', n: '主页 8.6' },
+  { k: 'v8.6-search', d: '2025.08.06', n: '搜索 8.6' },
+  { k: 'v8.10-nav', d: '2025.08.10', n: '导航 8.10' },
+  { k: 'v8.10-search', d: '2025.08.10', n: '搜索 8.10' },
+  { k: 'v8.11-home', d: '2025.08.11', n: '主页 8.11' },
+  { k: 'v8.23-nav', d: '2025.08.23', n: '导航 8.23' },
+  { k: 'v8.23plus-nav', d: '2025.08.23', n: '导航 8.23+' },
+  { k: 'v8.27-home', d: '2025.08.27', n: '主页 8.27' },
+  { k: 'v8.27-nav', d: '2025.08.27', n: '导航 8.27' },
+  { k: 'v8.27-search', d: '2025.08.27', n: '搜索 8.27' },
+];
+
+const PORTAL_SEQ = [
+  { k: 'p3', n: 'V3.0', d: '2025' },
+  { k: 'p5', n: 'V5.0', d: '2026.07.11' },
+  { k: 'p6', n: 'V6.0', d: '2026.09.24' },
+  { k: 'p65', n: 'V6.5', d: '2026.10' },
+  { k: 'p7pre', n: 'V7.0 preview', d: '2026.11.07' },
+  { k: 'p7', n: 'V7.0', d: '2026.11.14' },
+  { k: 'p8', n: 'V8.0', d: '2026.11.27' },
+];
+
+function render(realT) {
+  const t = realT * TIME_SCALE;
+  drawBackground(realT);
+
+  /* ---- 1. 钩子 0–3.2s（居中） ---- */
+  if (t < 3.4) {
+    const a = env(t, 0, 3.4, 0.7, 0.6);
+    drawKicker('500 天', a, { y: 400, align: 'center', size: 40 });
+    const text = '500 天前，这里只有一个主页。';
+    const n = Math.floor(seg(t, 0.3, 2.2) * text.length);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.font = `800 84px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = INK;
+    ctx.fillText(text.slice(0, n), W / 2, 560);
+    ctx.restore();
+    drawParagraph('index.html', a * seg(t, 2.0, 2.6), { y: 660, size: 44, color: DIM, align: 'center' });
+  }
+
+  /* ---- 2. 起点 3.2–7.2s（左文右图） ---- */
+  if (t >= 3.2 && t < 7.4) {
+    const a = env(t, 3.2, 7.4, 0.6, 0.6);
+    const p = seg(t, 3.2, 7.4);
+    drawKicker('起点 · 2025.08.04', a);
+    drawTitle(['一台电脑，', '一个主页。'], a, { y: 400 });
+    drawParagraph('档案里的第一份存档。雪山背景、一句名言、七个入口。', a, { y: 610 });
+    drawCaption('主页 8.4', '2025.08.04 · 第一份存档', a, { y: 770 });
+    const box = drawImage('v8.4', a, { scale: 1 + p * 0.04 });
+    if (box) {
+      const ca = a * seg(t, 4.4, 5.0);
+      const callouts = [
+        { x: 0.717, y: 0.305 },
+        { x: 0.85, y: 0.592 },
+      ];
+      for (const c of callouts) {
+        const cx = box.x + box.w * c.x, cy = box.y + box.h * c.y;
+        ctx.save();
+        ctx.globalAlpha = ca;
+        ctx.strokeStyle = AMBER;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 24 + 5 * Math.sin(t * 5), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = AMBER;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      const ta = a * seg(t, 4.8, 5.4);
+      ctx.save();
+      ctx.globalAlpha = ta;
+      ctx.textAlign = 'left';
+      ctx.font = `700 34px ${FONT}`;
+      ctx.fillStyle = AMBER_SOFT;
+      ctx.fillText('「获取失败：未知错误」挂了 500 天', LX, 890);
+      ctx.font = `400 30px ${FONT}`;
+      ctx.fillStyle = MUTED;
+      ctx.fillText('「时间胶囊」的 href 是 #，从没启用过', LX, 944);
+      ctx.restore();
+    }
+  }
+
+  /* ---- 3. 三条线 7.2–11.8s（左文右图快切） ---- */
+  if (t >= 7.2 && t < 12.0) {
+    const a = env(t, 7.2, 12.0, 0.6, 0.6);
+    const p = seg(t, 7.2, 12.0);
+    drawKicker('三条线 · 2025 年 8 月', a);
+    drawTitle(['23 天里，', '三条线一起跑。'], a, { y: 400 });
+    drawParagraph('主页、搜索、导航各自开发、各自部署，那时还没有「门户」这个概念。', a, { y: 610 });
+    const idx = Math.min(LINES_SEQ.length - 1, Math.floor(p * LINES_SEQ.length));
+    const cur = LINES_SEQ[idx];
+    const local = (p * LINES_SEQ.length) % 1;
+    drawImage(cur.k, a, { scale: 1.02 + local * 0.03 });
+    drawCaption(cur.n, cur.d, a, { y: 800 });
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.textAlign = 'left';
+    ctx.font = `700 38px ${FONT}`;
+    ctx.fillStyle = AMBER;
+    ctx.fillText(`${idx + 1} / 11 份存档`, LX, 910);
+    // 搜索页的背景图当年没跟着代码留下来——空白是真实状态
+    if (cur.k.includes('search')) {
+      ctx.font = `600 30px ${FONT}`;
+      ctx.fillStyle = AMBER_SOFT;
+      ctx.fillText('背景图没跟着代码留下来', LX, 960);
+    }
+    ctx.restore();
+  }
+
+  /* ---- 4. 空窗 11.8–15.0s（居中） ---- */
+  if (t >= 11.8 && t < 15.2) {
+    const a = env(t, 11.8, 15.2, 0.7, 0.7);
+    drawKicker('空窗 · 2025.09 — 2026.01', a, { y: 250, align: 'center', size: 36 });
+    const n = Math.round(easeOut(seg(t, 12.2, 14.2)) * 155);
+    drawCounter(n, '天没有存档', a, { y: 600, size: 250 });
+    drawParagraph('这一段没有代码，但也是 500 天的一部分。', a * seg(t, 13.4, 14.0), { y: 830, size: 38, align: 'center' });
+  }
+
+  /* ---- 5. 回归 + 爆发 15.0–19.6s ---- */
+  if (t >= 15.0 && t < 19.8) {
+    const a = env(t, 15.0, 19.8, 0.6, 0.6);
+    const p = seg(t, 15.0, 19.8);
+    if (p < 0.45) {
+      drawKicker('回归 · 2026.01.29', a);
+      drawTitle(['1 月 29 日，', '回来了。'], a, { y: 400 });
+      drawParagraph('一天之内四个存档。第二天，工具线冒出第一个雏形。', a, { y: 610 });
+      const q = seg(p, 0, 0.45);
+      const key = q < 0.5 ? 'v1.29-home-new' : 'v5.30-home';
+      drawImage(key, a, { scale: 1.02 });
+      drawCaption(q < 0.5 ? '主页 1.29 新' : '主页 5.30', q < 0.5 ? '2026.01.29 · 回归' : '2026.05.30 · 主页线最大存档', a, { y: 800 });
+    } else {
+      drawKicker('爆发 · 2026.06.05', a, { y: 250, align: 'center', size: 36 });
+      drawTitle(['6 月 5 日，', '一天六个项目。'], a, { y: 370, size: 76, align: 'center' });
+      const n = Math.max(1, Math.round(easeOut(seg(p, 0.45, 0.8)) * 6));
+      drawCounter(n, '个项目同日产出', a, { y: 700, size: 230 });
+      drawParagraph('导航页、搜索页、作业管理、格式转换、番茄钟、语音朗读', a * seg(p, 0.6, 0.75), { y: 860, size: 34, align: 'center', maxWidth: 1500 });
+    }
+  }
+
+  /* ---- 6. 合并 19.6–23.6s（左文右图） ---- */
+  if (t >= 19.6 && t < 23.8) {
+    const a = env(t, 19.6, 23.8, 0.6, 0.6);
+    const p = seg(t, 19.6, 23.8);
+    drawKicker('合并 · 2026.06.29', a);
+    drawTitle(['四条线，', '并成一条。'], a, { y: 400 });
+    drawParagraph('V4.0 上线：多站整合到单一域名。从这天起，不再有互相独立的版本存档。', a, { y: 610 });
+    const idx = Math.min(PORTAL_SEQ.length - 1, Math.floor(p * PORTAL_SEQ.length));
+    const cur = PORTAL_SEQ[idx];
+    drawImage(cur.k, a, { scale: 1.02 });
+    drawCaption(cur.n, cur.d, a, { y: 800 });
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.textAlign = 'left';
+    ctx.font = `400 32px ${FONT}`;
+    ctx.fillStyle = DIM;
+    ctx.fillText('合并之后的七代门户', LX, 910);
+    ctx.restore();
+  }
+
+  /* ---- 7. 现在 23.6–27.6s（左数字右图） ---- */
+  if (t >= 23.6 && t < 27.8) {
+    const a = env(t, 23.6, 27.8, 0.6, 0.6);
+    const p = seg(t, 23.6, 27.8);
+    drawKicker('现在 · 2026.12', a);
+    drawTitle(['从一条线，', '到一环星。'], a, { y: 400 });
+    // 入口数与截图必须对应：17 是 V6.0、22 是 V7.0、23 是 V8.0
+    let n = 17, key = 'p6', ver = 'V6.0', date = '2026.09.24 · 银河圆环';
+    if (p > 0.33) { n = 22; key = 'p7'; ver = 'V7.0'; date = '2026.11.14'; }
+    if (p > 0.66) { n = 23; key = 'p8'; ver = 'V8.0'; date = '2026.11.27 · 此刻的版本'; }
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.textAlign = 'left';
+    ctx.font = `800 230px ${FONT}`;
+    ctx.fillStyle = AMBER;
+    ctx.fillText(String(n), LX, 760);
+    ctx.font = `600 42px ${FONT}`;
+    ctx.fillStyle = INK;
+    ctx.fillText('个入口', LX + 300, 760);
+    ctx.restore();
+    const ia = a * seg(p, 0.12, 0.32);
+    drawImage(key, ia, { scale: 1.02 });
+    drawCaption(ver, date, ia, { y: 880 });
+  }
+
+  /* ---- 8. 站主有话说 27.6–33.6s（居中，三段依次浮现） ---- */
+  if (t >= 27.6 && t < 33.6) {
+    const a = env(t, 27.6, 33.6, 0.6, 0.6);
+    const p = seg(t, 27.6, 33.6);
+    drawKicker('站主有话说', a, { y: 250, align: 'center', size: 42 });
+    const blocks = [
+      { lines: ['AI 刚火起来那年，我抢到了扣子编程的体验名额。', '正巧刷到一条个人主页的视频，灵感就这么来了。'], y: 390 },
+      { lines: ['这一做就是 500 天。工具换了一轮又一轮，模型一直在变，', '但最开始想做的那件事，没变过。'], y: 550 },
+      { lines: ['后面还会继续探索 AI 和科技。', '我们两周年再见。'], y: 710, accentLast: true },
+    ];
+    blocks.forEach((b, i) => {
+      const ba = a * seg(p, i * 0.3, i * 0.3 + 0.16);
+      ctx.save();
+      ctx.globalAlpha = ba;
+      ctx.textAlign = 'center';
+      b.lines.forEach((ln, j) => {
+        const isAccent = b.accentLast && j === b.lines.length - 1;
+        ctx.font = `${isAccent ? 800 : 500} ${isAccent ? 52 : 44}px ${FONT}`;
+        ctx.fillStyle = isAccent ? AMBER : INK;
+        ctx.fillText(ln, W / 2, b.y + j * 64);
+      });
+      ctx.restore();
+    });
+  }
+
+  /* ---- 9. 收尾 33.6–38s（居中） ---- */
+  if (t >= 33.6) {
+    const a = env(t, 33.6, INTERNAL, 0.6, 0.7);
+    drawKicker('500 天', a, { y: 340, align: 'center', size: 40 });
+    const lines = ['这不是一条增长曲线，', '是一个小站慢慢成为家的过程。'];
+    const total = lines[0].length + lines[1].length;
+    const n = Math.floor(seg(t, 34.0, 36.4) * total);
+    const l1 = lines[0].slice(0, Math.min(n, lines[0].length));
+    const l2 = n > lines[0].length ? lines[1].slice(0, n - lines[0].length) : '';
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.textAlign = 'center';
+    ctx.font = `800 72px ${FONT}`;
+    ctx.fillStyle = INK;
+    ctx.fillText(l1, W / 2, 500);
+    ctx.fillStyle = AMBER_SOFT;
+    ctx.fillText(l2, W / 2, 610);
+    ctx.restore();
+    const sa = a * seg(t, 36.4, 37.0);
+    ctx.save();
+    ctx.globalAlpha = sa;
+    ctx.textAlign = 'center';
+    ctx.font = `600 42px ${FONT}`;
+    ctx.fillStyle = MUTED;
+    ctx.fillText('2026.12.18 · 建站 500 天', W / 2, 760);
+    ctx.font = `700 46px ${FONT}`;
+    ctx.fillStyle = AMBER;
+    ctx.fillText('打开 lyjy.netlify.app 体验一下吧', W / 2, 850);
+    ctx.restore();
+  }
+
+  drawProgress(realT, 0.85);
+}
+
+/* ============================================================
+   录制
+   ============================================================ */
+async function loadImages() {
+  await Promise.all(Object.entries(IMAGES).map(([k, src]) => new Promise((res) => {
+    const im = new Image();
+    im.onload = () => { img[k] = im; res(); };
+    im.onerror = () => { console.error('load fail', src); res(); };
+    im.src = src;
+  })));
+}
+
+window.__record = async () => {
+  await loadImages();
+  const missing = Object.keys(IMAGES).filter((k) => !img[k]);
+  if (missing.length) return { error: 'images missing', missing };
+
+  const actx = new AudioContext();
+  const dest = actx.createMediaStreamDestination();
+  let audioBuf = null;
+  try {
+    const res = await fetch('/anniversary/music/t-chenxi-everyday.mp3');
+    audioBuf = await actx.decodeAudioData(await res.arrayBuffer());
+  } catch (e) { console.error('audio decode failed', e); }
+
+  const stream = cv.captureStream(30);
+  if (audioBuf) {
+    const src = actx.createBufferSource();
+    src.buffer = audioBuf;
+    const gain = actx.createGain();
+    gain.gain.value = 0.5;
+    src.connect(gain).connect(dest);
+    src.connect(actx.destination);
+    src.start(0);
+  }
+  const tracks = [...stream.getVideoTracks(), ...dest.stream.getAudioTracks()];
+
+  const mime = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E', 'video/mp4']
+    .find((m) => MediaRecorder.isTypeSupported(m));
+  if (!mime) return { error: 'mp4 not supported' };
+
+  const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+  const chunks = [];
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  const stopped = new Promise((r) => { rec.onstop = r; });
+
+  render(0);
+  rec.start(200);
+  const t0 = performance.now();
+  await new Promise((res) => {
+    const timer = setInterval(() => {
+      const t = (performance.now() - t0) / 1000;
+      if (t >= DURATION) { clearInterval(timer); res(); return; }
+      render(t);
+    }, 1000 / 30);
+  });
+  render(DURATION);
+  rec.stop();
+  await stopped;
+
+  const blob = new Blob(chunks, { type: mime });
+  window.__blob = new Uint8Array(await blob.arrayBuffer());
+  return { mime, size: window.__blob.length, duration: DURATION };
+};
+
+window.__chunk = (offset, len) => {
+  const b = window.__blob.subarray(offset, offset + len);
+  let bin = '';
+  for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return btoa(bin);
+};
+</script>
+</body>
+</html>
